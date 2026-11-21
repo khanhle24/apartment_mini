@@ -1,0 +1,20 @@
+{
+  "name": "chung-cu-mini",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Hệ thống quản lý chung cư mini",
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "db:start": "powershell -ExecutionPolicy Bypass -File scripts/db-local.ps1 -Action start",
+    "db:stop": "powershell -ExecutionPolicy Bypass -File scripts/db-local.ps1 -Action stop",
+    "dev:api": "npm run dev -w backend",
+    "dev:web": "npm run dev -w frontend",
+    "build": "npm run build -w frontend",
+    "db:migrate": "npm run db:migrate -w backend",
+    "db:seed": "npm run db:seed -w backend",
+    "db:studio": "npm run db:studio -w backend"
+  }
+}

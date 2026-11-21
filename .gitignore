@@ -1,0 +1,13 @@
+node_modules/
+**/node_modules/
+dist/
+*.log
+.env
+**/.env
+!**/.env.example
+.pgdata/
+.pgdata.log
+_old/
+chung-cu-mini-db/
+.cache/
+*.tsbuildinfo

@@ -1,0 +1,79 @@
+# Chung Cư Mini
+
+Hệ thống quản lý chung cư mini: hóa đơn hằng tháng, lịch lấy xe, phòng / người thuê / hợp đồng / cọc, chợ đồ cũ, chat, thông báo và phiếu hỗ trợ.
+Đặc tả nghiệp vụ đầy đủ: [docs/SPEC.md](docs/SPEC.md).
+
+| Phần | Công nghệ |
+|---|---|
+| `backend/` | Node.js 20, Express 5, Prisma 6, PostgreSQL, JWT, zod |
+| `frontend/` | React 18, Vite, TypeScript, Ant Design 5 (xanh da trời + trắng), React Router, TanStack Query |
+
+## Chạy lần đầu (Windows)
+
+Yêu cầu: Node.js 20+, PostgreSQL 18 cài tại `C:\Program Files\PostgreSQL\18` (nếu khác, sửa `-PostgresBin` trong `scripts/db-local.ps1`).
+
+```powershell
+npm install                              # cài thư viện cho cả backend và frontend
+copy backend\.env.example backend\.env   # bỏ qua nếu đã có backend\.env
+npm run db:start                         # tạo và bật PostgreSQL riêng của dự án (cổng 55433)
+npm run db:migrate                       # tạo bảng
+npm run db:seed                          # dữ liệu mẫu: 1 tòa, 6 phòng, admin, quản lý, 2 người thuê
+```
+
+Chạy hằng ngày, mỗi lệnh một cửa sổ terminal:
+
+```powershell
+npm run db:start   # sau mỗi lần khởi động lại máy
+npm run dev:api    # API: http://localhost:3001/api/health
+npm run dev:web    # Web: http://localhost:5173
+```
+
+Tài khoản mẫu (mật khẩu là `SEED_PASSWORD` trong `backend/.env`, lần đầu đăng nhập sẽ bắt đổi):
+
+| Vai trò | Số điện thoại |
+|---|---|
+| Admin hệ thống | 0900000001 |
+| Quản lý tòa | 0900000002 |
+| Người thuê A (đại diện phòng P301, có xe) | 0900000003 |
+| Người thuê B (phòng P301) | 0900000004 |
+
+## Lệnh khác
+
+| Lệnh | Việc |
+|---|---|
+| `npm run build` | Build frontend (kèm kiểm tra TypeScript) |
+| `npm test -w backend` | Chạy test backend (công thức tính hóa đơn) |
+| `npm run db:studio` | Mở Prisma Studio xem và sửa dữ liệu |
+| `npm run db:stop` | Tắt PostgreSQL |
+
+## Cấu trúc
+
+```text
+docs/SPEC.md                    Đặc tả nghiệp vụ (đã chốt)
+scripts/db-local.ps1            Bật/tắt PostgreSQL cục bộ
+backend/
+  prisma/schema.prisma          Toàn bộ bảng dữ liệu
+  prisma/migrations/            Lịch sử thay đổi database
+  prisma/seed.js                Dữ liệu mẫu
+  src/app.js                    Khai báo middleware và route
+  src/middleware/auth.js        Xác thực, phân quyền, giới hạn theo tòa
+  src/modules/<chức năng>/      Mỗi chức năng một thư mục: *.routes.js + *.service.js
+  src/modules/billing/calculate.js  Công thức tính hóa đơn
+  test/                         Test (node:test)
+frontend/src/
+  theme.ts                      Màu sắc, font, bo góc cho toàn app
+  navigation.tsx                Menu theo vai trò
+  api/client.ts                 Gọi API, tự làm mới token
+  auth/AuthContext.tsx          Trạng thái đăng nhập
+  layouts/AppLayout.tsx         Khung trang: menu trái (máy tính) / ngăn kéo (điện thoại)
+  pages/                        Các trang
+.claude/skills/                 Skill thiết kế cho Claude Code (ui-ux-pro-max, design-system)
+```
+
+## Quy ước khi viết chức năng mới
+
+- Mỗi route sau `/api` đã qua `requireAuth`; dùng `req.access` để biết người dùng, vai trò, tòa được phép (`buildingScope`, `assertBuildingAccess`).
+- Không bao giờ lấy `userId` / `buildingId` của người đang thao tác từ dữ liệu client gửi lên.
+- Kiểm tra dữ liệu vào bằng `validate({ body: zodSchema })`; ném lỗi bằng `badRequest`, `forbidden`, `notFound`… trong `src/lib/errors.js`.
+- Tiền lưu kiểu số nguyên (VND). Ngày thuần (không giờ) dùng `@db.Date`.
+- Thay đổi database: sửa `schema.prisma` rồi chạy `npm run db:migrate`.

@@ -1,0 +1,719 @@
+// Schema dữ liệu Chung Cư Mini — xem docs/SPEC.md
+// Quy ước: tiền là Int (VND), ngày thuần dùng @db.Date, mọi bản ghi nghiệp vụ gắn buildingId.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────── ENUMS ───────────────────────────────
+
+enum Role {
+  ADMIN
+  MANAGER
+  TENANT
+}
+
+enum RoomStatus {
+  VACANT // Trống
+  OCCUPIED // Đang thuê
+  MAINTENANCE // Đang sửa chữa
+}
+
+enum ContractStatus {
+  ACTIVE
+  ENDED
+}
+
+enum ResidencyStatus {
+  ACTIVE // Đang ở
+  LEAVING // Sắp chuyển đi
+  LEFT // Đã chuyển đi
+}
+
+enum DepositStatus {
+  HOLDING // Đang giữ
+  REFUNDED // Đã hoàn
+  PARTIAL_REFUNDED // Hoàn một phần
+  FORFEITED // Mất cọc
+}
+
+enum FeeCode {
+  RENT
+  ELECTRICITY
+  WATER
+  HYGIENE
+  PARKING
+  LAUNDRY
+  INTERNET
+  ELEVATOR
+  ADJUSTMENT
+}
+
+enum InvoiceStatus {
+  DRAFT // Nháp
+  UNPAID // Chưa thanh toán
+  PARTIAL // Thanh toán một phần
+  PAID // Đã thanh toán
+  OVERDUE // Quá hạn
+  CANCELLED // Đã hủy
+}
+
+enum PaymentMethod {
+  BANK_TRANSFER
+  CASH
+}
+
+enum PaymentStatus {
+  PENDING // Người thuê báo đã chuyển, chờ quản lý xác nhận
+  CONFIRMED
+  REJECTED
+}
+
+enum VehicleStatus {
+  PENDING // Chờ duyệt
+  APPROVED
+  REJECTED
+  INACTIVE // Đã hủy đăng ký / chủ xe chuyển đi
+}
+
+enum TicketCategory {
+  ELECTRICITY
+  WATER
+  EQUIPMENT
+  INTERNET
+  OTHER
+}
+
+enum TicketPriority {
+  NORMAL
+  URGENT
+}
+
+enum TicketStatus {
+  NEW
+  IN_PROGRESS
+  DONE
+  REJECTED
+}
+
+enum MediaType {
+  IMAGE
+  VIDEO
+}
+
+enum ListingCategory {
+  ELECTRONICS
+  BOOKS
+  HOUSEHOLD
+  CLOTHES
+  FURNITURE
+  OTHER
+}
+
+enum ItemCondition {
+  NEW
+  USED
+}
+
+enum ListingStatus {
+  ACTIVE // Đang bán
+  SOLD_OUT // Hết hàng
+  EXPIRED // Hết hạn
+  WITHDRAWN // Người bán tự gỡ
+  REMOVED // Quản lý / admin gỡ
+}
+
+enum ReservationStatus {
+  PENDING
+  CONFIRMED
+  REJECTED
+  COMPLETED
+  CANCELLED
+  EXPIRED
+}
+
+enum ReportStatus {
+  OPEN
+  RESOLVED
+  DISMISSED
+}
+
+enum ConversationType {
+  BUILDING // Nhóm chung của tòa
+  DIRECT // Chat 1-1
+}
+
+// ─────────────────────────── TÀI KHOẢN, TÒA ───────────────────────────
+
+model User {
+  id                 Int      @id @default(autoincrement())
+  phone              String   @unique
+  passwordHash       String
+  fullName           String
+  email              String?
+  role               Role     @default(TENANT)
+  isActive           Boolean  @default(true)
+  mustChangePassword Boolean  @default(true)
+  avatarUrl          String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  refreshTokens        RefreshToken[]
+  managedBuildings     BuildingManager[]
+  memberships          ContractMember[]
+  representedContracts Contract[]           @relation("ContractRepresentative")
+  vehicles             Vehicle[]            @relation("VehicleOwner")
+  approvedVehicles     Vehicle[]            @relation("VehicleApprover")
+  meterReadings        MeterReading[]
+  receivedInvoices     Invoice[]            @relation("InvoiceRecipient")
+  issuedInvoices       Invoice[]            @relation("InvoiceIssuer")
+  submittedPayments    Payment[]            @relation("PaymentSubmitter")
+  confirmedPayments    Payment[]            @relation("PaymentConfirmer")
+  pickupRegistrations  PickupRegistration[]
+  announcements        Announcement[]
+  tickets              Ticket[]             @relation("TicketCreator")
+  assignedTickets      Ticket[]             @relation("TicketAssignee")
+  ticketComments       TicketComment[]
+  listings             Listing[]            @relation("ListingSeller")
+  removedListings      Listing[]            @relation("ListingRemover")
+  reservations         Reservation[]
+  listingReports       ListingReport[]      @relation("ReportReporter")
+  handledReports       ListingReport[]      @relation("ReportHandler")
+  conversationMembers  ConversationMember[]
+  messages             Message[]            @relation("MessageSender")
+  hiddenMessages       Message[]            @relation("MessageHider")
+  notifications        Notification[]
+}
+
+model RefreshToken {
+  id        Int       @id @default(autoincrement())
+  userId    Int
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Building {
+  id              Int      @id @default(autoincrement())
+  name            String
+  address         String?
+  // Tài khoản nhận tiền — dùng tạo QR VietQR
+  bankBin         String? // Mã BIN ngân hàng, ví dụ 970436 (Vietcombank)
+  bankAccountNo   String?
+  bankAccountName String?
+  invoiceDueDay   Int      @default(5) // Hạn thanh toán: ngày X của tháng sau
+  pickupFrom      String   @default("05:00") // Khung giờ lấy xe buổi sáng
+  pickupTo        String   @default("11:00")
+  pickupCutoff    String   @default("21:30") // Giờ chốt danh sách xe
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  managers      BuildingManager[]
+  rooms         Room[]
+  contracts     Contract[]
+  vehicles      Vehicle[]
+  servicePrices ServicePrice[]
+  invoices      Invoice[]
+  pickups       PickupRegistration[]
+  announcements Announcement[]
+  tickets       Ticket[]
+  listings      Listing[]
+  conversations Conversation[]
+}
+
+model BuildingManager {
+  buildingId Int
+  userId     Int
+  assignedAt DateTime @default(now())
+
+  building Building @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([buildingId, userId])
+  @@index([userId])
+}
+
+// ──────────────────── PHÒNG, HỢP ĐỒNG, CỌC, XE (CN3) ────────────────────
+
+model Room {
+  id          Int        @id @default(autoincrement())
+  buildingId  Int
+  code        String // Mã phòng, duy nhất trong tòa (vd: P301)
+  floor       Int?
+  area        Float? // m²
+  defaultRent Int? // Giá niêm yết để gợi ý khi tạo hợp đồng
+  maxPeople   Int?
+  status      RoomStatus @default(VACANT)
+  note        String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  building      Building       @relation(fields: [buildingId], references: [id])
+  contracts     Contract[]
+  meterReadings MeterReading[]
+  invoices      Invoice[]
+  tickets       Ticket[]
+
+  @@unique([buildingId, code])
+}
+
+/// Một hợp đồng = một lượt thuê của một nhóm người ở một phòng.
+model Contract {
+  id               Int            @id @default(autoincrement())
+  buildingId       Int
+  roomId           Int
+  representativeId Int // Người đại diện: ký hợp đồng, nhận hóa đơn
+  rent             Int // Giá phòng thỏa thuận / tháng
+  startDate        DateTime       @db.Date
+  endDate          DateTime?      @db.Date // Ngày kết thúc dự kiến
+  noticeDays       Int            @default(30) // Số ngày phải báo trước khi chuyển đi
+  status           ContractStatus @default(ACTIVE)
+  endedAt          DateTime?
+  note             String?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  building       Building         @relation(fields: [buildingId], references: [id])
+  room           Room             @relation(fields: [roomId], references: [id])
+  representative User             @relation("ContractRepresentative", fields: [representativeId], references: [id])
+  members        ContractMember[]
+  deposit        Deposit?
+  invoices       Invoice[]
+
+  // Mỗi phòng tối đa 1 hợp đồng ACTIVE — kiểm tra trong service.
+  @@index([roomId, status])
+  @@index([buildingId, status])
+}
+
+/// Một lượt ở của một người trong hợp đồng.
+model ContractMember {
+  id             Int             @id @default(autoincrement())
+  contractId     Int
+  userId         Int
+  joinedOn       DateTime        @db.Date
+  plannedLeaveOn DateTime?       @db.Date // Ngày chuyển đi dự kiến (đã báo)
+  leftOn         DateTime?       @db.Date // Ngày thực tế đã bàn giao
+  status         ResidencyStatus @default(ACTIVE)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  contract Contract  @relation(fields: [contractId], references: [id])
+  user     User      @relation(fields: [userId], references: [id])
+  vehicles Vehicle[]
+
+  @@index([userId, status])
+  @@index([contractId, status])
+}
+
+model Deposit {
+  id             Int           @id @default(autoincrement())
+  contractId     Int           @unique
+  amount         Int
+  receivedOn     DateTime      @db.Date
+  status         DepositStatus @default(HOLDING)
+  refundedAmount Int?
+  settledAt      DateTime?
+  note           String?
+
+  contract   Contract           @relation(fields: [contractId], references: [id])
+  deductions DepositDeduction[]
+}
+
+model DepositDeduction {
+  id        Int      @id @default(autoincrement())
+  depositId Int
+  reason    String
+  amount    Int
+  createdAt DateTime @default(now())
+
+  deposit Deposit @relation(fields: [depositId], references: [id], onDelete: Cascade)
+}
+
+model Vehicle {
+  id            Int           @id @default(autoincrement())
+  buildingId    Int
+  memberId      Int // Lượt ở của chủ xe
+  ownerId       Int
+  plate         String // Biển số chuẩn hóa: in hoa, bỏ dấu cách/gạch (vd: 29B112345)
+  description   String? // Loại xe, màu…
+  status        VehicleStatus @default(PENDING)
+  approvedById  Int?
+  approvedAt    DateTime?
+  deactivatedAt DateTime?
+  createdAt     DateTime      @default(now())
+
+  building Building             @relation(fields: [buildingId], references: [id])
+  member   ContractMember       @relation(fields: [memberId], references: [id])
+  owner    User                 @relation("VehicleOwner", fields: [ownerId], references: [id])
+  approver User?                @relation("VehicleApprover", fields: [approvedById], references: [id])
+  pickups  PickupRegistration[]
+
+  // Biển số không được trùng giữa các xe PENDING/APPROVED — kiểm tra trong service.
+  @@index([buildingId, status])
+  @@index([plate])
+  @@index([ownerId])
+}
+
+// ───────────────────────── HÓA ĐƠN (CN1) ─────────────────────────
+
+/// Đơn giá theo tòa, có ngày hiệu lực (validFrom là ngày 1 của tháng).
+model ServicePrice {
+  id         Int       @id @default(autoincrement())
+  buildingId Int
+  code       FeeCode
+  unitPrice  Int
+  validFrom  DateTime  @db.Date
+  validTo    DateTime? @db.Date
+  createdAt  DateTime  @default(now())
+
+  building Building @relation(fields: [buildingId], references: [id])
+
+  @@index([buildingId, code, validFrom])
+}
+
+/// Chỉ số điện nước của một phòng cho một kỳ (period = ngày 1 của tháng).
+model MeterReading {
+  id            Int      @id @default(autoincrement())
+  roomId        Int
+  period        DateTime @db.Date
+  electricOld   Int
+  electricNew   Int
+  waterOld      Int
+  waterNew      Int
+  meterReplaced Boolean  @default(false)
+  note          String?
+  recordedById  Int
+  recordedAt    DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  room       Room      @relation(fields: [roomId], references: [id])
+  recordedBy User      @relation(fields: [recordedById], references: [id])
+  invoices   Invoice[]
+
+  @@unique([roomId, period])
+}
+
+model Invoice {
+  id             Int           @id @default(autoincrement())
+  code           String        @unique // HD{yymm}{mã phòng}[-n]
+  buildingId     Int
+  roomId         Int
+  contractId     Int
+  meterReadingId Int?
+  period         DateTime      @db.Date // Ngày 1 của tháng tính tiền
+  status         InvoiceStatus @default(DRAFT)
+  peopleCount    Int
+  parkingCount   Int
+  total          Int
+  paidAmount     Int           @default(0)
+  dueDate        DateTime      @db.Date
+  recipientId    Int // Người đại diện tại thời điểm phát hành
+  issuedAt       DateTime?
+  issuedById     Int?
+  cancelledAt    DateTime?
+  cancelReason   String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  building     Building      @relation(fields: [buildingId], references: [id])
+  room         Room          @relation(fields: [roomId], references: [id])
+  contract     Contract      @relation(fields: [contractId], references: [id])
+  meterReading MeterReading? @relation(fields: [meterReadingId], references: [id])
+  recipient    User          @relation("InvoiceRecipient", fields: [recipientId], references: [id])
+  issuedBy     User?         @relation("InvoiceIssuer", fields: [issuedById], references: [id])
+  items        InvoiceItem[]
+  payments     Payment[]
+
+  // Mỗi hợp đồng/kỳ tối đa 1 hóa đơn chưa hủy — kiểm tra trong service.
+  @@index([buildingId, period])
+  @@index([contractId, period])
+  @@index([recipientId])
+  @@index([status, dueDate])
+}
+
+/// Dòng hóa đơn — chép đơn giá tại thời điểm tạo để không bị đổi khi giá thay đổi.
+model InvoiceItem {
+  id        Int     @id @default(autoincrement())
+  invoiceId Int
+  code      FeeCode
+  label     String
+  quantity  Int
+  unitPrice Int
+  amount    Int
+  detail    String? // vd: "1200 → 1320"
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId])
+}
+
+model Payment {
+  id            Int           @id @default(autoincrement())
+  invoiceId     Int
+  amount        Int
+  method        PaymentMethod @default(BANK_TRANSFER)
+  status        PaymentStatus @default(PENDING)
+  proofUrl      String? // Ảnh chụp màn hình chuyển khoản
+  bankTxnRef    String? // Mã giao dịch ngân hàng (dùng cho webhook sau này)
+  note          String?
+  submittedById Int?
+  confirmedById Int?
+  confirmedAt   DateTime?
+  createdAt     DateTime      @default(now())
+
+  invoice     Invoice @relation(fields: [invoiceId], references: [id])
+  submittedBy User?   @relation("PaymentSubmitter", fields: [submittedById], references: [id])
+  confirmedBy User?   @relation("PaymentConfirmer", fields: [confirmedById], references: [id])
+
+  @@unique([bankTxnRef])
+  @@index([invoiceId])
+  @@index([status])
+}
+
+// ───────────────────────── LỊCH LẤY XE (CN2) ─────────────────────────
+
+model PickupRegistration {
+  id         Int      @id @default(autoincrement())
+  buildingId Int
+  vehicleId  Int
+  userId     Int
+  date       DateTime @db.Date // Ngày lấy xe (giờ Việt Nam)
+  time       String // "HH:mm"
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  building Building @relation(fields: [buildingId], references: [id])
+  vehicle  Vehicle  @relation(fields: [vehicleId], references: [id])
+  user     User     @relation(fields: [userId], references: [id])
+
+  @@unique([vehicleId, date]) // Mỗi xe chỉ một giờ mỗi ngày
+  @@index([buildingId, date, time])
+}
+
+// ───────────────────────── THÔNG BÁO CHUNG ─────────────────────────
+
+model Announcement {
+  id         Int      @id @default(autoincrement())
+  buildingId Int
+  authorId   Int
+  title      String
+  body       String
+  imageUrl   String?
+  pinned     Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  building Building @relation(fields: [buildingId], references: [id])
+  author   User     @relation(fields: [authorId], references: [id])
+
+  @@index([buildingId, pinned, createdAt])
+}
+
+// ───────────────────────── PHIẾU HỖ TRỢ (CN6) ─────────────────────────
+
+model Ticket {
+  id            Int            @id @default(autoincrement())
+  buildingId    Int
+  roomId        Int
+  createdById   Int
+  title         String
+  description   String
+  category      TicketCategory @default(OTHER)
+  priority      TicketPriority @default(NORMAL)
+  status        TicketStatus   @default(NEW)
+  assigneeId    Int?
+  appointmentAt DateTime?
+  rejectReason  String?
+  resolvedAt    DateTime?
+  rating        Int? // 1–5
+  ratingComment String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  building    Building           @relation(fields: [buildingId], references: [id])
+  room        Room               @relation(fields: [roomId], references: [id])
+  createdBy   User               @relation("TicketCreator", fields: [createdById], references: [id])
+  assignee    User?              @relation("TicketAssignee", fields: [assigneeId], references: [id])
+  attachments TicketAttachment[]
+  comments    TicketComment[]
+
+  @@index([buildingId, status, createdAt])
+  @@index([createdById])
+}
+
+model TicketAttachment {
+  id        Int       @id @default(autoincrement())
+  ticketId  Int
+  url       String
+  publicId  String? // Cloudinary public_id để xóa tệp
+  type      MediaType
+  createdAt DateTime  @default(now())
+
+  ticket Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+}
+
+model TicketComment {
+  id        Int      @id @default(autoincrement())
+  ticketId  Int
+  authorId  Int
+  body      String
+  createdAt DateTime @default(now())
+
+  ticket Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  author User   @relation(fields: [authorId], references: [id])
+
+  @@index([ticketId, createdAt])
+}
+
+// ───────────────────────── CHỢ CHUNG CƯ (CN4) ─────────────────────────
+
+model Listing {
+  id            Int             @id @default(autoincrement())
+  buildingId    Int
+  sellerId      Int
+  category      ListingCategory
+  title         String
+  description   String          @default("")
+  condition     ItemCondition   @default(USED)
+  price         Int // 0 = Miễn phí
+  quantity      Int // Số lượng còn lại
+  isMoveOutSale Boolean         @default(false) // Bài "Pass đồ" của người sắp chuyển đi
+  expiresAt     DateTime
+  status        ListingStatus   @default(ACTIVE)
+  removedById   Int?
+  removedReason String?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  building      Building        @relation(fields: [buildingId], references: [id])
+  seller        User            @relation("ListingSeller", fields: [sellerId], references: [id])
+  removedBy     User?           @relation("ListingRemover", fields: [removedById], references: [id])
+  images        ListingImage[]
+  reservations  Reservation[]
+  reports       ListingReport[]
+  conversations Conversation[]
+
+  @@index([buildingId, status, expiresAt])
+  @@index([sellerId])
+}
+
+model ListingImage {
+  id        Int     @id @default(autoincrement())
+  listingId Int
+  url       String
+  publicId  String?
+  position  Int     @default(0)
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+}
+
+model Reservation {
+  id        Int               @id @default(autoincrement())
+  listingId Int
+  buyerId   Int
+  quantity  Int
+  status    ReservationStatus @default(PENDING)
+  expiresAt DateTime // Tự hủy nếu người bán không xác nhận (48h)
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  buyer   User    @relation(fields: [buyerId], references: [id])
+
+  @@index([listingId, status])
+  @@index([buyerId])
+}
+
+model ListingReport {
+  id          Int          @id @default(autoincrement())
+  listingId   Int
+  reporterId  Int
+  reason      String
+  status      ReportStatus @default(OPEN)
+  handledById Int?
+  handledAt   DateTime?
+  createdAt   DateTime     @default(now())
+
+  listing   Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  reporter  User    @relation("ReportReporter", fields: [reporterId], references: [id])
+  handledBy User?   @relation("ReportHandler", fields: [handledById], references: [id])
+
+  @@unique([listingId, reporterId])
+  @@index([status])
+}
+
+// ───────────────────────────── CHAT (CN5) ─────────────────────────────
+
+model Conversation {
+  id            Int              @id @default(autoincrement())
+  buildingId    Int
+  type          ConversationType
+  listingId     Int? // Chat bắt đầu từ bài chợ
+  lastMessageAt DateTime?
+  createdAt     DateTime         @default(now())
+
+  building Building             @relation(fields: [buildingId], references: [id])
+  listing  Listing?             @relation(fields: [listingId], references: [id])
+  members  ConversationMember[]
+  messages Message[]
+
+  @@index([buildingId, type])
+}
+
+model ConversationMember {
+  conversationId    Int
+  userId            Int
+  joinedAt          DateTime  @default(now())
+  leftAt            DateTime?
+  lastReadMessageId Int?
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id])
+
+  @@id([conversationId, userId])
+  @@index([userId])
+}
+
+model Message {
+  id             Int       @id @default(autoincrement())
+  conversationId Int
+  senderId       Int
+  body           String
+  hiddenAt       DateTime?
+  hiddenById     Int?
+  createdAt      DateTime  @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User         @relation("MessageSender", fields: [senderId], references: [id])
+  hiddenBy     User?        @relation("MessageHider", fields: [hiddenById], references: [id])
+
+  @@index([conversationId, id])
+}
+
+// ───────────────────────── THÔNG BÁO TRONG APP ─────────────────────────
+
+model Notification {
+  id        Int       @id @default(autoincrement())
+  userId    Int
+  type      String // INVOICE_ISSUED, PAYMENT_CONFIRMED, TICKET_UPDATED, ...
+  title     String
+  body      String?
+  link      String? // Đường dẫn trong app, vd: /invoices/12
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+}

@@ -1,0 +1,42 @@
+export type Role = 'ADMIN' | 'MANAGER' | 'TENANT'
+export type ResidencyStatus = 'ACTIVE' | 'LEAVING' | 'LEFT'
+
+export interface User {
+  id: number
+  phone: string
+  fullName: string
+  email: string | null
+  role: Role
+  avatarUrl: string | null
+  mustChangePassword: boolean
+}
+
+export interface Residency {
+  memberId: number
+  contractId: number
+  buildingId: number
+  roomId: number
+  roomCode?: string
+  status: ResidencyStatus
+  isRepresentative: boolean
+  plannedLeaveOn: string | null
+}
+
+export interface Profile {
+  user: User
+  buildings: { id: number; name: string }[]
+  residency: Residency | null
+  readOnly: boolean
+}
+
+export const ROLE_LABEL: Record<Role, string> = {
+  ADMIN: 'Admin hệ thống',
+  MANAGER: 'Quản lý',
+  TENANT: 'Người thuê',
+}
+
+export const RESIDENCY_LABEL: Record<ResidencyStatus, string> = {
+  ACTIVE: 'Đang ở',
+  LEAVING: 'Sắp chuyển đi',
+  LEFT: 'Đã chuyển đi',
+}
