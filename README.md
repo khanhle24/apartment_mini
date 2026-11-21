@@ -1,7 +1,7 @@
 # Chung Cư Mini
 
 Hệ thống quản lý chung cư mini: hóa đơn hằng tháng, lịch lấy xe, phòng / người thuê / hợp đồng / cọc, chợ đồ cũ, chat, thông báo và phiếu hỗ trợ.
-Đặc tả nghiệp vụ đầy đủ: [docs/SPEC.md](docs/SPEC.md).
+Đặc tả nghiệp vụ: [docs/SPEC.md](docs/SPEC.md) · Lộ trình: [docs/ROADMAP.md](docs/ROADMAP.md) · Bảo mật: [docs/SECURITY.md](docs/SECURITY.md).
 
 | Phần | Công nghệ |
 |---|---|
@@ -28,7 +28,7 @@ npm run dev:api    # API: http://localhost:3001/api/health
 npm run dev:web    # Web: http://localhost:5173
 ```
 
-Tài khoản mẫu (mật khẩu là `SEED_PASSWORD` trong `backend/.env`, lần đầu đăng nhập sẽ bắt đổi):
+Tài khoản mẫu (mật khẩu là `SEED_PASSWORD` trong `backend/.env`; lần đầu đăng nhập phải đồng ý quyền riêng tư rồi đổi mật khẩu):
 
 | Vai trò | Số điện thoại |
 |---|---|
@@ -42,7 +42,11 @@ Tài khoản mẫu (mật khẩu là `SEED_PASSWORD` trong `backend/.env`, lần
 | Lệnh | Việc |
 |---|---|
 | `npm run build` | Build frontend (kèm kiểm tra TypeScript) |
-| `npm test -w backend` | Chạy test backend (công thức tính hóa đơn) |
+| `npm test -w backend` | Test backend: tính tiền, đăng nhập, ma trận quyền (DB riêng `chungcu_test`) |
+| `npm run lint` / `npm run format` | Kiểm tra lỗi code / tự định dạng code |
+| `npm run check` | Chạy tất cả: lint, format, test, build — phải qua trước khi commit |
+| `npm run db:backup` | Sao lưu database vào `backups/` (giữ 14 bản) |
+| `npm run db:restore -- -File backups/<tệp>.dump` | Khôi phục vào một database MỚI (không ghi đè) |
 | `npm run db:studio` | Mở Prisma Studio xem và sửa dữ liệu |
 | `npm run db:stop` | Tắt PostgreSQL |
 
@@ -50,7 +54,10 @@ Tài khoản mẫu (mật khẩu là `SEED_PASSWORD` trong `backend/.env`, lần
 
 ```text
 docs/SPEC.md                    Đặc tả nghiệp vụ (đã chốt)
+docs/ROADMAP.md                 Lộ trình, tiêu chuẩn hoàn thành, kế hoạch triển khai và chi phí
+docs/SECURITY.md                Checklist bảo mật và quyền riêng tư
 scripts/db-local.ps1            Bật/tắt PostgreSQL cục bộ
+scripts/db-backup.ps1           Sao lưu / khôi phục database
 backend/
   prisma/schema.prisma          Toàn bộ bảng dữ liệu
   prisma/migrations/            Lịch sử thay đổi database
@@ -59,7 +66,7 @@ backend/
   src/middleware/auth.js        Xác thực, phân quyền, giới hạn theo tòa
   src/modules/<chức năng>/      Mỗi chức năng một thư mục: *.routes.js + *.service.js
   src/modules/billing/calculate.js  Công thức tính hóa đơn
-  test/                         Test (node:test)
+  tests/                        Test (node:test); tests/helpers/ tạo dữ liệu test
 frontend/src/
   theme.ts                      Màu sắc, font, bo góc cho toàn app
   navigation.tsx                Menu theo vai trò

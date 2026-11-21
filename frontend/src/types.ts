@@ -9,6 +9,7 @@ export interface User {
   role: Role
   avatarUrl: string | null
   mustChangePassword: boolean
+  privacyAcceptedAt: string | null
 }
 
 export interface Residency {

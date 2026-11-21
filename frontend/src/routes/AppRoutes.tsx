@@ -7,6 +7,7 @@ import ChangePasswordPage from '../pages/ChangePasswordPage'
 import ComingSoonPage from '../pages/ComingSoonPage'
 import HomePage from '../pages/HomePage'
 import LoginPage from '../pages/LoginPage'
+import PrivacyPage from '../pages/PrivacyPage'
 
 function FullScreenSpin() {
   return (
@@ -16,13 +17,19 @@ function FullScreenSpin() {
   )
 }
 
-/** Chặn trang khi chưa đăng nhập, hoặc khi còn dùng mật khẩu tạm. */
+/**
+ * Chặn trang khi chưa đăng nhập. Người mới phải đi qua 2 bước theo thứ tự:
+ * 1) đồng ý Thông báo quyền riêng tư  2) đổi mật khẩu tạm.
+ */
 function RequireAuth({ children }: { children: JSX.Element }) {
   const { profile, loading } = useAuth()
   const location = useLocation()
   if (loading) return <FullScreenSpin />
   if (!profile) return <Navigate to="/login" replace state={{ from: location.pathname }} />
-  if (profile.user.mustChangePassword && location.pathname !== '/change-password') {
+  if (!profile.user.privacyAcceptedAt && location.pathname !== '/privacy') {
+    return <Navigate to="/privacy" replace />
+  }
+  if (profile.user.privacyAcceptedAt && profile.user.mustChangePassword && location.pathname !== '/change-password') {
     return <Navigate to="/change-password" replace />
   }
   return children
@@ -38,6 +45,14 @@ export default function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route
+        path="/privacy"
+        element={
+          <RequireAuth>
+            <PrivacyPage />
+          </RequireAuth>
+        }
+      />
       <Route
         path="/change-password"
         element={
@@ -59,9 +74,7 @@ export default function AppRoutes() {
         ))}
         <Route
           path="*"
-          element={
-            <Result status="404" title="Không tìm thấy trang" extra={<Button href="/">Về trang chủ</Button>} />
-          }
+          element={<Result status="404" title="Không tìm thấy trang" extra={<Button href="/">Về trang chủ</Button>} />}
         />
       </Route>
     </Routes>

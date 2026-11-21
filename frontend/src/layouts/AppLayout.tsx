@@ -1,7 +1,14 @@
 import { useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Avatar, Button, Drawer, Dropdown, Grid, Layout, Menu, Space, Typography } from 'antd'
-import { HomeFilled, LockOutlined, LogoutOutlined, MenuOutlined, UserOutlined } from '@ant-design/icons'
+import {
+  HomeFilled,
+  LockOutlined,
+  LogoutOutlined,
+  MenuOutlined,
+  SafetyCertificateOutlined,
+  UserOutlined,
+} from '@ant-design/icons'
 import { useAuth } from '../auth/AuthContext'
 import { menuFor } from '../navigation'
 import { ROLE_LABEL } from '../types'
@@ -57,7 +64,10 @@ export default function AppLayout() {
   return (
     <Layout style={{ minHeight: '100vh' }}>
       {isDesktop && (
-        <Sider width={248} style={{ borderInlineEnd: '1px solid #e2e8f0', position: 'sticky', top: 0, height: '100vh' }}>
+        <Sider
+          width={248}
+          style={{ borderInlineEnd: '1px solid #e2e8f0', position: 'sticky', top: 0, height: '100vh' }}
+        >
           <div style={{ height: 64, display: 'flex', alignItems: 'center', padding: '0 20px' }}>
             <Brand />
           </div>
@@ -92,11 +102,13 @@ export default function AppLayout() {
             menu={{
               items: [
                 { key: 'password', icon: <LockOutlined />, label: 'Đổi mật khẩu' },
+                { key: 'privacy', icon: <SafetyCertificateOutlined />, label: 'Quyền riêng tư' },
                 { type: 'divider' },
                 { key: 'logout', icon: <LogoutOutlined />, label: 'Đăng xuất', danger: true },
               ],
               onClick: async ({ key }) => {
                 if (key === 'password') navigate('/change-password')
+                if (key === 'privacy') navigate('/privacy')
                 if (key === 'logout') {
                   await logout()
                   navigate('/login', { replace: true })
@@ -108,7 +120,9 @@ export default function AppLayout() {
               <Space>
                 <Avatar style={{ background: '#0ea5e9' }} src={profile.user.avatarUrl} icon={<UserOutlined />} />
                 {screens.sm && (
-                  <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', lineHeight: 1.25 }}>
+                  <span
+                    style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', lineHeight: 1.25 }}
+                  >
                     <Typography.Text strong>{profile.user.fullName}</Typography.Text>
                     <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                       {subtitle}

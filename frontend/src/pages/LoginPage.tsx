@@ -32,7 +32,10 @@ export default function LoginPage() {
     <div className="auth-screen">
       <div className="auth-card">
         <div style={{ textAlign: 'center', marginBottom: 24 }}>
-          <span className="brand-logo" style={{ width: 56, height: 56, fontSize: 28, margin: '0 auto 12px', borderRadius: 16 }}>
+          <span
+            className="brand-logo"
+            style={{ width: 56, height: 56, fontSize: 28, margin: '0 auto 12px', borderRadius: 16 }}
+          >
             <HomeFilled />
           </span>
           <Typography.Title level={3} style={{ margin: 0 }}>

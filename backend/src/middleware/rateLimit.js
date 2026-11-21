@@ -1,0 +1,51 @@
+import { ipKeyGenerator, rateLimit } from 'express-rate-limit'
+import { normalizePhone } from '../lib/phone.js'
+import { TOO_MANY_ATTEMPTS_MESSAGE } from '../modules/auth/auth.service.js'
+
+/**
+ * Bộ giới hạn tần suất. Tạo mới mỗi lần gọi createApp() để mỗi app (và mỗi bài test) có bộ đếm riêng.
+ * Lưu bộ đếm trong RAM: đủ cho 1 server. Khi chạy nhiều instance cần chuyển sang Redis store.
+ *
+ * LƯU Ý: cả tòa nhà thường dùng chung một IP (Wi-Fi tòa). Vì vậy:
+ *   - đăng nhập chỉ đếm lần THẤT BẠI, và đếm theo cặp IP + SĐT (người khác cùng Wi-Fi không bị ảnh hưởng);
+ *   - API sau đăng nhập đếm theo TÀI KHOẢN, không theo IP.
+ */
+function limiter({ windowMinutes, limit, message, ...rest }) {
+  return rateLimit({
+    windowMs: windowMinutes * 60 * 1000,
+    limit,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    message: { error: message },
+    ...rest,
+  })
+}
+
+export function createRateLimiters() {
+  return {
+    // Dò mật khẩu một SĐT: 5 lần sai / 15 phút cho mỗi cặp IP + SĐT (kể cả SĐT không tồn tại → chống dò tài khoản)
+    loginPerPhone: limiter({
+      windowMinutes: 15,
+      limit: 5,
+      skipSuccessfulRequests: true,
+      message: TOO_MANY_ATTEMPTS_MESSAGE,
+      keyGenerator: (req) => `${ipKeyGenerator(req.ip)}|${normalizePhone(req.body?.phone) ?? 'invalid'}`,
+    }),
+    // Dò hàng loạt SĐT từ một IP: 50 lần sai / 15 phút (người dùng thật gần như không bao giờ chạm tới)
+    loginPerIp: limiter({
+      windowMinutes: 15,
+      limit: 50,
+      skipSuccessfulRequests: true,
+      message: 'Có quá nhiều lần đăng nhập sai từ mạng của bạn. Vui lòng thử lại sau 15 phút.',
+    }),
+    // Làm mới token, đăng xuất, đổi mật khẩu, quên mật khẩu (theo IP, ngưỡng rộng cho cả tòa)
+    authOther: limiter({ windowMinutes: 15, limit: 1000, message: 'Quá nhiều yêu cầu. Vui lòng thử lại sau.' }),
+    // API sau khi đăng nhập: theo tài khoản. Phải đặt SAU requireAuth.
+    perUser: limiter({
+      windowMinutes: 1,
+      limit: 300,
+      message: 'Quá nhiều yêu cầu. Vui lòng chậm lại.',
+      keyGenerator: (req) => `user:${req.access.userId}`,
+    }),
+  }
+}

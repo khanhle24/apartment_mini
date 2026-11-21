@@ -2,10 +2,11 @@ import { Router } from 'express'
 import { z } from 'zod'
 import { prisma } from '../../lib/prisma.js'
 import { validate } from '../../lib/validate.js'
-import { assertBuildingAccess, requirePasswordChanged, requireRole } from '../../middleware/auth.js'
+import { audit } from '../../lib/audit.js'
+import { assertBuildingAccess, requireOnboarded, requireRole } from '../../middleware/auth.js'
 
 const router = Router()
-router.use(requirePasswordChanged)
+router.use(requireOnboarded)
 
 const idParams = z.object({ id: z.coerce.number().int().positive() })
 const buildingBody = z.object({
@@ -15,9 +16,18 @@ const buildingBody = z.object({
   bankAccountNo: z.string().trim().optional(),
   bankAccountName: z.string().trim().optional(),
   invoiceDueDay: z.number().int().min(1).max(28).optional(),
-  pickupFrom: z.string().regex(/^\d{2}:\d{2}$/).optional(),
-  pickupTo: z.string().regex(/^\d{2}:\d{2}$/).optional(),
-  pickupCutoff: z.string().regex(/^\d{2}:\d{2}$/).optional(),
+  pickupFrom: z
+    .string()
+    .regex(/^\d{2}:\d{2}$/)
+    .optional(),
+  pickupTo: z
+    .string()
+    .regex(/^\d{2}:\d{2}$/)
+    .optional(),
+  pickupCutoff: z
+    .string()
+    .regex(/^\d{2}:\d{2}$/)
+    .optional(),
 })
 
 // Danh sách tòa trong phạm vi người dùng
@@ -39,7 +49,9 @@ router.get('/:id', validate({ params: idParams }), async (req, res) => {
 
 // Admin tạo tòa mới
 router.post('/', requireRole('ADMIN'), validate({ body: buildingBody }), async (req, res) => {
-  res.status(201).json(await prisma.building.create({ data: req.valid.body }))
+  const building = await prisma.building.create({ data: req.valid.body })
+  await audit(req, 'BUILDING_CREATED', { entity: 'Building', entityId: building.id, buildingId: building.id })
+  res.status(201).json(building)
 })
 
 // Admin hoặc quản lý của tòa cập nhật cài đặt
@@ -50,7 +62,14 @@ router.patch(
   async (req, res) => {
     const { id } = req.valid.params
     assertBuildingAccess(req.access, id)
-    res.json(await prisma.building.update({ where: { id }, data: req.valid.body }))
+    const building = await prisma.building.update({ where: { id }, data: req.valid.body })
+    await audit(req, 'BUILDING_UPDATED', {
+      entity: 'Building',
+      entityId: id,
+      buildingId: id,
+      meta: { fields: Object.keys(req.valid.body) },
+    })
+    res.json(building)
   },
 )
 

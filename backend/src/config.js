@@ -1,18 +1,76 @@
-function required(name) {
-  const value = process.env[name]
-  if (!value) throw new Error(`Thiếu biến môi trường ${name} (xem backend/.env.example)`)
-  return value
+import { z } from 'zod'
+
+/**
+ * Kiểm tra biến môi trường ngay khi khởi động. Thiếu hoặc sai => dừng server với thông báo rõ ràng.
+ * Ở production còn chặn các secret mặc định/yếu (xem backend/.env.example).
+ */
+const schema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    PORT: z.coerce.number().int().positive().default(3001),
+    DATABASE_URL: z.string().url('DATABASE_URL không hợp lệ'),
+    CLIENT_ORIGIN: z.string().url().default('http://localhost:5173'),
+    // Số proxy đứng trước app (Caddy/Cloudflare) để lấy đúng IP người dùng. 0 khi chạy local.
+    TRUST_PROXY: z.coerce.number().int().min(0).default(0),
+    JWT_ACCESS_SECRET: z.string().min(16, 'JWT_ACCESS_SECRET quá ngắn'),
+    JWT_REFRESH_SECRET: z.string().min(16, 'JWT_REFRESH_SECRET quá ngắn'),
+    JWT_ACCESS_TTL: z.string().default('15m'),
+    JWT_REFRESH_DAYS: z.coerce.number().int().min(1).max(90).default(7),
+    LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).optional(),
+  })
+  .superRefine((env, ctx) => {
+    if (env.NODE_ENV !== 'production') return
+    for (const key of ['JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET']) {
+      const value = env[key]
+      // Chặn giá trị mẫu trong .env.example / .env.test (bắt đầu bằng dev- hoặc test-, hoặc chứa change-me)
+      const isSample = /^(dev|test)-/i.test(value) || /change-me/i.test(value)
+      if (value.length < 32 || isSample) {
+        ctx.addIssue({ code: 'custom', path: [key], message: 'Production cần secret ngẫu nhiên dài ≥ 32 ký tự' })
+      }
+    }
+    if (env.TRUST_PROXY < 1) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['TRUST_PROXY'],
+        message: 'Production chạy sau Caddy/Cloudflare: đặt TRUST_PROXY ≥ 1 để lấy đúng IP người dùng',
+      })
+    }
+    if (env.JWT_ACCESS_SECRET === env.JWT_REFRESH_SECRET) {
+      ctx.addIssue({ code: 'custom', path: ['JWT_REFRESH_SECRET'], message: 'Hai secret JWT phải khác nhau' })
+    }
+    if (!env.CLIENT_ORIGIN.startsWith('https://')) {
+      ctx.addIssue({ code: 'custom', path: ['CLIENT_ORIGIN'], message: 'Production phải dùng https' })
+    }
+  })
+
+export function loadConfig(env = process.env) {
+  const parsed = schema.safeParse(env)
+  if (!parsed.success) {
+    const lines = parsed.error.issues.map((issue) => `  - ${issue.path.join('.')}: ${issue.message}`)
+    throw new Error(`Cấu hình môi trường không hợp lệ:\n${lines.join('\n')}`)
+  }
+  const e = parsed.data
+  return {
+    env: e.NODE_ENV,
+    isProduction: e.NODE_ENV === 'production',
+    isTest: e.NODE_ENV === 'test',
+    port: e.PORT,
+    clientOrigin: e.CLIENT_ORIGIN,
+    trustProxy: e.TRUST_PROXY,
+    logLevel: e.LOG_LEVEL ?? (e.NODE_ENV === 'test' ? 'silent' : 'info'),
+    jwt: {
+      accessSecret: e.JWT_ACCESS_SECRET,
+      refreshSecret: e.JWT_REFRESH_SECRET,
+      accessTtl: e.JWT_ACCESS_TTL,
+      refreshDays: e.JWT_REFRESH_DAYS,
+    },
+    auth: {
+      maxFailedLogins: 5, // Sai liên tiếp bao nhiêu lần thì khóa tạm
+      lockMinutes: 15,
+      reuseGraceSeconds: 20, // Hai tab cùng làm mới token gần như đồng thời không bị coi là đánh cắp
+    },
+    timezone: 'Asia/Ho_Chi_Minh',
+  }
 }
 
-export const config = {
-  port: Number(process.env.PORT || 3001),
-  isProduction: process.env.NODE_ENV === 'production',
-  clientOrigin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
-  jwt: {
-    accessSecret: required('JWT_ACCESS_SECRET'),
-    refreshSecret: required('JWT_REFRESH_SECRET'),
-    accessTtl: process.env.JWT_ACCESS_TTL || '15m',
-    refreshDays: Number(process.env.JWT_REFRESH_DAYS || 7),
-  },
-  timezone: 'Asia/Ho_Chi_Minh',
-}
+export const config = loadConfig()

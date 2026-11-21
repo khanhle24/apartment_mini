@@ -1,0 +1,10 @@
+node_modules
+dist
+.claude
+.pgdata
+_old
+chung-cu-mini-db
+.cache
+package-lock.json
+backend/prisma/migrations
+*.md

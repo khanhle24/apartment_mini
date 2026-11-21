@@ -25,12 +25,42 @@ export interface NavItem {
 
 const tenantMenu: NavItem[] = [
   { path: '/', label: 'Trang chủ', icon: <HomeOutlined />, description: 'Tổng quan phòng của bạn' },
-  { path: '/invoices', label: 'Hóa đơn', icon: <FileTextOutlined />, description: 'Xem hóa đơn hằng tháng, quét QR để thanh toán và xem lịch sử đã trả.' },
-  { path: '/pickups', label: 'Lịch lấy xe', icon: <CarOutlined />, description: 'Đăng ký giờ lấy xe sáng mai trước 21:30. Chỉ dành cho người có xe đã được duyệt.' },
-  { path: '/tickets', label: 'Yêu cầu hỗ trợ', icon: <ToolOutlined />, description: 'Báo sự cố trong phòng kèm ảnh hoặc video, theo dõi tiến độ xử lý.' },
-  { path: '/announcements', label: 'Thông báo tòa', icon: <NotificationOutlined />, description: 'Thông báo chung từ quản lý tòa nhà.' },
-  { path: '/market', label: 'Chợ chung cư', icon: <ShopOutlined />, description: 'Mua bán, pass lại đồ dùng với mọi người trong tòa.' },
-  { path: '/chat', label: 'Tin nhắn', icon: <MessageOutlined />, description: 'Nhóm chat chung của tòa và nhắn tin riêng.' },
+  {
+    path: '/invoices',
+    label: 'Hóa đơn',
+    icon: <FileTextOutlined />,
+    description: 'Xem hóa đơn hằng tháng, quét QR để thanh toán và xem lịch sử đã trả.',
+  },
+  {
+    path: '/pickups',
+    label: 'Lịch lấy xe',
+    icon: <CarOutlined />,
+    description: 'Đăng ký giờ lấy xe sáng mai trước 21:30. Chỉ dành cho người có xe đã được duyệt.',
+  },
+  {
+    path: '/tickets',
+    label: 'Yêu cầu hỗ trợ',
+    icon: <ToolOutlined />,
+    description: 'Báo sự cố trong phòng kèm ảnh hoặc video, theo dõi tiến độ xử lý.',
+  },
+  {
+    path: '/announcements',
+    label: 'Thông báo tòa',
+    icon: <NotificationOutlined />,
+    description: 'Thông báo chung từ quản lý tòa nhà.',
+  },
+  {
+    path: '/market',
+    label: 'Chợ chung cư',
+    icon: <ShopOutlined />,
+    description: 'Mua bán, pass lại đồ dùng với mọi người trong tòa.',
+  },
+  {
+    path: '/chat',
+    label: 'Tin nhắn',
+    icon: <MessageOutlined />,
+    description: 'Nhóm chat chung của tòa và nhắn tin riêng.',
+  },
 ]
 
 // Người đã chuyển đi chỉ còn xem hóa đơn cũ
@@ -38,21 +68,76 @@ const formerTenantMenu: NavItem[] = tenantMenu.filter((item) => ['/', '/invoices
 
 const managerMenu: NavItem[] = [
   { path: '/', label: 'Tổng quan', icon: <AppstoreOutlined />, description: 'Tình hình tòa nhà' },
-  { path: '/rooms', label: 'Phòng', icon: <HomeOutlined />, description: 'Danh sách phòng, trạng thái trống / đang thuê / đang sửa.' },
-  { path: '/tenants', label: 'Người thuê & hợp đồng', icon: <TeamOutlined />, description: 'Tạo tài khoản người thuê, hợp đồng, tiền cọc, bàn giao khi chuyển đi.' },
-  { path: '/billing', label: 'Chốt số & hóa đơn', icon: <FileTextOutlined />, description: 'Nhập chỉ số điện nước cuối tháng, tạo và phát hành hóa đơn, xác nhận thanh toán.' },
-  { path: '/pickups', label: 'Lịch lấy xe', icon: <CarOutlined />, description: 'Danh sách xe sáng mai sắp theo giờ, duyệt biển số xe.' },
-  { path: '/tickets', label: 'Yêu cầu hỗ trợ', icon: <ToolOutlined />, description: 'Tiếp nhận và xử lý phiếu hỗ trợ của người thuê.' },
-  { path: '/announcements', label: 'Thông báo tòa', icon: <NotificationOutlined />, description: 'Đăng và ghim thông báo chung cho cả tòa.' },
-  { path: '/market', label: 'Chợ chung cư', icon: <ShopOutlined />, description: 'Xem và gỡ bài vi phạm, xử lý báo cáo.' },
-  { path: '/chat', label: 'Tin nhắn', icon: <MessageOutlined />, description: 'Nhóm chat chung của tòa và nhắn tin riêng.' },
-  { path: '/settings', label: 'Cài đặt tòa', icon: <SettingOutlined />, description: 'Đơn giá dịch vụ, tài khoản ngân hàng nhận tiền, giờ chốt xe, hạn thanh toán.' },
+  {
+    path: '/rooms',
+    label: 'Phòng',
+    icon: <HomeOutlined />,
+    description: 'Danh sách phòng, trạng thái trống / đang thuê / đang sửa.',
+  },
+  {
+    path: '/tenants',
+    label: 'Người thuê & hợp đồng',
+    icon: <TeamOutlined />,
+    description: 'Tạo tài khoản người thuê, hợp đồng, tiền cọc, bàn giao khi chuyển đi.',
+  },
+  {
+    path: '/billing',
+    label: 'Chốt số & hóa đơn',
+    icon: <FileTextOutlined />,
+    description: 'Nhập chỉ số điện nước cuối tháng, tạo và phát hành hóa đơn, xác nhận thanh toán.',
+  },
+  {
+    path: '/pickups',
+    label: 'Lịch lấy xe',
+    icon: <CarOutlined />,
+    description: 'Danh sách xe sáng mai sắp theo giờ, duyệt biển số xe.',
+  },
+  {
+    path: '/tickets',
+    label: 'Yêu cầu hỗ trợ',
+    icon: <ToolOutlined />,
+    description: 'Tiếp nhận và xử lý phiếu hỗ trợ của người thuê.',
+  },
+  {
+    path: '/announcements',
+    label: 'Thông báo tòa',
+    icon: <NotificationOutlined />,
+    description: 'Đăng và ghim thông báo chung cho cả tòa.',
+  },
+  {
+    path: '/market',
+    label: 'Chợ chung cư',
+    icon: <ShopOutlined />,
+    description: 'Xem và gỡ bài vi phạm, xử lý báo cáo.',
+  },
+  {
+    path: '/chat',
+    label: 'Tin nhắn',
+    icon: <MessageOutlined />,
+    description: 'Nhóm chat chung của tòa và nhắn tin riêng.',
+  },
+  {
+    path: '/settings',
+    label: 'Cài đặt tòa',
+    icon: <SettingOutlined />,
+    description: 'Đơn giá dịch vụ, tài khoản ngân hàng nhận tiền, giờ chốt xe, hạn thanh toán.',
+  },
 ]
 
 const adminMenu: NavItem[] = [
   { path: '/', label: 'Tổng quan', icon: <AppstoreOutlined />, description: 'Tổng quan hệ thống' },
-  { path: '/buildings', label: 'Tòa nhà', icon: <BankOutlined />, description: 'Thêm, sửa các tòa nhà trong hệ thống.' },
-  { path: '/managers', label: 'Tài khoản quản lý', icon: <UserSwitchOutlined />, description: 'Tạo, khóa tài khoản quản lý và gán quản lý vào tòa.' },
+  {
+    path: '/buildings',
+    label: 'Tòa nhà',
+    icon: <BankOutlined />,
+    description: 'Thêm, sửa các tòa nhà trong hệ thống.',
+  },
+  {
+    path: '/managers',
+    label: 'Tài khoản quản lý',
+    icon: <UserSwitchOutlined />,
+    description: 'Tạo, khóa tài khoản quản lý và gán quản lý vào tòa.',
+  },
   { path: '/market', label: 'Chợ chung cư', icon: <ShopOutlined />, description: 'Gỡ bài vi phạm ở mọi tòa.' },
 ]
 

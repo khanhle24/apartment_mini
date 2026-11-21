@@ -2,19 +2,41 @@ import cookieParser from 'cookie-parser'
 import cors from 'cors'
 import express from 'express'
 import helmet from 'helmet'
+import { pinoHttp } from 'pino-http'
 import { config } from './config.js'
+import { logger } from './lib/logger.js'
 import { prisma } from './lib/prisma.js'
 import { requireAuth } from './middleware/auth.js'
 import { errorHandler, notFoundHandler } from './middleware/error.js'
-import authRoutes from './modules/auth/auth.routes.js'
+import { createRateLimiters } from './middleware/rateLimit.js'
+import { createAuthRouter } from './modules/auth/auth.routes.js'
 import buildingRoutes from './modules/buildings/buildings.routes.js'
 
 export function createApp() {
   const app = express()
+  const limiters = createRateLimiters()
 
   app.disable('x-powered-by')
-  app.use(helmet())
+  // Đứng sau Caddy/Cloudflare thì phải tin proxy để req.ip là IP thật (rate limit, audit log)
+  app.set('trust proxy', config.trustProxy)
+
+  // API chỉ trả JSON: chặn mọi nội dung nhúng/ script, không cho đặt trong iframe
+  app.use(
+    helmet({
+      contentSecurityPolicy: { useDefaults: false, directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } },
+      crossOriginResourcePolicy: { policy: 'same-origin' },
+    }),
+  )
   app.use(cors({ origin: config.clientOrigin, credentials: true }))
+  app.use(
+    pinoHttp({
+      logger,
+      // Không log request kiểm tra sức khỏe cho đỡ rác
+      autoLogging: { ignore: (req) => req.url === '/api/health' },
+      customLogLevel: (_req, res, err) =>
+        err || res.statusCode >= 500 ? 'error' : res.statusCode >= 400 ? 'warn' : 'info',
+    }),
+  )
   app.use(express.json({ limit: '1mb' }))
   app.use(cookieParser())
 
@@ -23,21 +45,21 @@ export function createApp() {
     res.json({ ok: true, time: new Date().toISOString() })
   })
 
-  // Công khai
-  app.use('/api/auth', authRoutes)
+  // Công khai (có giới hạn tần suất riêng)
+  app.use('/api/auth', createAuthRouter(limiters))
 
   // Từ đây trở xuống bắt buộc đăng nhập
-  app.use('/api', requireAuth)
+  app.use('/api', requireAuth, limiters.perUser)
   app.use('/api/buildings', buildingRoutes)
-  // Các module tiếp theo (theo lộ trình trong docs/SPEC.md):
+  // Các module tiếp theo (theo lộ trình trong docs/ROADMAP.md):
   // app.use('/api/rooms', roomRoutes)
   // app.use('/api/contracts', contractRoutes)
   // app.use('/api/invoices', invoiceRoutes)
-  // app.use('/api/pickups', pickupRoutes)
+  // app.use('/api/notifications', notificationRoutes)
   // app.use('/api/tickets', ticketRoutes)
-  // app.use('/api/announcements', announcementRoutes)
-  // app.use('/api/market', marketRoutes)
+  // app.use('/api/pickups', pickupRoutes)
   // app.use('/api/chat', chatRoutes)
+  // app.use('/api/market', marketRoutes)
 
   app.use('/api', notFoundHandler)
   app.use(errorHandler)

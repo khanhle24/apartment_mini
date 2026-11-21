@@ -10,6 +10,7 @@ interface AuthState {
   login: (phone: string, password: string) => Promise<void>
   logout: () => Promise<void>
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>
+  acceptPrivacy: () => Promise<void>
   reloadProfile: () => Promise<void>
 }
 
@@ -63,9 +64,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [reloadProfile],
   )
 
+  const acceptPrivacy = useCallback(async () => {
+    await api.post('/auth/accept-privacy')
+    await reloadProfile()
+  }, [reloadProfile])
+
   const value = useMemo(
-    () => ({ profile, loading, login, logout, changePassword, reloadProfile }),
-    [profile, loading, login, logout, changePassword, reloadProfile],
+    () => ({ profile, loading, login, logout, changePassword, acceptPrivacy, reloadProfile }),
+    [profile, loading, login, logout, changePassword, acceptPrivacy, reloadProfile],
   )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

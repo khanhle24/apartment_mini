@@ -151,19 +151,26 @@ enum ConversationType {
 // ─────────────────────────── TÀI KHOẢN, TÒA ───────────────────────────
 
 model User {
-  id                 Int      @id @default(autoincrement())
-  phone              String   @unique
+  id                 Int       @id @default(autoincrement())
+  phone              String    @unique
   passwordHash       String
   fullName           String
-  email              String?
-  role               Role     @default(TENANT)
-  isActive           Boolean  @default(true)
-  mustChangePassword Boolean  @default(true)
+  email              String?   @unique // Chữ thường; dùng để tự đặt lại mật khẩu
+  role               Role      @default(TENANT)
+  isActive           Boolean   @default(true)
+  mustChangePassword Boolean   @default(true)
   avatarUrl          String?
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+  // Chống dò mật khẩu: đếm lần sai liên tiếp, khóa tạm đến lockedUntil
+  failedLoginCount   Int       @default(0)
+  lockedUntil        DateTime?
+  lastLoginAt        DateTime?
+  // Thời điểm đồng ý Thông báo quyền riêng tư (null = chưa đồng ý)
+  privacyAcceptedAt  DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 
   refreshTokens        RefreshToken[]
+  auditLogs            AuditLog[]
   managedBuildings     BuildingManager[]
   memberships          ContractMember[]
   representedContracts Contract[]           @relation("ContractRepresentative")
@@ -190,17 +197,43 @@ model User {
   notifications        Notification[]
 }
 
+/// Mỗi lần đăng nhập mở một "họ" token (familyId). Mỗi lần làm mới, token cũ bị thu hồi
+/// và trỏ sang token mới (replacedById). Token đã thu hồi bị dùng lại => nghi bị đánh cắp.
 model RefreshToken {
-  id        Int       @id @default(autoincrement())
-  userId    Int
-  tokenHash String    @unique
-  expiresAt DateTime
-  revokedAt DateTime?
-  createdAt DateTime  @default(now())
+  id           Int       @id @default(autoincrement())
+  userId       Int
+  familyId     String
+  tokenHash    String    @unique
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  replacedById Int?
+  userAgent    String?
+  createdAt    DateTime  @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([familyId])
+}
+
+/// Nhật ký các thao tác quan trọng (đăng nhập, tiền, phân quyền, gỡ bài…). Chỉ thêm, không sửa/xóa.
+model AuditLog {
+  id         Int      @id @default(autoincrement())
+  actorId    Int? // null = hệ thống hoặc người chưa đăng nhập
+  action     String // vd: AUTH_LOGIN, AUTH_LOGIN_FAILED, INVOICE_ISSUED, PAYMENT_CONFIRMED
+  entity     String? // vd: Invoice
+  entityId   String?
+  buildingId Int?
+  ip         String?
+  userAgent  String?
+  meta       Json?
+  createdAt  DateTime @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([buildingId, createdAt])
+  @@index([actorId, createdAt])
+  @@index([action, createdAt])
 }
 
 model Building {

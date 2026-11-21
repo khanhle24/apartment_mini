@@ -1,0 +1,86 @@
+# Bảo mật & quyền riêng tư
+
+Checklist này phải được rà lại khi thêm chức năng mới và trước khi triển khai. ✅ là đã làm, ⬜ là chưa làm (kèm giai đoạn dự kiến).
+Tài liệu này không phải tư vấn pháp lý. Quy định về dữ liệu cá nhân (Luật Bảo vệ dữ liệu cá nhân 2025, Nghị định 13/2023/NĐ-CP) cần được đối chiếu với văn bản chính thức.
+
+## 1. Xác thực
+
+- ✅ Đăng nhập bằng SĐT + mật khẩu. Mật khẩu băm bằng bcrypt (cost 11) và không bao giờ trả ra API.
+- ✅ Mật khẩu tối thiểu 8 ký tự, có cả chữ và số. Tài khoản mới phải đổi mật khẩu tạm.
+- ✅ Sai mật khẩu 5 lần liên tiếp thì tài khoản bị khóa 15 phút (`failedLoginCount` tăng nguyên tử, `lockedUntil`). Khóa theo tài khoản nên đổi mạng cũng không lách được.
+- ✅ Giới hạn tần suất được thiết kế cho cả tòa **dùng chung một IP (Wi-Fi)**:
+  - đăng nhập chỉ đếm lần thất bại: tối đa 5 lần sai / 15 phút cho mỗi cặp IP + SĐT, và 50 lần sai / 15 phút cho mỗi IP;
+  - API sau đăng nhập: 300 request / phút cho mỗi tài khoản (không tính theo IP);
+  - các route auth khác: 1000 / 15 phút cho mỗi IP.
+- ✅ Chống dò tài khoản: sai SĐT và sai mật khẩu trả cùng thông báo, thời gian phản hồi tương đương. Lần sai gây khóa vẫn trả 401 như thường. SĐT không tồn tại cũng bị chặn 429 từ lần thứ 6 với cùng thông báo. Rủi ro còn lại: kẻ tấn công dùng nhiều IP vẫn có thể phân biệt được (chấp nhận).
+- ✅ Access token JWT sống 15 phút và chỉ giữ trong bộ nhớ trình duyệt.
+- ✅ Refresh token nằm trong cookie `HttpOnly`, `SameSite=Strict`, `Path=/api/auth`, và `Secure` khi chạy production. DB chỉ lưu bản băm SHA-256.
+- ✅ Refresh token được xoay vòng sau mỗi lần dùng. Nếu một token **đã bị xoay vòng** được dùng lại sau quá 20 giây thì đó là dấu hiệu bị đánh cắp: toàn bộ phiên của người dùng bị thu hồi và ghi `AUTH_REFRESH_REUSE`. Token đã thu hồi do đăng xuất hoặc đổi mật khẩu chỉ trả 401, không ảnh hưởng phiên khác.
+- ✅ Đổi mật khẩu thì đăng xuất mọi thiết bị.
+- ⬜ (GĐ1) Quản lý đặt lại mật khẩu cho người thuê bằng mật khẩu tạm.
+- ⬜ (GĐ1) Tự đặt lại mật khẩu qua email: token chỉ dùng 1 lần, hết hạn sau 30 phút, lưu dạng băm, phản hồi không cho biết email có tồn tại hay không, có rate limit.
+- ⬜ (trước MVP) Khi chạy nhiều instance thì chuyển bộ đếm rate limit sang Redis.
+
+## 2. Phân quyền
+
+- ✅ Danh tính chỉ lấy từ token (`req.access`). Không bao giờ tin `userId` hay `buildingId` client gửi lên.
+- ✅ Mọi truy vấn đều lọc theo tòa (`buildingScope`, `assertBuildingAccess`).
+- ✅ Người đã chuyển đi chỉ được xem. Người chưa hoàn tất bước đầu bị chặn ở mọi API nghiệp vụ (`requireOnboarded`).
+- ✅ Test ma trận quyền (`backend/tests/permissions.test.js`) bắt buộc cho mọi route mới.
+- ⬜ (mỗi GĐ) Mở rộng ma trận quyền cho từng module mới.
+
+## 3. Dữ liệu vào / ra
+
+- ✅ Mọi input được kiểm tra bằng zod. Giới hạn body 1MB.
+- ✅ Lỗi không lường trước chỉ trả thông báo chung, chi tiết chỉ nằm trong log server.
+- ✅ API trả JSON kèm CSP `default-src 'none'`, `frame-ancestors 'none'` và các header của helmet.
+- ✅ Giao diện React tự escape. Không dùng `dangerouslySetInnerHTML`.
+- ⬜ (GĐ5) Tin nhắn chat chỉ hiển thị dạng văn bản thuần.
+- ⬜ (GĐ1) SĐT của người khác chỉ hiện ở nơi cần thiết và chỉ trong cùng tòa.
+
+## 4. Upload tệp (GĐ4)
+
+- ⬜ Dùng Cloudinary signed upload. Server ký và giới hạn thư mục theo tòa.
+- ⬜ Chỉ nhận ảnh JPEG/PNG/WebP và video MP4/MOV. Ảnh ≤ 10MB, video ≤ 50MB, kiểm tra lại ở server.
+- ⬜ Không nhận SVG, HTML hay tệp thực thi.
+
+## 5. Nhật ký & giám sát
+
+- ✅ Bảng `AuditLog` ghi lại: đăng nhập (thành công / thất bại / bị khóa), đăng xuất, đổi mật khẩu, phát hiện token bị dùng lại, đồng ý quyền riêng tư, tạo/sửa tòa.
+- ✅ Log HTTP có cấu trúc (pino). Header `Authorization`, cookie, mật khẩu, token và SĐT đều bị che.
+- ⬜ (GĐ1–2) Audit cho đổi vai trò, đặt lại mật khẩu, phát hành/hủy hóa đơn, xác nhận thanh toán, quyết toán cọc, gỡ bài.
+- ⬜ (MVP) UptimeRobot, cảnh báo khi API lỗi 5xx tăng đột biến.
+
+## 6. Cấu hình & bí mật
+
+- ✅ Biến môi trường được kiểm tra khi khởi động. Production từ chối chạy nếu secret là giá trị mẫu, ngắn hơn 32 ký tự, hai secret trùng nhau, CLIENT_ORIGIN không phải https, hoặc `TRUST_PROXY` < 1.
+- ✅ `.env` không được commit. `.env.example` chỉ chứa giá trị dùng khi phát triển.
+- ⬜ (MVP) Secret production chỉ nằm trên server. Đổi secret ngay nếu nghi bị lộ.
+
+## 7. Hạ tầng (MVP)
+
+- ⬜ HTTPS bắt buộc (Caddy). Đặt `TRUST_PROXY` đúng số proxy.
+- ⬜ PostgreSQL không mở cổng ra internet, dùng tài khoản DB riêng cho ứng dụng.
+- ⬜ Tự động cập nhật bảo mật cho hệ điều hành. SSH chỉ dùng khóa, tắt đăng nhập bằng mật khẩu.
+- ⬜ Chạy `npm audit` định kỳ.
+
+## 8. Sao lưu
+
+- ✅ Local: `npm run db:backup` / `npm run db:restore` (khôi phục vào DB mới, không ghi đè).
+- ⬜ (MVP) Sao lưu mã hóa hằng đêm lên R2, giữ 30 ngày, thử khôi phục mỗi tháng.
+
+## 9. Quyền riêng tư
+
+- ✅ **Không lưu CCCD** (số hay ảnh), không lưu thông tin thẻ hay tài khoản ngân hàng của người thuê.
+- ✅ Người dùng phải đồng ý Thông báo quyền riêng tư ở lần đăng nhập đầu, có thể xem lại bất cứ lúc nào (`/privacy`). Thời điểm đồng ý được lưu và ghi audit.
+- ⬜ (GĐ1) Khi chuyển đi: giữ hóa đơn để đối chiếu, ẩn khỏi danh bạ tòa, hủy đăng ký push.
+- ⬜ (chủ nhà chốt) Chính sách lưu trữ, ví dụ xóa hoặc ẩn danh tài khoản sau 24 tháng kể từ khi chuyển đi.
+- ⬜ (GĐ1) Quản lý có chức năng xuất dữ liệu hoặc xóa dữ liệu của một người theo yêu cầu.
+
+## 10. Khi có sự cố lộ dữ liệu
+
+1. Khóa các tài khoản liên quan và thu hồi mọi phiên (xóa refresh token).
+2. Đổi `JWT_*_SECRET` (mọi người sẽ phải đăng nhập lại) và đổi mật khẩu DB.
+3. Dùng `AuditLog` và log để xác định phạm vi ảnh hưởng.
+4. Thông báo cho chủ nhà và những người bị ảnh hưởng. Kiểm tra nghĩa vụ báo cáo theo quy định hiện hành.
+5. Vá lỗi, thêm test để lỗi không tái diễn, rồi ghi lại bài học vào tài liệu này.

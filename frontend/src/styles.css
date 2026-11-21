@@ -56,6 +56,18 @@ body {
   max-width: 400px;
 }
 
+.privacy-list {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 15px;
+  line-height: 1.65;
+  color: #334155;
+}
+
+.privacy-list li + li {
+  margin-top: 4px;
+}
+
 .stat-icon {
   display: grid;
   place-items: center;

@@ -19,7 +19,9 @@ Giai đoạn đầu chạy cho **một tòa** (tòa của chủ dự án), nhưn
 Quy tắc:
 - Mọi bản ghi nghiệp vụ gắn `building_id`. Backend lọc theo quyền ở **mọi** truy vấn, không tin `building_id` hay `user_id` gửi từ client.
 - Một quản lý có thể quản lý nhiều tòa. Một tòa có thể có nhiều quản lý.
-- Tài khoản người thuê do quản lý tạo: **số điện thoại + mật khẩu tạm**. Lần đăng nhập đầu bắt buộc đổi mật khẩu.
+- Tài khoản người thuê do quản lý tạo: **số điện thoại + mật khẩu tạm**, email tùy chọn. Lần đăng nhập đầu: đọc và **đồng ý Thông báo quyền riêng tư**, rồi bắt buộc đổi mật khẩu.
+- **Quên mật khẩu:** (1) quản lý bấm "Đặt lại mật khẩu" → hệ thống sinh mật khẩu tạm, người thuê phải đổi khi đăng nhập; (2) người có email tự đặt lại qua đường link gửi về email (hết hạn 30 phút, dùng 1 lần).
+- **Dữ liệu cá nhân tối thiểu:** chỉ lưu họ tên, SĐT, email (tùy chọn), phòng, biển số xe. **Không lưu số hay ảnh CCCD** — chủ nhà tự quản lý giấy tờ khai báo tạm trú ngoài hệ thống. Chi tiết: [SECURITY.md](SECURITY.md).
 
 ---
 
@@ -112,7 +114,7 @@ Phòng 3.500.000đ, 2 người, 2 người gửi xe, điện 120 số, nước 4
 - Trước **21:30** được sửa hoặc hủy. **21:30 chốt**: khóa đăng ký cho ngày hôm sau.
 - Sau khi chốt, hệ thống sắp danh sách theo giờ (cùng giờ thì ai đăng ký trước xếp trước) và **gửi thông báo cho quản lý**.
 - Màn quản lý: danh sách theo khung 15 phút, có biển số, phòng, chủ xe; xe chưa đăng ký nằm cuối; có nút in.
-- Giờ được phép chọn: khung buổi sáng do quản lý cài (mặc định 05:00–11:00). Mọi giờ tính theo giờ Việt Nam.
+- Giờ được phép chọn: khung buổi sáng do quản lý cài (mặc định 05:00–11:00; **tòa chạy thử: 04:00–09:00**). Mọi giờ tính theo giờ Việt Nam.
 
 ---
 
@@ -162,8 +164,11 @@ Bài hết hạn tự ẩn ngay (lọc theo `expires_at`), một tác vụ đị
 - Trạng thái: `Mới` → `Đang xử lý` → `Hoàn thành` / `Từ chối` (bắt buộc lý do). Quản lý có thể hẹn giờ vào phòng.
 - Bình luận qua lại giữa người thuê và quản lý. Sau khi hoàn thành, người thuê đánh giá 1–5 sao.
 
-## 9. Thông báo trong app
+## 9. Thông báo trong app và Web Push
 Mọi sự kiện quan trọng tạo một bản ghi thông báo và đẩy realtime: hóa đơn mới, hóa đơn sắp hoặc đã quá hạn, thanh toán được xác nhận, phiếu hỗ trợ đổi trạng thái, đặt giữ đồ, bài bị gỡ, thông báo chung mới, danh sách xe đã chốt (cho quản lý).
+- Web là **PWA**: người dùng "Thêm vào màn hình chính" để dùng như app. Khi cho phép, họ nhận **thông báo đẩy (Web Push)** cả khi không mở app (iPhone cần iOS 16.4+ và đã thêm vào màn hình chính).
+- Nội dung thông báo đẩy chỉ nêu sự kiện ("Có hóa đơn tháng 11"), **không chứa số tiền hay chi tiết riêng tư**; bấm vào mới mở app để xem.
+- Đăng xuất hoặc chuyển đi thì hủy đăng ký nhận thông báo đẩy trên thiết bị đó.
 
 ---
 
@@ -176,22 +181,15 @@ Mọi sự kiện quan trọng tạo một bản ghi thông báo và đẩy real
 | Realtime | Socket.IO |
 | Tác vụ định kỳ | node-cron (chốt xe 21:30, quá hạn hóa đơn, hết hạn bài chợ, hủy đặt giữ quá hạn) |
 | Lưu tệp | Cloudinary (ảnh, video) |
-| Xác thực | JWT access + refresh token, mật khẩu băm bcrypt |
-| Frontend | React 18 + Vite + TypeScript, React Router, TanStack Query |
-| QR | VietQR (ảnh QR tạo từ URL, không cần key) |
+| Xác thực | JWT access + refresh token (cookie httpOnly, xoay vòng, phát hiện dùng lại), bcrypt, khóa tạm khi sai nhiều lần |
+| Bảo vệ API | helmet, giới hạn tần suất, zod, nhật ký audit, log pino có che dữ liệu nhạy cảm |
+| Email | Brevo / Resend (gói miễn phí) — đặt lại mật khẩu |
+| Thông báo đẩy | PWA + Web Push (`web-push`, khóa VAPID) |
+| Frontend | React 18 + Vite + TypeScript, Ant Design 5, React Router, TanStack Query |
+| QR | VietQR (ảnh QR tạo từ URL, không cần key) — khi tòa có tài khoản ngân hàng |
 
 ## 11. Lộ trình
-
-| Giai đoạn | Nội dung |
-|---|---|
-| 0 | Chốt đặc tả (tài liệu này), dựng khung dự án |
-| 1 | Đăng nhập, phân quyền, tòa, phòng, người thuê, hợp đồng, cọc, xe |
-| 2 | Đơn giá, chốt số, hóa đơn, QR, thanh toán thủ công |
-| 3 | Thông báo chung, phiếu hỗ trợ, đăng ký giờ lấy xe |
-| 4 | Chat realtime |
-| 5 | Chợ chung cư |
-| 6 | Thông báo trong app, dashboard doanh thu và công nợ, triển khai |
-| Sau | Webhook ngân hàng tự xác nhận thanh toán |
+Xem [ROADMAP.md](ROADMAP.md): thứ tự giai đoạn, tiêu chuẩn "xong" của mỗi giai đoạn, kế hoạch triển khai và chi phí.
 
 ---
 

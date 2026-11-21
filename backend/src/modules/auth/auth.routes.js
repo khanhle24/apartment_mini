@@ -5,60 +5,85 @@ import { validate } from '../../lib/validate.js'
 import { requireAuth } from '../../middleware/auth.js'
 import * as auth from './auth.service.js'
 
-const router = Router()
 const COOKIE = 'cc_refresh'
+const COOKIE_PATH = '/api/auth'
 
 function setRefreshCookie(res, tokens) {
   res.cookie(COOKIE, tokens.refreshToken, {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: config.isProduction,
-    path: '/api/auth',
+    httpOnly: true, // JavaScript trên trang không đọc được
+    sameSite: 'strict', // Không gửi kèm request từ trang web khác (chống CSRF)
+    secure: config.isProduction, // Chỉ gửi qua HTTPS khi chạy thật
+    path: COOKIE_PATH, // Chỉ gửi tới các route /api/auth
     expires: tokens.refreshExpiresAt,
   })
 }
 
 const loginSchema = z.object({
-  phone: z.string().min(9, 'Nhập số điện thoại'),
-  password: z.string().min(1, 'Nhập mật khẩu'),
+  phone: z.string().trim().min(9, 'Nhập số điện thoại').max(20),
+  password: z.string().min(1, 'Nhập mật khẩu').max(128),
 })
+
+export const newPasswordRule = z
+  .string()
+  .min(8, 'Mật khẩu tối thiểu 8 ký tự')
+  .max(128, 'Mật khẩu tối đa 128 ký tự')
+  .regex(/[A-Za-z]/, 'Mật khẩu cần có chữ')
+  .regex(/\d/, 'Mật khẩu cần có số')
 
 const passwordSchema = z.object({
-  currentPassword: z.string().min(1, 'Nhập mật khẩu hiện tại'),
-  newPassword: z
-    .string()
-    .min(8, 'Mật khẩu tối thiểu 8 ký tự')
-    .regex(/[A-Za-z]/, 'Mật khẩu cần có chữ')
-    .regex(/\d/, 'Mật khẩu cần có số'),
+  currentPassword: z.string().min(1, 'Nhập mật khẩu hiện tại').max(128),
+  newPassword: newPasswordRule,
 })
 
-router.post('/login', validate({ body: loginSchema }), async (req, res) => {
-  const tokens = await auth.login(req.valid.body.phone, req.valid.body.password)
-  setRefreshCookie(res, tokens)
-  res.json({ accessToken: tokens.accessToken })
-})
+/** @param {ReturnType<import('../../middleware/rateLimit.js').createRateLimiters>} limiters */
+export function createAuthRouter(limiters) {
+  const router = Router()
 
-router.post('/refresh', async (req, res) => {
-  const tokens = await auth.refresh(req.cookies?.[COOKIE])
-  setRefreshCookie(res, tokens)
-  res.json({ accessToken: tokens.accessToken })
-})
+  router.post(
+    '/login',
+    limiters.loginPerIp,
+    limiters.loginPerPhone,
+    validate({ body: loginSchema }),
+    async (req, res) => {
+      const tokens = await auth.login(req.valid.body.phone, req.valid.body.password, req)
+      setRefreshCookie(res, tokens)
+      res.json({ accessToken: tokens.accessToken })
+    },
+  )
 
-router.post('/logout', async (req, res) => {
-  await auth.logout(req.cookies?.[COOKIE])
-  res.clearCookie(COOKIE, { path: '/api/auth' })
-  res.status(204).end()
-})
+  router.post('/refresh', limiters.authOther, async (req, res) => {
+    const tokens = await auth.refresh(req.cookies?.[COOKIE], req)
+    setRefreshCookie(res, tokens)
+    res.json({ accessToken: tokens.accessToken })
+  })
 
-router.get('/me', requireAuth, async (req, res) => {
-  res.json(await auth.getProfile(req.access.userId))
-})
+  router.post('/logout', limiters.authOther, async (req, res) => {
+    await auth.logout(req.cookies?.[COOKIE], req)
+    res.clearCookie(COOKIE, { path: COOKIE_PATH })
+    res.status(204).end()
+  })
 
-router.post('/change-password', requireAuth, validate({ body: passwordSchema }), async (req, res) => {
-  const { currentPassword, newPassword } = req.valid.body
-  const tokens = await auth.changePassword(req.access.userId, currentPassword, newPassword)
-  setRefreshCookie(res, tokens)
-  res.json({ accessToken: tokens.accessToken })
-})
+  router.get('/me', requireAuth, async (req, res) => {
+    res.json(await auth.getProfile(req.access.userId))
+  })
 
-export default router
+  router.post('/accept-privacy', requireAuth, async (req, res) => {
+    await auth.acceptPrivacy(req.access.userId, req)
+    res.status(204).end()
+  })
+
+  router.post(
+    '/change-password',
+    limiters.authOther,
+    requireAuth,
+    validate({ body: passwordSchema }),
+    async (req, res) => {
+      const { currentPassword, newPassword } = req.valid.body
+      const tokens = await auth.changePassword(req.access.userId, currentPassword, newPassword, req)
+      setRefreshCookie(res, tokens)
+      res.json({ accessToken: tokens.accessToken })
+    },
+  )
+
+  return router
+}

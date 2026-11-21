@@ -11,3 +11,4 @@ _old/
 chung-cu-mini-db/
 .cache/
 *.tsbuildinfo
+backups/

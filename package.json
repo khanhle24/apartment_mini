@@ -15,6 +15,23 @@
     "build": "npm run build -w frontend",
     "db:migrate": "npm run db:migrate -w backend",
     "db:seed": "npm run db:seed -w backend",
-    "db:studio": "npm run db:studio -w backend"
-  }
+    "db:studio": "npm run db:studio -w backend",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "npm run lint && npm run format:check && npm test -w backend && npm run build",
+    "db:backup": "powershell -ExecutionPolicy Bypass -File scripts/db-backup.ps1 -Action backup",
+    "db:restore": "powershell -ExecutionPolicy Bypass -File scripts/db-backup.ps1 -Action restore"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "globals": "^17.14.0",
+    "prettier": "^3.10.1",
+    "typescript-eslint": "^8.73.0"
+  },
+  "type": "module"
 }

@@ -23,7 +23,7 @@ export async function requireAuth(req, _res, next) {
 
   const user = await prisma.user.findUnique({
     where: { id: claims.userId },
-    select: { id: true, role: true, fullName: true, isActive: true, mustChangePassword: true },
+    select: { id: true, role: true, fullName: true, isActive: true, mustChangePassword: true, privacyAcceptedAt: true },
   })
   if (!user || !user.isActive) return next(unauthorized('Tài khoản không còn hoạt động'))
 
@@ -37,6 +37,7 @@ export async function loadAccess(user) {
     role: user.role,
     fullName: user.fullName,
     mustChangePassword: user.mustChangePassword,
+    privacyAccepted: Boolean(user.privacyAcceptedAt),
     buildingIds: [],
     residency: null,
     readOnly: false,
@@ -86,8 +87,12 @@ export function requireActiveResident(req, _res, next) {
   next()
 }
 
-/** Bắt đổi mật khẩu tạm trước khi dùng các chức năng khác. */
-export function requirePasswordChanged(req, _res, next) {
+/**
+ * Bắt hoàn tất bước đầu (đồng ý quyền riêng tư + đổi mật khẩu tạm) trước khi dùng chức năng nghiệp vụ.
+ * Gắn vào mọi router nghiệp vụ.
+ */
+export function requireOnboarded(req, _res, next) {
+  if (!req.access.privacyAccepted) return next(forbidden('Vui lòng đọc và đồng ý Thông báo quyền riêng tư'))
   if (req.access.mustChangePassword) return next(forbidden('Vui lòng đổi mật khẩu trước khi tiếp tục'))
   next()
 }

@@ -2,6 +2,8 @@
 
 Hệ thống quản lý chung cư mini (3 vai trò: admin hệ thống, quản lý, người thuê). Chạy trước cho một tòa, thiết kế sẵn cho nhiều tòa.
 **Đặc tả nghiệp vụ đã chốt: [docs/SPEC.md](docs/SPEC.md). Đọc phần liên quan trước khi làm bất kỳ chức năng nào.** Nếu yêu cầu mâu thuẫn với SPEC thì hỏi lại, không tự đoán.
+Lộ trình và tiêu chuẩn "xong": [docs/ROADMAP.md](docs/ROADMAP.md). Checklist bảo mật: [docs/SECURITY.md](docs/SECURITY.md) — cập nhật trạng thái khi làm xong một mục.
+Mục tiêu: dùng thật cho người dùng thật, bảo mật là ưu tiên số một, chi phí vận hành thấp.
 
 ## Giao tiếp
 - Trả lời người dùng bằng **tiếng Việt**. Mọi chữ hiển thị trong app, thông báo lỗi API, comment trong code đều viết tiếng Việt.
@@ -18,20 +20,28 @@ Hệ thống quản lý chung cư mini (3 vai trò: admin hệ thống, quản l
 | `npm run dev:api` / `npm run dev:web` | API cổng 3001 / web cổng 5173 (proxy `/api`) |
 | `npm run db:migrate` | Tạo migration sau khi sửa `backend/prisma/schema.prisma` |
 | `npm run db:seed` | Dữ liệu mẫu (chạy lại an toàn) |
-| `npm test -w backend` | Test backend (`node:test`, file trong `backend/test/`) |
+| `npm test -w backend` | Test backend (`node:test`, file `*.test.js` trong `backend/tests/`, DB riêng `chungcu_test`) |
 | `npm run build` | Build frontend, kèm kiểm tra TypeScript |
+| `npm run lint` / `npm run format` | ESLint / Prettier cho cả dự án |
+| `npm run check` | lint + kiểm tra format + test + build (chạy trước khi commit) |
+| `npm run db:backup` / `npm run db:restore -- -File <tệp>` | Sao lưu / khôi phục (vào DB mới, không ghi đè) |
 
-Trước khi báo xong một việc: chạy `npm test -w backend` và `npm run build`, cả hai phải qua.
+Trước khi báo xong một việc: `npm run check` phải qua.
+Không chạy `prisma migrate reset` (Prisma chặn AI và nó xóa dữ liệu); test tự dọn bảng bằng `resetDb()`.
 
 ## Quy ước backend
 - Mỗi chức năng là một thư mục `backend/src/modules/<tên>/` gồm `<tên>.routes.js` (route + schema zod) và `<tên>.service.js` (logic nghiệp vụ, truy vấn Prisma). Đăng ký route trong `src/app.js`.
 - Mọi route sau `/api` đã qua `requireAuth`. Dùng `req.access` (`userId`, `role`, `buildingIds`, `residency`, `readOnly`).
 - **Phân quyền theo tòa ở mọi truy vấn:** dùng `buildingScope(req.access)` trong `where`, hoặc `assertBuildingAccess(req.access, id)`. **Không bao giờ** lấy `userId` hay `buildingId` của người thao tác từ body hoặc query.
-- Chức năng cho người thuê đang ở thì thêm `requireActiveResident`. Các route nghiệp vụ thêm `requirePasswordChanged`.
+- Router nghiệp vụ luôn có `router.use(requireOnboarded)` (đã đồng ý quyền riêng tư + đã đổi mật khẩu tạm). Chức năng cho người thuê đang ở thì thêm `requireActiveResident`.
+- Thao tác quan trọng (tiền, phân quyền, tài khoản, gỡ nội dung) phải gọi `audit(req, 'ACTION', {...})` từ `src/lib/audit.js` (trong transaction thì truyền `tx`).
+- API danh sách dùng `paginationQuery` + `paginate()` trong `src/lib/pagination.js`. Ngày giờ nghiệp vụ dùng `src/lib/time.js` (`vnToday`, `periodOf`, `isPastTimeOfDay`), không dùng `new Date()` trực tiếp để suy ra ngày.
+- Log bằng `req.log` (pino), không `console.log`. Không đưa mật khẩu, token, SĐT đầy đủ vào log hay `meta` của audit.
+- **Mỗi route mới phải có test ma trận quyền** theo mẫu `backend/tests/permissions.test.js` (dùng factory trong `backend/tests/helpers/`).
 - Kiểm tra dữ liệu vào bằng `validate({ body, query, params })`, đọc từ `req.valid`. Báo lỗi bằng `badRequest`, `forbidden`, `notFound`, `conflict` trong `src/lib/errors.js`. Express 5 tự bắt lỗi async, không cần try/catch trong route.
 - Thao tác ghi nhiều bảng dùng `prisma.$transaction`.
 - Tiền là `Int` (VND). Ngày thuần dùng `@db.Date`, kỳ hóa đơn là ngày 1 của tháng (UTC). Giờ nghiệp vụ (chốt xe 21:30, hạn thanh toán) tính theo `Asia/Ho_Chi_Minh`.
-- Ràng buộc Prisma không biểu diễn được (partial unique index, CHECK) thì viết SQL trong migration tạo bằng `prisma migrate dev --create-only`.
+- Ràng buộc Prisma không biểu diễn được (partial unique index, CHECK) thì viết SQL trong migration. Nếu `migrate dev` từ chối vì chạy không tương tác, tạo SQL bằng `prisma migrate diff --from-schema-datasource prisma/schema.prisma --to-schema-datamodel prisma/schema.prisma --script`, đặt vào thư mục `prisma/migrations/<thời gian>_<tên>/migration.sql`, rồi `prisma migrate deploy`.
 - Logic tính toán thuần (như `modules/billing/calculate.js`) tách riêng và có test.
 
 ## Quy ước frontend
@@ -50,23 +60,26 @@ Trước khi báo xong một việc: chạy `npm test -w backend` và `npm run b
 - Câu chữ giao diện quan trọng (thông báo lỗi, nút, màn trống): có thể dùng `design:ux-copy`.
 
 ## Quy trình làm theo giai đoạn
-1. Đọc mục tương ứng trong `docs/SPEC.md`.
-2. Sửa schema và migration (nếu cần), rồi đến service, route, test, cuối cùng là giao diện.
-3. Cập nhật seed để có dữ liệu thử cho chức năng mới.
-4. Kiểm tra trên trình duyệt ở cả màn máy tính và điện thoại, với đúng các vai trò liên quan.
-5. Chạy review theo mục "Skill phải dùng", sửa lỗi, rồi cập nhật bảng tiến độ bên dưới.
+Làm đúng "Tiêu chuẩn xong" trong [docs/ROADMAP.md](docs/ROADMAP.md):
+1. Đọc mục tương ứng trong `docs/SPEC.md`; chỗ chưa rõ thì hỏi trước.
+2. Schema/migration → service → route → test (gồm ma trận quyền) → giao diện; cập nhật seed.
+3. Kiểm tra trên trình duyệt ở cả màn máy tính và điện thoại (375px), với đúng các vai trò liên quan.
+4. Chạy review theo mục "Skill phải dùng", sửa lỗi; cập nhật `docs/SECURITY.md` nếu có mục bảo mật mới.
+5. `npm run check` qua, cập nhật bảng tiến độ bên dưới, commit.
 
 ## Tiến độ
 | Giai đoạn | Nội dung | Trạng thái |
 |---|---|---|
 | 0 | Đặc tả, khung dự án, đăng nhập, phân quyền | ✅ Xong |
-| 1 | Tòa, phòng, người thuê, hợp đồng, cọc, xe | ⬜ |
-| 2 | Đơn giá, chốt số, hóa đơn, QR, thanh toán thủ công | ⬜ |
-| 3 | Thông báo chung, phiếu hỗ trợ, đăng ký giờ lấy xe | ⬜ |
-| 4 | Chat realtime (Socket.IO) | ⬜ |
-| 5 | Chợ chung cư | ⬜ |
-| 6 | Thông báo trong app, dashboard, triển khai | ⬜ |
-| Sau | Webhook ngân hàng tự xác nhận thanh toán | ⬜ |
+| 0.5 | Nền móng an toàn (rate limit, khóa tài khoản, audit, test quyền, quyền riêng tư, lint, sao lưu) | ✅ Xong |
+| 1 | Tài khoản & cư trú: tòa, quản lý, phòng, người thuê, hợp đồng, cọc, xe, nhập Excel, quên mật khẩu | ⬜ |
+| 2 | Hóa đơn & thanh toán | ⬜ |
+| 3 | Thông báo trong app + Web Push (PWA), bảng thông báo chung | ⬜ |
+| MVP | Triển khai, chạy thử ở tòa thật | ⬜ |
+| 4 | Phiếu hỗ trợ + lịch lấy xe | ⬜ |
+| 5 | Chat | ⬜ |
+| 6 | Chợ chung cư | ⬜ |
+| 7 | Dashboard, webhook ngân hàng | ⬜ |
 
 ## Không được làm
 - Không sửa migration đã áp dụng. Muốn đổi thì tạo migration mới.

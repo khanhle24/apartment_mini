@@ -7,5 +7,7 @@ export function normalizePhone(input) {
 
 /** Chuẩn hóa biển số xe: in hoa, bỏ dấu cách, gạch, chấm. */
 export function normalizePlate(input) {
-  return String(input ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '')
+  return String(input ?? '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '')
 }

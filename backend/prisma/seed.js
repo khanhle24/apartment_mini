@@ -3,15 +3,14 @@
 import bcrypt from 'bcryptjs'
 import { PrismaClient } from '@prisma/client'
 import { DEFAULT_PRICES } from '../src/modules/billing/calculate.js'
+import { periodOf } from '../src/lib/time.js'
 
 const prisma = new PrismaClient()
 const password = process.env.SEED_PASSWORD
 if (!password) throw new Error('Thiếu SEED_PASSWORD trong backend/.env')
 
-const firstOfMonth = () => {
-  const now = new Date()
-  return new Date(Date.UTC(now.getFullYear(), now.getMonth(), 1))
-}
+// Kỳ hiện tại theo giờ Việt Nam (ngày 1 của tháng)
+const firstOfMonth = () => periodOf()
 
 async function upsertUser(phone, fullName, role) {
   const passwordHash = await bcrypt.hash(password, 10)
@@ -28,12 +27,18 @@ async function main() {
   const tenantA = await upsertUser('0900000003', 'Người thuê A', 'TENANT')
   const tenantB = await upsertUser('0900000004', 'Người thuê B', 'TENANT')
 
+  // Theo quy định của tòa thật (CLAUDE.md): hạn thanh toán ngày 15, lấy xe 04:00–09:00
+  const buildingSettings = { invoiceDueDay: 15, pickupFrom: '04:00', pickupTo: '09:00' }
   let building = await prisma.building.findFirst({ where: { name: 'Chung cư mini (tòa mẫu)' } })
-  if (!building) {
-    building = await prisma.building.create({
-      data: { name: 'Chung cư mini (tòa mẫu)', address: 'Cập nhật địa chỉ trong phần Cài đặt tòa' },
-    })
-  }
+  building = building
+    ? await prisma.building.update({ where: { id: building.id }, data: buildingSettings })
+    : await prisma.building.create({
+        data: {
+          name: 'Chung cư mini (tòa mẫu)',
+          address: 'Cập nhật địa chỉ trong phần Cài đặt tòa',
+          ...buildingSettings,
+        },
+      })
 
   await prisma.buildingManager.upsert({
     where: { buildingId_userId: { buildingId: building.id, userId: manager.id } },
@@ -59,7 +64,9 @@ async function main() {
   }
 
   // Phòng P301 đang thuê bởi A (đại diện) và B, có cọc
-  const room = await prisma.room.findUniqueOrThrow({ where: { buildingId_code: { buildingId: building.id, code: 'P301' } } })
+  const room = await prisma.room.findUniqueOrThrow({
+    where: { buildingId_code: { buildingId: building.id, code: 'P301' } },
+  })
   const hasContract = await prisma.contract.findFirst({ where: { roomId: room.id, status: 'ACTIVE' } })
   if (!hasContract) {
     await prisma.$transaction(async (tx) => {

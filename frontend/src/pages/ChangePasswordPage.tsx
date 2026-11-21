@@ -49,7 +49,11 @@ export default function ChangePasswordPage() {
           )}
           {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 16 }} />}
           <Form<Values> layout="vertical" requiredMark={false} onFinish={onFinish}>
-            <Form.Item label="Mật khẩu hiện tại" name="currentPassword" rules={[{ required: true, message: 'Nhập mật khẩu hiện tại' }]}>
+            <Form.Item
+              label="Mật khẩu hiện tại"
+              name="currentPassword"
+              rules={[{ required: true, message: 'Nhập mật khẩu hiện tại' }]}
+            >
               <Input.Password autoComplete="current-password" />
             </Form.Item>
             <Form.Item
@@ -91,7 +95,7 @@ export default function ChangePasswordPage() {
                 if (forced) {
                   await logout()
                   navigate('/login', { replace: true })
-                } else navigate(-1)
+                } else navigate('/')
               }}
             >
               {forced ? 'Đăng xuất' : 'Quay lại'}

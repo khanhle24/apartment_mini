@@ -9,7 +9,11 @@ export default function ComingSoonPage({ item }: { item: NavItem }) {
         {item.label}
       </Typography.Title>
       <Result
-        icon={<span className="stat-icon" style={{ width: 72, height: 72, fontSize: 32, margin: '0 auto' }}>{item.icon}</span>}
+        icon={
+          <span className="stat-icon" style={{ width: 72, height: 72, fontSize: 32, margin: '0 auto' }}>
+            {item.icon}
+          </span>
+        }
         title="Chức năng đang được xây dựng"
         subTitle={item.description}
       />

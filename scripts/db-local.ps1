@@ -58,8 +58,11 @@ if ($LASTEXITCODE -ne 0) {
 
 $env:PGPASSWORD = $dbPassword
 $psql = Join-Path $PostgresBin 'psql.exe'
-$exists = & $psql -X -w -h 127.0.0.1 -p $port -U $dbUser -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname='$dbName'"
-if ($exists -ne '1') {
-    & $psql -X -w -h 127.0.0.1 -p $port -U $dbUser -d postgres -c "CREATE DATABASE $dbName"
+# DB chính và DB riêng cho `npm test` (bị xóa dữ liệu mỗi lần chạy test)
+foreach ($name in @($dbName, "${dbName}_test")) {
+    $exists = & $psql -X -w -h 127.0.0.1 -p $port -U $dbUser -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname='$name'"
+    if ($exists -ne '1') {
+        & $psql -X -w -h 127.0.0.1 -p $port -U $dbUser -d postgres -c "CREATE DATABASE $name"
+    }
 }
 Write-Output "PostgreSQL đang chạy: postgresql://${dbUser}:***@127.0.0.1:${port}/${dbName}"
