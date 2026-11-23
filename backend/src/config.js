@@ -17,6 +17,12 @@ const schema = z
     JWT_ACCESS_TTL: z.string().default('15m'),
     JWT_REFRESH_DAYS: z.coerce.number().int().min(1).max(90).default(7),
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).optional(),
+    // Gửi email (đặt lại mật khẩu). Bỏ trống khi phát triển: email được in ra log thay vì gửi thật.
+    SMTP_HOST: z.string().optional(),
+    SMTP_PORT: z.coerce.number().int().positive().default(587),
+    SMTP_USER: z.string().optional(),
+    SMTP_PASS: z.string().optional(),
+    MAIL_FROM: z.string().default('Chung Cư Mini <no-reply@localhost>'),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV !== 'production') return
@@ -69,6 +75,14 @@ export function loadConfig(env = process.env) {
       lockMinutes: 15,
       reuseGraceSeconds: 20, // Hai tab cùng làm mới token gần như đồng thời không bị coi là đánh cắp
     },
+    mail: {
+      host: e.SMTP_HOST || null,
+      port: e.SMTP_PORT,
+      user: e.SMTP_USER,
+      pass: e.SMTP_PASS,
+      from: e.MAIL_FROM,
+    },
+    passwordResetMinutes: 30,
     timezone: 'Asia/Ho_Chi_Minh',
   }
 }

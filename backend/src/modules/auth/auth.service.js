@@ -8,6 +8,7 @@ import { normalizePhone } from '../../lib/phone.js'
 import { createRefreshToken, hashToken, signAccessToken } from '../../lib/tokens.js'
 import { loadAccess } from '../../middleware/auth.js'
 import { hashPassword } from '../../lib/password.js'
+import { sendMail } from '../../lib/mailer.js'
 
 const PUBLIC_USER = {
   id: true,
@@ -200,4 +201,80 @@ export async function acceptPrivacy(userId, req) {
   if (user.privacyAcceptedAt) return
   await prisma.user.update({ where: { id: userId }, data: { privacyAcceptedAt: new Date() } })
   await audit(req, 'PRIVACY_ACCEPTED', { actorId: userId })
+}
+
+// ───────────────────── Quên mật khẩu qua email ─────────────────────
+
+const RESET_GENERIC = 'Nếu email có trong hệ thống, bạn sẽ nhận được hướng dẫn đặt lại mật khẩu trong vài phút.'
+
+/**
+ * Gửi link đặt lại mật khẩu. Luôn trả cùng một thông điệp (không lộ email nào có tài khoản).
+ * Link chứa token ngẫu nhiên; DB chỉ lưu bản băm, hết hạn sau 30 phút, dùng một lần.
+ */
+export async function forgotPassword(emailInput, req) {
+  const email = emailInput.trim().toLowerCase()
+  const user = await prisma.user.findUnique({ where: { email } })
+  if (!user || !user.isActive) return { message: RESET_GENERIC }
+
+  const token = crypto.randomBytes(32).toString('base64url')
+  const expiresAt = new Date(Date.now() + config.passwordResetMinutes * 60_000)
+  await prisma.$transaction([
+    // Mỗi lúc chỉ một link còn hiệu lực
+    prisma.passwordResetToken.updateMany({ where: { userId: user.id, usedAt: null }, data: { usedAt: new Date() } }),
+    prisma.passwordResetToken.create({ data: { userId: user.id, tokenHash: hashToken(token), expiresAt } }),
+  ])
+  await audit(req, 'PASSWORD_RESET_REQUESTED', { actorId: user.id })
+
+  const link = `${config.clientOrigin}/reset-password?token=${token}`
+  const text = [
+    `Chào ${user.fullName},`,
+    '',
+    'Bạn (hoặc ai đó) vừa yêu cầu đặt lại mật khẩu tài khoản Chung Cư Mini.',
+    `Mở link sau trong ${config.passwordResetMinutes} phút để đặt mật khẩu mới:`,
+    link,
+    '',
+    'Nếu không phải bạn yêu cầu, hãy bỏ qua email này — mật khẩu hiện tại vẫn giữ nguyên.',
+  ].join('\n')
+  const html = `<p>Chào ${escapeHtml(user.fullName)},</p>
+<p>Bạn (hoặc ai đó) vừa yêu cầu đặt lại mật khẩu tài khoản <b>Chung Cư Mini</b>.</p>
+<p><a href="${link}" style="background:#0ea5e9;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none">Đặt mật khẩu mới</a></p>
+<p>Link hết hạn sau ${config.passwordResetMinutes} phút và chỉ dùng được một lần.</p>
+<p style="color:#64748b">Nếu không phải bạn yêu cầu, hãy bỏ qua email này — mật khẩu hiện tại vẫn giữ nguyên.</p>`
+
+  // Không chờ gửi xong: thời gian phản hồi giống nhau dù email có tồn tại hay không
+  sendMail({ to: email, subject: 'Đặt lại mật khẩu Chung Cư Mini', text, html }).catch((error) =>
+    req.log?.error({ err: error }, 'Gửi email đặt lại mật khẩu thất bại'),
+  )
+  return { message: RESET_GENERIC }
+}
+
+export async function resetPasswordWithToken(token, newPassword, req) {
+  const record = await prisma.passwordResetToken.findUnique({
+    where: { tokenHash: hashToken(token) },
+    include: { user: true },
+  })
+  if (!record || record.usedAt || record.expiresAt < new Date() || !record.user.isActive) {
+    throw badRequest('Link đặt lại mật khẩu không hợp lệ hoặc đã hết hạn. Hãy yêu cầu link mới.')
+  }
+  const passwordHash = await hashPassword(newPassword)
+  const now = new Date()
+  await prisma.$transaction(async (tx) => {
+    // Đánh dấu đã dùng có điều kiện usedAt = null: hai request cùng lúc chỉ một cái thành công
+    const claimed = await tx.passwordResetToken.updateMany({
+      where: { id: record.id, usedAt: null },
+      data: { usedAt: now },
+    })
+    if (claimed.count !== 1) throw badRequest('Link đặt lại mật khẩu đã được dùng')
+    await tx.user.update({
+      where: { id: record.userId },
+      data: { passwordHash, mustChangePassword: false, failedLoginCount: 0, lockedUntil: null },
+    })
+    // Đăng xuất mọi thiết bị (có thể có kẻ đang dùng mật khẩu cũ)
+    await tx.refreshToken.updateMany({ where: { userId: record.userId, revokedAt: null }, data: { revokedAt: now } })
+    await audit(req, 'PASSWORD_RESET_BY_EMAIL', { actorId: record.userId, tx })
+  })
+}
+
+function escapeHtml(text) {
+  return text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 }

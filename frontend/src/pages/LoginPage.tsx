@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { Alert, Button, Card, Form, Input, Typography } from 'antd'
 import { HomeFilled, LockOutlined, PhoneOutlined } from '@ant-design/icons'
 import { useAuth } from '../auth/AuthContext'
@@ -58,9 +58,11 @@ export default function LoginPage() {
             </Button>
           </Form>
         </Card>
-
-        <Typography.Paragraph type="secondary" style={{ textAlign: 'center', marginTop: 16, fontSize: 13 }}>
-          Chưa có tài khoản hoặc quên mật khẩu? Liên hệ quản lý tòa nhà.
+        <Typography.Paragraph style={{ textAlign: 'center', marginTop: 16 }}>
+          <Link to="/forgot-password">Quên mật khẩu?</Link>
+        </Typography.Paragraph>
+        <Typography.Paragraph type="secondary" style={{ textAlign: 'center', fontSize: 13 }}>
+          Chưa có tài khoản? Liên hệ quản lý tòa nhà.
         </Typography.Paragraph>
       </div>
     </div>

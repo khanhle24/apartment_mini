@@ -38,7 +38,17 @@ export function createRateLimiters() {
       skipSuccessfulRequests: true,
       message: 'Có quá nhiều lần đăng nhập sai từ mạng của bạn. Vui lòng thử lại sau 15 phút.',
     }),
-    // Làm mới token, đăng xuất, đổi mật khẩu, quên mật khẩu (theo IP, ngưỡng rộng cho cả tòa)
+    // Quên mật khẩu: tối đa 5 yêu cầu / giờ cho mỗi cặp IP + email (chống spam hộp thư người khác)
+    forgotPassword: limiter({
+      windowMinutes: 60,
+      limit: 5,
+      message: 'Bạn đã yêu cầu quá nhiều lần. Vui lòng thử lại sau 1 giờ.',
+      keyGenerator: (req) =>
+        `${ipKeyGenerator(req.ip)}|${String(req.body?.email ?? '')
+          .trim()
+          .toLowerCase()}`,
+    }),
+    // Làm mới token, đăng xuất, đổi mật khẩu (theo IP, ngưỡng rộng cho cả tòa)
     authOther: limiter({ windowMinutes: 15, limit: 1000, message: 'Quá nhiều yêu cầu. Vui lòng thử lại sau.' }),
     // API sau khi đăng nhập: theo tài khoản. Phải đặt SAU requireAuth.
     perUser: limiter({

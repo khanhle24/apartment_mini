@@ -63,6 +63,26 @@ export function createAuthRouter(limiters) {
     res.status(204).end()
   })
 
+  router.post(
+    '/forgot-password',
+    limiters.authOther,
+    limiters.forgotPassword,
+    validate({ body: z.object({ email: z.string().trim().toLowerCase().email('Email không hợp lệ').max(150) }) }),
+    async (req, res) => {
+      res.status(202).json(await auth.forgotPassword(req.valid.body.email, req))
+    },
+  )
+
+  router.post(
+    '/reset-password',
+    limiters.authOther,
+    validate({ body: z.object({ token: z.string().min(20).max(200), newPassword: newPasswordRule }) }),
+    async (req, res) => {
+      await auth.resetPasswordWithToken(req.valid.body.token, req.valid.body.newPassword, req)
+      res.status(204).end()
+    },
+  )
+
   router.get('/me', requireAuth, async (req, res) => {
     res.json(await auth.getProfile(req.access.userId))
   })

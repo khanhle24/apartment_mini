@@ -8,6 +8,8 @@ import ChangePasswordPage from '../pages/ChangePasswordPage'
 import ComingSoonPage from '../pages/ComingSoonPage'
 import HomePage from '../pages/HomePage'
 import LoginPage from '../pages/LoginPage'
+import ForgotPasswordPage from '../pages/ForgotPasswordPage'
+import ResetPasswordPage from '../pages/ResetPasswordPage'
 import PrivacyPage from '../pages/PrivacyPage'
 import ProfilePage from '../pages/ProfilePage'
 import BuildingsPage from '../pages/admin/BuildingsPage'
@@ -68,6 +70,8 @@ export default function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route
         path="/privacy"
         element={
