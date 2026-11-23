@@ -43,7 +43,14 @@ import dayjs, { type Dayjs } from 'dayjs'
 import { api, errorMessage } from '../../api/client'
 import PageHeader from '../../components/PageHeader'
 import TempPasswordModal, { type Credential } from '../../components/TempPasswordModal'
-import { DEPOSIT_STATUS, RESIDENCY_COLOR, RESIDENCY_LABEL, type Contract, type ContractMember } from '../../types'
+import {
+  DEPOSIT_STATUS,
+  RESIDENCY_COLOR,
+  RESIDENCY_LABEL,
+  type Contract,
+  type ContractMember,
+  type InvoiceList,
+} from '../../types'
 import { formatDate, formatMoney, formatPhone, moneyInputProps, toApiDate } from '../../utils/format'
 
 type Dialog =
@@ -91,6 +98,21 @@ export default function ContractDetailPage() {
 
   // Hook phải gọi trước mọi lệnh return sớm
   const settleDeductions: { amount?: number }[] = Form.useWatch('deductions', form) ?? []
+
+  // Hợp đồng đã kết thúc: kiểm tra còn hóa đơn nháp / chưa thanh toán đủ trước khi quyết toán cọc
+  const billing = useQuery({
+    queryKey: ['invoices', 'contract', id],
+    enabled: contract?.status === 'ENDED',
+    queryFn: async () =>
+      (
+        await api.get<InvoiceList>('/invoices', {
+          params: { buildingId: contract!.buildingId, contractId: id, pageSize: 100 },
+        })
+      ).data,
+  })
+  const owing = (billing.data?.items ?? []).filter((i) => ['UNPAID', 'PARTIAL', 'OVERDUE'].includes(i.status))
+  const owedTotal = owing.reduce((sum, i) => sum + i.total - i.paidAmount, 0)
+  const draftCount = (billing.data?.items ?? []).filter((i) => i.status === 'DRAFT').length
 
   if (isLoading) {
     return (
@@ -354,6 +376,32 @@ export default function ContractDetailPage() {
         }
       />
 
+      {!active && (
+        <Alert
+          type="info"
+          showIcon
+          style={{ marginBottom: 16 }}
+          message="Hợp đồng đã kết thúc"
+          description="Chốt số điện nước cuối và phát hành hóa đơn cuối của tháng rời đi, rồi mới quyết toán tiền cọc."
+          action={
+            <Button
+              size="small"
+              type="primary"
+              onClick={() => {
+                const lastLeft = contract.members
+                  .map((m) => m.leftOn)
+                  .filter(Boolean)
+                  .sort()
+                  .at(-1)
+                navigate(`/billing?period=${dayjs(lastLeft ?? contract.endedAt).format('YYYY-MM')}`)
+              }}
+            >
+              Chốt số cuối
+            </Button>
+          }
+        />
+      )}
+
       <Row gutter={[16, 16]}>
         <Col xs={24} lg={14}>
           <Card title={`Người ở (${staying.length})`}>
@@ -596,6 +644,23 @@ export default function ContractDetailPage() {
               <Typography.Paragraph>
                 Tiền cọc: <strong>{formatMoney(deposit.amount)}</strong>. Thêm các khoản khấu trừ (nếu có).
               </Typography.Paragraph>
+              {owing.length > 0 && (
+                <Alert
+                  type="warning"
+                  showIcon
+                  style={{ marginBottom: 12 }}
+                  message={`Còn ${owing.length} hóa đơn chưa thanh toán đủ: ${formatMoney(owedTotal)}`}
+                  description="Nếu người thuê không trả, thêm khoản khấu trừ tương ứng (ví dụ “Nợ hóa đơn tháng 11”)."
+                />
+              )}
+              {draftCount > 0 && (
+                <Alert
+                  type="info"
+                  showIcon
+                  style={{ marginBottom: 12 }}
+                  message={`Còn ${draftCount} hóa đơn nháp chưa phát hành. Hãy phát hành hóa đơn cuối trước khi quyết toán.`}
+                />
+              )}
               <Form.List name="deductions">
                 {(fields, { add, remove }) => (
                   <>

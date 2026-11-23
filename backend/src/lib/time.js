@@ -40,3 +40,35 @@ export function isPastTimeOfDay(hhmm, now = new Date()) {
 
 /** Định dạng ngày cho hiển thị/ghi chú: DD/MM/YYYY theo giờ VN. */
 export const formatVnDate = (date) => dayjs(date).tz(VN_TZ).format('DD/MM/YYYY')
+
+/** "2026-11" → Date 00:00 UTC ngày 1/11/2026 (định dạng cột kỳ hóa đơn). null nếu sai định dạng. */
+export function parsePeriod(text) {
+  const m = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(String(text ?? ''))
+  return m ? new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, 1)) : null
+}
+
+/** Date kỳ → "11/2026" để hiển thị và ghi vào thông báo. */
+export const formatPeriod = (period) =>
+  `${String(period.getUTCMonth() + 1).padStart(2, '0')}/${period.getUTCFullYear()}`
+
+/** Ngày cuối cùng của kỳ (00:00 UTC). */
+export const lastDayOf = (period) => new Date(Date.UTC(period.getUTCFullYear(), period.getUTCMonth() + 1, 0))
+
+/** Ngày 1 của tháng chứa một ngày thuần (00:00 UTC). */
+export const monthStart = (date) => new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1))
+
+/**
+ * Khoảng thời gian thực [start, end) của một kỳ theo giờ Việt Nam (UTC+7, không có giờ mùa hè),
+ * dùng để so với các mốc thời điểm như approvedAt / deactivatedAt của xe.
+ */
+export function periodInstants(period) {
+  const VN_OFFSET_MS = 7 * 60 * 60 * 1000
+  return {
+    start: new Date(period.getTime() - VN_OFFSET_MS),
+    end: new Date(addMonths(period, 1).getTime() - VN_OFFSET_MS),
+  }
+}
+
+/** Người ở có mặt ít nhất một ngày trong kỳ không? (vào ở / rời đi là ngày thuần) */
+export const presentInPeriod = (member, period) =>
+  member.joinedOn <= lastDayOf(period) && (!member.leftOn || member.leftOn >= period)

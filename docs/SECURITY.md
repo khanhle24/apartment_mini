@@ -39,6 +39,16 @@ Tài liệu này không phải tư vấn pháp lý. Quy định về dữ liệu
 - ⬜ (GĐ5) Tin nhắn chat chỉ hiển thị dạng văn bản thuần.
 - ⬜ (GĐ1) SĐT của người khác chỉ hiện ở nơi cần thiết và chỉ trong cùng tòa.
 
+### Hóa đơn & thanh toán (GĐ2)
+
+- ✅ Người thuê chỉ xem được hóa đơn của hợp đồng mình từng ở, và chỉ các kỳ mình có mặt; nháp và hóa đơn đã hủy không hiện. Hóa đơn không được phép xem trả 404 giống hóa đơn không tồn tại (không lộ sự tồn tại).
+- ✅ Mọi thao tác tiền (báo / xác nhận / từ chối / hủy / phát hành) khóa dòng hóa đơn (`SELECT … FOR UPDATE`) nên hai thao tác đồng thời không thu vượt số còn nợ. Có test xác nhận hai khoản cùng lúc.
+- ✅ Người thuê chỉ tạo được khoản "chờ xác nhận" (tối đa 5 khoản chờ trên một hóa đơn); chỉ quản lý của tòa mới đổi được số tiền đã thu. Hóa đơn đã phát hành không sửa; muốn đổi phải hủy (chỉ khi chưa có thanh toán) rồi lập lại, mã có hậu tố R2, R3.
+- ✅ Tổng hóa đơn được kiểm tra ≤ 2 tỷ trước khi ghi để lỗi nhập nhầm không thành lỗi 500; tạo hàng loạt bỏ qua phòng lỗi và báo từng phòng.
+- ✅ Thông báo trong app không chứa số tiền (xem SPEC mục 9).
+- ⚠️ **Mã QR dùng dịch vụ công khai `img.vietqr.io`**: trình duyệt người xem gửi số tài khoản của tòa, số tiền còn nợ và mã hóa đơn tới bên thứ ba này (không có thông tin cá nhân của người thuê). Khi triển khai, CSP của trang web phải cho phép `img-src https://img.vietqr.io`. Muốn bỏ phụ thuộc: tự sinh QR ở phía server (chuỗi VietQR EMV) — để dành, làm cùng webhook ngân hàng ở GĐ7.
+- ⬜ Ảnh chụp chứng từ chuyển khoản của người thuê: chưa có (cần upload an toàn, làm cùng GĐ4 với Cloudinary).
+
 ## 4. Upload tệp
 
 **Nhập Excel (GĐ1):**
@@ -58,7 +68,8 @@ Tài liệu này không phải tư vấn pháp lý. Quy định về dữ liệu
 
 - ✅ Bảng `AuditLog` ghi lại: đăng nhập (thành công / thất bại / bị khóa), đăng xuất, đổi mật khẩu, phát hiện token bị dùng lại, đồng ý quyền riêng tư, tạo/sửa tòa.
 - ✅ Log HTTP có cấu trúc (pino). Header `Authorization`, cookie, mật khẩu, token và SĐT đều bị che.
-- ⬜ (GĐ1–2) Audit cho đổi vai trò, đặt lại mật khẩu, phát hành/hủy hóa đơn, xác nhận thanh toán, quyết toán cọc, gỡ bài.
+- ✅ Audit cho đổi vai trò, đặt lại mật khẩu, quyết toán cọc, và (GĐ2) đổi bảng giá, chốt số, tạo/phát hành/hủy/điều chỉnh hóa đơn, báo / ghi nhận / xác nhận / từ chối thanh toán, chuyển hóa đơn quá hạn.
+- ⬜ (GĐ5–6) Audit cho gỡ bài.
 - ⬜ (MVP) UptimeRobot, cảnh báo khi API lỗi 5xx tăng đột biến.
 
 ## 6. Cấu hình & bí mật

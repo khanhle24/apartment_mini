@@ -1,4 +1,5 @@
 // Tạo nhanh dữ liệu cho test. Mọi người dùng mặc định đã "onboarded" (đã đồng ý quyền riêng tư, đã đổi mật khẩu).
+import http from 'node:http'
 import bcrypt from 'bcryptjs'
 import request from 'supertest'
 import { createApp } from '../../src/app.js'
@@ -58,9 +59,15 @@ export async function createTenant(building, { roomCode = 'P101', status = 'ACTI
   return user
 }
 
-/** App mới (bộ đếm rate limit riêng) + agent giữ cookie. */
+/**
+ * App mới (bộ đếm rate limit riêng) + agent giữ cookie.
+ * Server được mở sẵn MỘT lần và dùng lại cho mọi request của client này (supertest mặc định mở và đóng
+ * server cho từng request, làm cạn cổng tạm ENOBUFS trên Windows khi bộ test lớn). unref để không giữ tiến trình.
+ */
 export function newClient() {
-  return request.agent(createApp())
+  const server = http.createServer(createApp()).listen(0, '127.0.0.1')
+  server.unref()
+  return request.agent(server)
 }
 
 /** Đăng nhập và trả về { agent, token, auth } — auth là header Authorization dùng cho request tiếp theo. */

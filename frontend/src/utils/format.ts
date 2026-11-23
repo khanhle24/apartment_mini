@@ -30,3 +30,9 @@ export function formatPlate(plate: string) {
   const m = plate.match(/^(\d{2}[A-Z]{1,2}\d?)(\d{3})(\d{2})$/)
   return m ? `${m[1]}-${m[2]}.${m[3]}` : plate
 }
+
+/** "2026-11-01T00:00:00.000Z" → "11/2026" (kỳ hóa đơn) */
+export const formatPeriod = (value: string | Date) => {
+  const d = dayjs(value)
+  return `${d.format('MM')}/${d.year()}`
+}

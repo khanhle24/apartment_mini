@@ -218,3 +218,143 @@ export interface Vehicle {
 export interface VehicleList extends Paged<Vehicle> {
   summary: Record<VehicleStatus, number>
 }
+
+// ───────────── Hóa đơn & thanh toán ─────────────
+
+export type InvoiceStatus = 'DRAFT' | 'UNPAID' | 'PARTIAL' | 'PAID' | 'OVERDUE' | 'CANCELLED'
+export type PaymentStatus = 'PENDING' | 'CONFIRMED' | 'REJECTED'
+
+export const INVOICE_STATUS: Record<InvoiceStatus, { label: string; color: string }> = {
+  DRAFT: { label: 'Nháp', color: 'default' },
+  UNPAID: { label: 'Chưa thanh toán', color: 'blue' },
+  PARTIAL: { label: 'Trả một phần', color: 'orange' },
+  PAID: { label: 'Đã thanh toán', color: 'green' },
+  OVERDUE: { label: 'Quá hạn', color: 'red' },
+  CANCELLED: { label: 'Đã hủy', color: 'default' },
+}
+
+export const PAYMENT_STATUS: Record<PaymentStatus, { label: string; color: string }> = {
+  PENDING: { label: 'Chờ xác nhận', color: 'orange' },
+  CONFIRMED: { label: 'Đã xác nhận', color: 'green' },
+  REJECTED: { label: 'Bị từ chối', color: 'red' },
+}
+
+export const PAYMENT_METHOD: Record<string, string> = { BANK_TRANSFER: 'Chuyển khoản', CASH: 'Tiền mặt' }
+
+export interface InvoiceRow {
+  id: number
+  code: string
+  period: string
+  status: InvoiceStatus
+  total: number
+  paidAmount: number
+  dueDate: string
+  issuedAt: string | null
+  room: { code: string }
+  recipient: { id: number; fullName: string }
+  pendingPayments: number
+}
+
+export interface InvoiceList extends Paged<InvoiceRow> {
+  summary: { issuedTotal?: number; collected?: number; owed?: number }
+}
+
+export interface InvoiceItem {
+  id: number
+  code: string
+  label: string
+  quantity: number
+  unitPrice: number
+  amount: number
+  detail: string | null
+}
+
+export interface PaymentRecord {
+  id: number
+  amount: number
+  method: string
+  status: PaymentStatus
+  note: string | null
+  createdAt: string
+  confirmedAt: string | null
+  submittedBy: { id: number; fullName: string } | null
+  confirmedBy: { id: number; fullName: string } | null
+}
+
+export interface InvoiceDetail extends Omit<InvoiceRow, 'pendingPayments'> {
+  contractId: number
+  peopleCount: number
+  parkingCount: number
+  remaining: number
+  cancelReason: string | null
+  items: InvoiceItem[]
+  payments: PaymentRecord[]
+  building: { name: string }
+  transfer: {
+    qrUrl: string | null
+    bankAccountNo: string | null
+    bankAccountName: string | null
+    content: string
+  } | null
+}
+
+export interface PendingPayment {
+  id: number
+  invoiceId: number
+  amount: number
+  note: string | null
+  createdAt: string
+  submittedBy: { id: number; fullName: string } | null
+  invoice: { code: string; period: string; total: number; paidAmount: number; room: { code: string } }
+}
+
+export interface ReadingValues {
+  id: number
+  electricOld: number
+  electricNew: number
+  waterOld: number
+  waterNew: number
+  electricUsed: number
+  waterUsed: number
+  meterReplaced: boolean
+  note: string | null
+}
+
+export interface BoardRow {
+  contractId: number
+  contractStatus: 'ACTIVE' | 'ENDED'
+  room: { id: number; code: string }
+  representative: { id: number; fullName: string }
+  rent: number
+  people: number
+  previous: { electric: number; water: number; period: string } | null
+  reading: ReadingValues | null
+  invoice: { id: number; code: string; status: InvoiceStatus; total: number } | null
+  editable: boolean
+  state: 'NO_READING' | 'READY' | 'DRAFT' | 'ISSUED'
+}
+
+export interface Board {
+  pricesError: string | null
+  rows: BoardRow[]
+  summary: { total: number; noReading: number; ready: number; draft: number; issued: number }
+}
+
+export type PriceCode = 'ELECTRICITY' | 'WATER' | 'HYGIENE' | 'PARKING' | 'LAUNDRY' | 'INTERNET' | 'ELEVATOR'
+
+export const PRICE_FIELDS: { code: PriceCode; label: string; unit: string }[] = [
+  { code: 'ELECTRICITY', label: 'Điện', unit: 'đ / số' },
+  { code: 'WATER', label: 'Nước', unit: 'đ / khối' },
+  { code: 'HYGIENE', label: 'Vệ sinh', unit: 'đ / người' },
+  { code: 'PARKING', label: 'Gửi xe', unit: 'đ / người có xe' },
+  { code: 'LAUNDRY', label: 'Máy giặt sấy', unit: 'đ / người' },
+  { code: 'INTERNET', label: 'Internet', unit: 'đ / phòng' },
+  { code: 'ELEVATOR', label: 'Thang máy', unit: 'đ / người' },
+]
+
+export interface PriceTable {
+  currentPeriod: string
+  current: Partial<Record<PriceCode, number>>
+  upcoming: { validFrom: string; prices: Partial<Record<PriceCode, number>> }[]
+  minEffectiveFrom: string | null
+}

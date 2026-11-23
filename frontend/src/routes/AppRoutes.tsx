@@ -21,6 +21,10 @@ import ContractCreatePage from '../pages/manager/ContractCreatePage'
 import ContractDetailPage from '../pages/manager/ContractDetailPage'
 import MyRoomPage from '../pages/tenant/MyRoomPage'
 import VehiclesPage from '../pages/manager/VehiclesPage'
+import BillingPage from '../pages/manager/BillingPage'
+import PricesPage from '../pages/manager/PricesPage'
+import MyInvoicesPage from '../pages/tenant/MyInvoicesPage'
+import InvoiceDetailPage from '../pages/InvoiceDetailPage'
 import ImportPage from '../pages/manager/ImportPage'
 
 /** Trang đã làm, theo đường dẫn menu. Đường dẫn chưa có ở đây hiển thị "Đang xây dựng". */
@@ -32,6 +36,9 @@ const PAGES: Record<string, ComponentType> = {
   '/tenants': TenantsPage,
   '/my-room': MyRoomPage,
   '/vehicles': VehiclesPage,
+  '/billing': BillingPage,
+  '/prices': PricesPage,
+  '/invoices': MyInvoicesPage,
 }
 
 function FullScreenSpin() {
@@ -97,6 +104,7 @@ export default function AppRoutes() {
       >
         <Route index element={<HomePage />} />
         <Route path="profile" element={<ProfilePage />} />
+        <Route path="invoices/:id" element={<InvoiceDetailPage />} />
         {profile && profile.user.role !== 'TENANT' && (
           <>
             <Route path="tenants/new" element={<ContractCreatePage />} />

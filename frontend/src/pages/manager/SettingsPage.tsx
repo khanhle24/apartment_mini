@@ -8,7 +8,7 @@ import { toFormValues, toPayload, type BuildingFormValues } from '../../componen
 import PageHeader from '../../components/PageHeader'
 import type { Building } from '../../types'
 
-/** Quản lý: thông tin và cài đặt của tòa đang chọn. (Bảng giá dịch vụ làm ở giai đoạn 2.) */
+/** Quản lý: thông tin và cài đặt của tòa đang chọn. Đơn giá dịch vụ nằm ở trang Bảng giá. */
 export default function SettingsPage() {
   const { message } = App.useApp()
   const queryClient = useQueryClient()
@@ -37,7 +37,10 @@ export default function SettingsPage() {
 
   return (
     <div className="page" style={{ maxWidth: 860 }}>
-      <PageHeader title="Cài đặt tòa" description="Thông tin tòa, hạn thanh toán, giờ lấy xe và tài khoản nhận tiền." />
+      <PageHeader
+        title="Cài đặt tòa"
+        description="Thông tin tòa, hạn thanh toán, giờ lấy xe và tài khoản nhận tiền. Đơn giá dịch vụ chỉnh ở mục Bảng giá."
+      />
       <Card>
         {isLoading || !data ? (
           <Skeleton active paragraph={{ rows: 8 }} />

@@ -4,6 +4,7 @@ import {
   BankOutlined,
   CarOutlined,
   ClockCircleOutlined,
+  DollarOutlined,
   FileTextOutlined,
   HomeOutlined,
   KeyOutlined,
@@ -93,6 +94,12 @@ const managerMenu: NavItem[] = [
     label: 'Chốt số & hóa đơn',
     icon: <FileTextOutlined />,
     description: 'Nhập chỉ số điện nước cuối tháng, tạo và phát hành hóa đơn, xác nhận thanh toán.',
+  },
+  {
+    path: '/prices',
+    label: 'Bảng giá',
+    icon: <DollarOutlined />,
+    description: 'Đơn giá điện, nước, vệ sinh, gửi xe, giặt sấy, internet, thang máy.',
   },
   {
     path: '/pickups',

@@ -79,3 +79,26 @@ body {
   font-size: 20px;
   flex-shrink: 0;
 }
+
+/* In hóa đơn: bỏ thanh bên, thanh trên và các nút thao tác */
+@media print {
+  .ant-layout-sider,
+  .ant-layout-header,
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: #fff;
+  }
+
+  .page {
+    max-width: none;
+    padding: 0;
+  }
+
+  .ant-card {
+    box-shadow: none;
+    break-inside: avoid;
+  }
+}

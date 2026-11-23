@@ -324,6 +324,7 @@ model Contract {
   members        ContractMember[]
   deposit        Deposit?
   invoices       Invoice[]
+  meterReadings  MeterReading[]
 
   // Mỗi phòng tối đa 1 hợp đồng ACTIVE — kiểm tra trong service.
   @@index([roomId, status])
@@ -416,26 +417,37 @@ model ServicePrice {
   @@index([buildingId, code, validFrom])
 }
 
-/// Chỉ số điện nước của một phòng cho một kỳ (period = ngày 1 của tháng).
+/// Chỉ số điện nước của MỘT HỢP ĐỒNG cho một kỳ (period = ngày 1 của tháng).
+/// Số cũ luôn bằng số mới của lần chốt trước ở cùng phòng (server tự điền, không cho sửa tay)
+/// nên không thể "chỉnh số cũ" để giảm tiêu thụ. Phòng đổi người giữa tháng: hợp đồng cũ chốt số cuối,
+/// hợp đồng mới lấy số cuối đó làm số cũ.
 model MeterReading {
   id            Int      @id @default(autoincrement())
   roomId        Int
+  contractId    Int
   period        DateTime @db.Date
   electricOld   Int
   electricNew   Int
   waterOld      Int
   waterNew      Int
+  // Lượng dùng đã tính. Bằng (mới − cũ) trừ khi thay đồng hồ.
+  electricUsed  Int
+  waterUsed     Int
   meterReplaced Boolean  @default(false)
+  // Khi thay đồng hồ: { electric?: { oldFinal, newStart }, water?: { oldFinal, newStart } }
+  replacement   Json?
   note          String?
   recordedById  Int
   recordedAt    DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
   room       Room      @relation(fields: [roomId], references: [id])
+  contract   Contract  @relation(fields: [contractId], references: [id])
   recordedBy User      @relation(fields: [recordedById], references: [id])
   invoices   Invoice[]
 
-  @@unique([roomId, period])
+  @@unique([contractId, period])
+  @@index([roomId, period, contractId])
 }
 
 model Invoice {

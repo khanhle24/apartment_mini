@@ -17,6 +17,9 @@ import roomRoutes from './modules/rooms/rooms.routes.js'
 import { meRouter, staffRouter as contractRoutes } from './modules/contracts/contracts.routes.js'
 import { myRouter as myVehicleRoutes, staffRouter as vehicleRoutes } from './modules/vehicles/vehicles.routes.js'
 import importRoutes from './modules/imports/imports.routes.js'
+import billingRoutes from './modules/billing/billing.routes.js'
+import { invoiceRouter, myInvoiceRouter, paymentRouter } from './modules/billing/invoices.routes.js'
+import priceRoutes from './modules/billing/prices.routes.js'
 
 export function createApp() {
   const app = express()
@@ -63,10 +66,14 @@ export function createApp() {
   app.use('/api/rooms', roomRoutes)
   app.use('/api/contracts', contractRoutes)
   app.use('/api/me/vehicles', myVehicleRoutes)
+  app.use('/api/me/invoices', myInvoiceRouter)
   app.use('/api/me', meRouter)
   app.use('/api/vehicles', vehicleRoutes)
   app.use('/api/imports', importRoutes)
-  // app.use('/api/invoices', invoiceRoutes)
+  app.use('/api/prices', priceRoutes)
+  app.use('/api/billing', billingRoutes)
+  app.use('/api/invoices', invoiceRouter)
+  app.use('/api/payments', paymentRouter)
   // app.use('/api/notifications', notificationRoutes)
   // app.use('/api/tickets', ticketRoutes)
   // app.use('/api/pickups', pickupRoutes)
