@@ -40,7 +40,7 @@ Quy tắc:
 |---|---|---|
 | **Đang ở** | Lượt ở đang hiệu lực, chưa báo chuyển đi | Đầy đủ |
 | **Sắp chuyển đi** | Đang ở và đã có ngày chuyển đi dự kiến | Đầy đủ, bài chợ gắn nhãn **Pass đồ** |
-| **Đã chuyển đi** | Lượt ở đã kết thúc | **Chỉ xem** hóa đơn cũ và kết quả quyết toán cọc. Mất mọi chức năng khác |
+| **Đã chuyển đi** | Lượt ở đã kết thúc | **Chỉ xem** hóa đơn cũ và kết quả quyết toán cọc **trong 2 tháng**. Mất mọi chức năng khác. Sau 2 tháng tài khoản bị ẩn danh (xem mục 2.7) |
 
 ### 2.4 Hợp đồng
 - Mỗi phòng có tối đa **một hợp đồng hiệu lực** tại một thời điểm.
@@ -57,6 +57,11 @@ Quy tắc:
 3. Trong cùng một giao dịch, hệ thống: kết thúc lượt ở, khóa xe của người đó, hạ mọi bài chợ đang mở, rút khỏi nhóm chat tòa, chuyển trạng thái *Đã chuyển đi*.
 4. Nếu người rời đi là **người đại diện** và phòng còn người ở → bắt buộc chọn người đại diện mới trước khi bàn giao.
 5. Người cuối cùng rời đi → hợp đồng kết thúc, phòng về *Trống*.
+
+### 2.7 Lưu trữ dữ liệu người đã chuyển đi
+- Sau khi chuyển đi **2 tháng** (và không còn ở tòa nào), hệ thống tự **ẩn danh** tài khoản: xóa họ tên, SĐT, email, mật khẩu; đăng xuất mọi thiết bị. Hóa đơn, thanh toán, quyết toán cọc chỉ giữ số liệu tiền để đối soát.
+- Nếu người đó thuê lại (tòa cũ hoặc tòa khác) sau khi bị ẩn danh: quản lý tạo **tài khoản mới** như người mới.
+- Trong 2 tháng đó, chỉ quản lý của **tòa ở gần nhất** mới đặt lại mật khẩu được cho người đó.
 
 ---
 

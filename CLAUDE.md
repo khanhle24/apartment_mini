@@ -106,6 +106,7 @@ Làm đúng "Tiêu chuẩn xong" trong [docs/ROADMAP.md](docs/ROADMAP.md):
 <!-- Ví dụ: tiền cọc bằng 1 tháng tiền phòng; báo trước 30 ngày khi chuyển đi; giờ đóng cổng 23:00… -->
 - Các khoản phí (điện, nước, vệ sinh, gửi xe, giặt sấy, internet, thang máy…) không cố định: quản lý tự điều chỉnh qua **bảng giá** trong app (đơn giá có ngày hiệu lực, hóa đơn cũ giữ giá cũ). Không ghi cứng giá trong code; giá trong `DEFAULT_PRICES` chỉ là giá gợi ý khi tạo tòa mới.
 - Báo trước khi chuyển đi: **1 tháng** (mặc định `noticeDays = 30` khi tạo hợp đồng).
+- Người đã chuyển đi: tài khoản được **ẩn danh sau 2 tháng** (SPEC 2.7). Thuê lại thì tạo tài khoản mới.
 
 ### Triển khai trước mắt chỉ chạy local sau khi chạy local ổn áp sẽ deploy
 - Nơi deploy backend / database: <!-- vd: Render, Railway, VPS… -->

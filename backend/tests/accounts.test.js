@@ -207,3 +207,36 @@ describe('Tự sửa hồ sơ', () => {
     assert.equal((await call('tenantA', 'patch', '/api/users/me', { email: 'khong-phai-email' })).status, 400)
   })
 })
+
+describe('Người thuê đã chuyển sang tòa khác', () => {
+  /** Đưa người thuê cũ của tòa A (đã chuyển đi) vào ở một phòng tòa B */
+  async function moveToB(user) {
+    const room = await prisma.room.create({ data: { buildingId: B.id, code: 'B201', status: 'OCCUPIED' } })
+    const contract = await prisma.contract.create({
+      data: { buildingId: B.id, roomId: room.id, representativeId: user.id, rent: 1, startDate: new Date() },
+    })
+    await prisma.contractMember.create({ data: { contractId: contract.id, userId: user.id, joinedOn: new Date() } })
+  }
+
+  test('quản lý tòa cũ (A) không còn đặt lại mật khẩu được; quản lý tòa mới (B) thì được', async () => {
+    await moveToB(users.formerA)
+    assert.equal((await call('managerA', 'post', `/api/users/${users.formerA.id}/reset-password`)).status, 403)
+    assert.equal((await call('managerB', 'post', `/api/users/${users.formerA.id}/reset-password`)).status, 200)
+  })
+
+  test('đã rời cả hai tòa: chỉ quản lý của tòa ở gần nhất có quyền', async () => {
+    await moveToB(users.formerA)
+    await prisma.contractMember.updateMany({
+      where: { userId: users.formerA.id, status: 'ACTIVE' },
+      data: { status: 'LEFT', leftOn: new Date(Date.UTC(2027, 0, 1)) },
+    })
+    assert.equal((await call('managerA', 'post', `/api/users/${users.formerA.id}/reset-password`)).status, 403)
+    assert.equal((await call('managerB', 'post', `/api/users/${users.formerA.id}/reset-password`)).status, 200)
+  })
+
+  test('chưa từng ở tòa nào: quản lý không có quyền, admin thì có', async () => {
+    const stranger = await createUser({ role: 'TENANT' })
+    assert.equal((await call('managerA', 'post', `/api/users/${stranger.id}/reset-password`)).status, 403)
+    assert.equal((await call('admin', 'post', `/api/users/${stranger.id}/reset-password`)).status, 200)
+  })
+})

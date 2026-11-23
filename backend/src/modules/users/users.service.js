@@ -42,19 +42,31 @@ export async function createAccount(db, { fullName, phone, email = null, role })
   return { user, tempPassword }
 }
 
-/** Các tòa mà người dùng có liên quan (quản lý, hoặc từng ở). */
-async function buildingsOfUser(userId) {
-  const [managed, lived] = await Promise.all([
-    prisma.buildingManager.findMany({ where: { userId }, select: { buildingId: true } }),
-    prisma.contractMember.findMany({ where: { userId }, select: { contract: { select: { buildingId: true } } } }),
-  ])
-  return new Set([...managed.map((m) => m.buildingId), ...lived.map((m) => m.contract.buildingId)])
+/**
+ * Tòa đang "giữ" một người thuê — chỉ quản lý tòa này mới quản trị được tài khoản đó:
+ *   - đang ở (ACTIVE / LEAVING) → tòa đang ở;
+ *   - đã chuyển đi hẳn → tòa của lượt ở gần nhất;
+ *   - chưa từng ở → không tòa nào.
+ * KHÔNG dùng mọi tòa từng ở: người đã sang tòa B thì quản lý tòa A cũ không còn quyền.
+ */
+async function owningBuildingOfTenant(userId) {
+  const membership =
+    (await prisma.contractMember.findFirst({
+      where: { userId, status: { not: 'LEFT' } },
+      select: { contract: { select: { buildingId: true } } },
+    })) ??
+    (await prisma.contractMember.findFirst({
+      where: { userId },
+      orderBy: [{ leftOn: { sort: 'desc', nulls: 'last' } }, { id: 'desc' }],
+      select: { contract: { select: { buildingId: true } } },
+    }))
+  return membership?.contract.buildingId ?? null
 }
 
 /**
  * Ai được quản trị tài khoản `target` (đặt lại mật khẩu, sửa thông tin):
  *   - Admin: quản lý và người thuê (không tác động admin khác);
- *   - Quản lý: chỉ người thuê đã/đang ở trong tòa mình quản lý;
+ *   - Quản lý: chỉ người thuê đang ở tòa mình, hoặc đã chuyển đi mà lần ở gần nhất là tòa mình;
  *   - Không ai dùng chức năng này cho chính mình.
  */
 export async function assertCanManageUser(access, target) {
@@ -64,8 +76,8 @@ export async function assertCanManageUser(access, target) {
     return
   }
   if (access.role === 'MANAGER' && target.role === 'TENANT') {
-    const buildings = await buildingsOfUser(target.id)
-    if (access.buildingIds.some((id) => buildings.has(id))) return
+    const buildingId = await owningBuildingOfTenant(target.id)
+    if (buildingId && access.buildingIds.includes(buildingId)) return
   }
   throw forbidden()
 }

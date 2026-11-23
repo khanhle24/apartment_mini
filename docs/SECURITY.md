@@ -27,6 +27,7 @@ Tài liệu này không phải tư vấn pháp lý. Quy định về dữ liệu
 - ✅ Mọi truy vấn đều lọc theo tòa (`buildingScope`, `assertBuildingAccess`).
 - ✅ Người đã chuyển đi chỉ được xem. Người chưa hoàn tất bước đầu bị chặn ở mọi API nghiệp vụ (`requireOnboarded`).
 - ✅ Test ma trận quyền (`backend/tests/permissions.test.js`) bắt buộc cho mọi route mới.
+- ✅ Quản lý chỉ quản trị tài khoản người thuê **đang ở tòa mình**, hoặc đã chuyển đi mà lần ở gần nhất là tòa mình. Người đã sang tòa khác thì quản lý tòa cũ mất quyền (security-review 23/11/2026 phát hiện, đã sửa, có test).
 - ⬜ (mỗi GĐ) Mở rộng ma trận quyền cho từng module mới.
 
 ## 3. Dữ liệu vào / ra
@@ -83,7 +84,7 @@ Tài liệu này không phải tư vấn pháp lý. Quy định về dữ liệu
 - ✅ **Không lưu CCCD** (số hay ảnh), không lưu thông tin thẻ hay tài khoản ngân hàng của người thuê.
 - ✅ Người dùng phải đồng ý Thông báo quyền riêng tư ở lần đăng nhập đầu, có thể xem lại bất cứ lúc nào (`/privacy`). Thời điểm đồng ý được lưu và ghi audit.
 - ⬜ (GĐ1) Khi chuyển đi: giữ hóa đơn để đối chiếu, ẩn khỏi danh bạ tòa, hủy đăng ký push.
-- ⬜ (chủ nhà chốt) Chính sách lưu trữ, ví dụ xóa hoặc ẩn danh tài khoản sau 24 tháng kể từ khi chuyển đi.
+- ⬜ (GĐ2–3) **Chính sách lưu trữ đã chốt: ẩn danh tài khoản 2 tháng sau khi chuyển đi.** Tác vụ định kỳ xóa họ tên, SĐT, email, mật khẩu của tài khoản đã rời tòa quá 2 tháng (và không còn ở tòa nào), thu hồi mọi phiên. Hóa đơn và cọc chỉ giữ số tiền để đối soát. SĐT được giải phóng để tòa mới tạo tài khoản mới. Nên chờ thêm đến khi đã quyết toán cọc và thanh toán đủ hóa đơn cuối.
 - ⬜ (GĐ1) Quản lý có chức năng xuất dữ liệu hoặc xóa dữ liệu của một người theo yêu cầu.
 
 ## 10. Khi có sự cố lộ dữ liệu

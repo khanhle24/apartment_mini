@@ -57,7 +57,7 @@ const SECTIONS: Section[] = [
     title: 'Lưu trong bao lâu',
     items: [
       'Trong thời gian bạn thuê phòng.',
-      'Sau khi chuyển đi: hóa đơn và kết quả hoàn cọc được giữ lại để đối chiếu; các chức năng khác bị khóa. Dữ liệu sẽ được xóa theo chính sách lưu trữ của tòa nhà.',
+      'Sau khi chuyển đi: bạn còn xem được hóa đơn và kết quả hoàn cọc trong 2 tháng, các chức năng khác bị khóa. Sau 2 tháng, họ tên, số điện thoại, email của bạn bị xóa khỏi hệ thống; chỉ giữ số liệu tiền để đối soát.',
     ],
   },
   {
