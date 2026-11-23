@@ -38,7 +38,16 @@ Tài liệu này không phải tư vấn pháp lý. Quy định về dữ liệu
 - ⬜ (GĐ5) Tin nhắn chat chỉ hiển thị dạng văn bản thuần.
 - ⬜ (GĐ1) SĐT của người khác chỉ hiện ở nơi cần thiết và chỉ trong cùng tòa.
 
-## 4. Upload tệp (GĐ4)
+## 4. Upload tệp
+
+**Nhập Excel (GĐ1):**
+- ✅ Chỉ admin/quản lý của tòa. Chỉ nhận 1 file `.xlsx` ≤ 2MB, kiểm tra cả chữ ký file (zip `PK`) chứ không chỉ đuôi tên. File chỉ giữ trong RAM, không ghi ra đĩa.
+- ✅ Tối đa 1000 dòng mỗi trang. Kiểm tra toàn bộ trước, lưu trong một transaction: có lỗi ở đâu thì không lưu gì.
+- ✅ Mật khẩu tạm chỉ trả về một lần. File CSV mật khẩu được tạo trên trình duyệt và có cảnh báo xóa sau khi phát.
+- ⚠️ Rủi ro còn lại: file zip nén cực mạnh (zip bomb) có thể tốn RAM khi giải nén. Chấp nhận vì chỉ quản lý đã đăng nhập mới tải lên được. Có thể thêm giới hạn kích thước sau khi giải nén nếu cần.
+- ⚠️ `exceljs` kéo theo `uuid` < 11.1.1 (advisory mức moderate, chỉ ảnh hưởng hàm v3/v5/v6 khi truyền `buf`). Code không gọi theo cách đó. Theo dõi bản cập nhật exceljs.
+
+**Ảnh / video (GĐ4):**
 
 - ⬜ Dùng Cloudinary signed upload. Server ký và giới hạn thư mục theo tòa.
 - ⬜ Chỉ nhận ảnh JPEG/PNG/WebP và video MP4/MOV. Ảnh ≤ 10MB, video ≤ 50MB, kiểm tra lại ở server.

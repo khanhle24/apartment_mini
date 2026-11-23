@@ -2,7 +2,7 @@ import { useDeferredValue, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Button, Card, Empty, Flex, Input, Segmented, Space, Tag, Typography } from 'antd'
-import { PlusOutlined, RightOutlined, SearchOutlined } from '@ant-design/icons'
+import { FileExcelOutlined, PlusOutlined, RightOutlined, SearchOutlined } from '@ant-design/icons'
 import { api } from '../../api/client'
 import { useCurrentBuilding } from '../../building/CurrentBuilding'
 import PageHeader from '../../components/PageHeader'
@@ -38,9 +38,14 @@ export default function TenantsPage() {
         title="Người thuê & hợp đồng"
         description="Mỗi phòng đang thuê có một hợp đồng. Bấm vào hợp đồng để thêm người, báo chuyển đi, bàn giao."
         extra={
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate('/tenants/new')}>
-            Tạo hợp đồng
-          </Button>
+          <Space wrap>
+            <Button icon={<FileExcelOutlined />} onClick={() => navigate('/tenants/import')}>
+              Nhập từ Excel
+            </Button>
+            <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate('/tenants/new')}>
+              Tạo hợp đồng
+            </Button>
+          </Space>
         }
       />
 

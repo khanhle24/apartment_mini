@@ -85,55 +85,58 @@ async function resolveTenant(tx, { fullName, phone, email }) {
 }
 
 export async function createContract(req, input) {
+  return prisma.$transaction((tx) => createContractInTx(tx, req, input))
+}
+
+/** Tạo hợp đồng trong một transaction có sẵn (dùng chung cho tạo tay và nhập Excel). */
+export async function createContractInTx(tx, req, input) {
   const { roomId, members, deposit, ...terms } = input
   const repCount = members.filter((m) => m.isRepresentative).length
   if (repCount !== 1) throw badRequest('Chọn đúng một người đại diện')
   if (new Set(members.map((m) => m.phone)).size !== members.length) throw badRequest('Có số điện thoại bị trùng')
   if (terms.endDate && terms.endDate <= terms.startDate) throw badRequest('Ngày kết thúc phải sau ngày bắt đầu')
 
-  return prisma.$transaction(async (tx) => {
-    const room = await tx.room.findUnique({ where: { id: roomId } })
-    if (!room) throw notFound('Không tìm thấy phòng')
-    assertBuildingAccess(req.access, room.buildingId)
-    if (room.status !== 'VACANT') {
-      throw conflict(room.status === 'OCCUPIED' ? 'Phòng đang có người thuê' : 'Phòng đang sửa chữa')
-    }
+  const room = await tx.room.findUnique({ where: { id: roomId } })
+  if (!room) throw notFound('Không tìm thấy phòng')
+  assertBuildingAccess(req.access, room.buildingId)
+  if (room.status !== 'VACANT') {
+    throw conflict(room.status === 'OCCUPIED' ? 'Phòng đang có người thuê' : 'Phòng đang sửa chữa')
+  }
 
-    const credentials = []
-    const resolved = []
-    for (const m of members) {
-      const r = await resolveTenant(tx, m)
-      resolved.push({ ...r, isRepresentative: m.isRepresentative })
-      if (r.tempPassword)
-        credentials.push({ fullName: r.user.fullName, phone: r.user.phone, tempPassword: r.tempPassword })
-    }
-    const representative = resolved.find((r) => r.isRepresentative).user
+  const credentials = []
+  const resolved = []
+  for (const m of members) {
+    const r = await resolveTenant(tx, m)
+    resolved.push({ ...r, isRepresentative: m.isRepresentative })
+    if (r.tempPassword)
+      credentials.push({ fullName: r.user.fullName, phone: r.user.phone, tempPassword: r.tempPassword })
+  }
+  const representative = resolved.find((r) => r.isRepresentative).user
 
-    const contract = await tx.contract.create({
-      data: {
-        ...terms,
-        buildingId: room.buildingId,
-        roomId,
-        representativeId: representative.id,
-        members: { create: resolved.map((r) => ({ userId: r.user.id, joinedOn: terms.startDate })) },
-        ...(deposit && { deposit: { create: deposit } }),
-      },
-    })
-    await tx.room.update({ where: { id: roomId }, data: { status: 'OCCUPIED' } })
-    await joinBuildingChat(
-      tx,
-      room.buildingId,
-      resolved.map((r) => r.user.id),
-    )
-    await audit(req, 'CONTRACT_CREATED', {
-      entity: 'Contract',
-      entityId: contract.id,
+  const contract = await tx.contract.create({
+    data: {
+      ...terms,
       buildingId: room.buildingId,
-      meta: { room: room.code, members: resolved.length, newAccounts: credentials.length },
-      tx,
-    })
-    return { contract: await getContractOrThrow(req.access, contract.id, tx), credentials }
+      roomId,
+      representativeId: representative.id,
+      members: { create: resolved.map((r) => ({ userId: r.user.id, joinedOn: terms.startDate })) },
+      ...(deposit && { deposit: { create: deposit } }),
+    },
   })
+  await tx.room.update({ where: { id: roomId }, data: { status: 'OCCUPIED' } })
+  await joinBuildingChat(
+    tx,
+    room.buildingId,
+    resolved.map((r) => r.user.id),
+  )
+  await audit(req, 'CONTRACT_CREATED', {
+    entity: 'Contract',
+    entityId: contract.id,
+    buildingId: room.buildingId,
+    meta: { room: room.code, members: resolved.length, newAccounts: credentials.length },
+    tx,
+  })
+  return { contract: await getContractOrThrow(req.access, contract.id, tx), credentials }
 }
 
 // ───────────────────────── Sửa điều khoản ─────────────────────────

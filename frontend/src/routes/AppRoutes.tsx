@@ -19,6 +19,7 @@ import ContractCreatePage from '../pages/manager/ContractCreatePage'
 import ContractDetailPage from '../pages/manager/ContractDetailPage'
 import MyRoomPage from '../pages/tenant/MyRoomPage'
 import VehiclesPage from '../pages/manager/VehiclesPage'
+import ImportPage from '../pages/manager/ImportPage'
 
 /** Trang đã làm, theo đường dẫn menu. Đường dẫn chưa có ở đây hiển thị "Đang xây dựng". */
 const PAGES: Record<string, ComponentType> = {
@@ -95,6 +96,7 @@ export default function AppRoutes() {
         {profile && profile.user.role !== 'TENANT' && (
           <>
             <Route path="tenants/new" element={<ContractCreatePage />} />
+            <Route path="tenants/import" element={<ImportPage />} />
             <Route path="tenants/:id" element={<ContractDetailPage />} />
           </>
         )}
