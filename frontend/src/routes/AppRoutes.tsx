@@ -1,3 +1,4 @@
+import type { ComponentType } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Button, Result, Spin } from 'antd'
 import { useAuth } from '../auth/AuthContext'
@@ -8,6 +9,17 @@ import ComingSoonPage from '../pages/ComingSoonPage'
 import HomePage from '../pages/HomePage'
 import LoginPage from '../pages/LoginPage'
 import PrivacyPage from '../pages/PrivacyPage'
+import ProfilePage from '../pages/ProfilePage'
+import BuildingsPage from '../pages/admin/BuildingsPage'
+import ManagersPage from '../pages/admin/ManagersPage'
+import SettingsPage from '../pages/manager/SettingsPage'
+
+/** Trang đã làm, theo đường dẫn menu. Đường dẫn chưa có ở đây hiển thị "Đang xây dựng". */
+const PAGES: Record<string, ComponentType> = {
+  '/buildings': BuildingsPage,
+  '/managers': ManagersPage,
+  '/settings': SettingsPage,
+}
 
 function FullScreenSpin() {
   return (
@@ -69,9 +81,17 @@ export default function AppRoutes() {
         }
       >
         <Route index element={<HomePage />} />
-        {pages.map((item) => (
-          <Route key={item.path} path={item.path.slice(1)} element={<ComingSoonPage item={item} />} />
-        ))}
+        <Route path="profile" element={<ProfilePage />} />
+        {pages.map((item) => {
+          const Page = PAGES[item.path]
+          return (
+            <Route
+              key={item.path}
+              path={item.path.slice(1)}
+              element={Page ? <Page /> : <ComingSoonPage item={item} />}
+            />
+          )
+        })}
         <Route
           path="*"
           element={<Result status="404" title="Không tìm thấy trang" extra={<Button href="/">Về trang chủ</Button>} />}

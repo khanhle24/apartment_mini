@@ -41,3 +41,42 @@ export const RESIDENCY_LABEL: Record<ResidencyStatus, string> = {
   LEAVING: 'Sắp chuyển đi',
   LEFT: 'Đã chuyển đi',
 }
+
+export interface Paged<T> {
+  items: T[]
+  page: number
+  pageSize: number
+  total: number
+  totalPages: number
+}
+
+export interface Building {
+  id: number
+  name: string
+  address: string | null
+  bankBin: string | null
+  bankAccountNo: string | null
+  bankAccountName: string | null
+  invoiceDueDay: number
+  pickupFrom: string
+  pickupTo: string
+  pickupCutoff: string
+  isActive: boolean
+  _count?: { rooms: number }
+}
+
+export interface Account {
+  id: number
+  phone: string
+  fullName: string
+  email: string | null
+  role: Role
+  isActive: boolean
+  mustChangePassword: boolean
+  lastLoginAt: string | null
+  createdAt: string
+}
+
+export interface Manager extends Account {
+  buildings: { id: number; name: string }[]
+}

@@ -1,15 +1,17 @@
 import { useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { Avatar, Button, Drawer, Dropdown, Grid, Layout, Menu, Space, Typography } from 'antd'
+import { Avatar, Button, Drawer, Dropdown, Grid, Layout, Menu, Select, Space, Typography } from 'antd'
 import {
   HomeFilled,
   LockOutlined,
   LogoutOutlined,
   MenuOutlined,
   SafetyCertificateOutlined,
+  IdcardOutlined,
   UserOutlined,
 } from '@ant-design/icons'
 import { useAuth } from '../auth/AuthContext'
+import { useCurrentBuilding } from '../building/CurrentBuilding'
 import { menuFor } from '../navigation'
 import { ROLE_LABEL } from '../types'
 
@@ -33,6 +35,7 @@ export default function AppLayout() {
   const screens = Grid.useBreakpoint()
   const isDesktop = Boolean(screens.lg)
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const { buildingId, setBuildingId } = useCurrentBuilding()
 
   if (!profile) return null
   const items = menuFor(profile)
@@ -92,8 +95,19 @@ export default function AppLayout() {
               <Button type="text" icon={<MenuOutlined />} aria-label="Mở menu" onClick={() => setDrawerOpen(true)} />
             )}
             {!isDesktop && <Brand />}
-            {isDesktop && (
-              <Typography.Text type="secondary">{profile.buildings.map((b) => b.name).join(', ')}</Typography.Text>
+            {profile.user.role === 'MANAGER' && profile.buildings.length > 1 ? (
+              <Select
+                aria-label="Chọn tòa đang thao tác"
+                value={buildingId ?? undefined}
+                onChange={setBuildingId}
+                options={profile.buildings.map((b) => ({ value: b.id, label: b.name }))}
+                style={{ minWidth: isDesktop ? 220 : 130 }}
+              />
+            ) : (
+              isDesktop &&
+              profile.user.role !== 'ADMIN' && (
+                <Typography.Text type="secondary">{profile.buildings.map((b) => b.name).join(', ')}</Typography.Text>
+              )
             )}
           </Space>
 
@@ -101,12 +115,14 @@ export default function AppLayout() {
             trigger={['click']}
             menu={{
               items: [
+                { key: 'profile', icon: <IdcardOutlined />, label: 'Hồ sơ của bạn' },
                 { key: 'password', icon: <LockOutlined />, label: 'Đổi mật khẩu' },
                 { key: 'privacy', icon: <SafetyCertificateOutlined />, label: 'Quyền riêng tư' },
                 { type: 'divider' },
                 { key: 'logout', icon: <LogoutOutlined />, label: 'Đăng xuất', danger: true },
               ],
               onClick: async ({ key }) => {
+                if (key === 'profile') navigate('/profile')
                 if (key === 'password') navigate('/change-password')
                 if (key === 'privacy') navigate('/privacy')
                 if (key === 'logout') {

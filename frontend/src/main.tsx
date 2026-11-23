@@ -7,6 +7,7 @@ import viVN from 'antd/locale/vi_VN'
 import dayjs from 'dayjs'
 import 'dayjs/locale/vi'
 import { AuthProvider } from './auth/AuthContext'
+import { CurrentBuildingProvider } from './building/CurrentBuilding'
 import AppRoutes from './routes/AppRoutes'
 import { theme } from './theme'
 import './styles.css'
@@ -24,7 +25,9 @@ createRoot(document.getElementById('root')!).render(
         <QueryClientProvider client={queryClient}>
           <BrowserRouter>
             <AuthProvider>
-              <AppRoutes />
+              <CurrentBuildingProvider>
+                <AppRoutes />
+              </CurrentBuildingProvider>
             </AuthProvider>
           </BrowserRouter>
         </QueryClientProvider>

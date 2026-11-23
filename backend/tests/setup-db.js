@@ -13,6 +13,11 @@ try {
   execSync('npx prisma migrate deploy', { stdio: 'pipe', env: process.env })
   console.log('DB test đã sẵn sàng')
 } catch (error) {
-  console.error(error.stdout?.toString() || error.message)
+  const output = `${error.stdout ?? ''}${error.stderr ?? ''}` || error.message
+  if (/P1001|Can't reach database|ECONNREFUSED/i.test(output)) {
+    console.error('Không kết nối được PostgreSQL. Bật database trước: npm run db:start')
+  } else {
+    console.error(output)
+  }
   process.exit(1)
 }

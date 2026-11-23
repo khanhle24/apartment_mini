@@ -1,0 +1,120 @@
+import { audit } from '../../lib/audit.js'
+import { badRequest, conflict, forbidden, notFound } from '../../lib/errors.js'
+import { generateTempPassword, hashPassword } from '../../lib/password.js'
+import { prisma } from '../../lib/prisma.js'
+
+export const ACCOUNT_SELECT = {
+  id: true,
+  phone: true,
+  fullName: true,
+  email: true,
+  role: true,
+  isActive: true,
+  mustChangePassword: true,
+  lastLoginAt: true,
+  createdAt: true,
+}
+
+/** Báo lỗi rõ ràng nếu SĐT hoặc email đã thuộc tài khoản khác. */
+export async function assertUnique(db, { phone, email }, exceptUserId) {
+  if (phone) {
+    const found = await db.user.findUnique({ where: { phone }, select: { id: true } })
+    if (found && found.id !== exceptUserId) throw conflict('Số điện thoại này đã có tài khoản')
+  }
+  if (email) {
+    const found = await db.user.findUnique({ where: { email }, select: { id: true } })
+    if (found && found.id !== exceptUserId) throw conflict('Email này đã được dùng cho tài khoản khác')
+  }
+}
+
+/**
+ * Tạo tài khoản mới với mật khẩu tạm (bắt đổi ở lần đăng nhập đầu).
+ * Trả về mật khẩu tạm DUY NHẤT một lần để người tạo đưa cho chủ tài khoản — không lưu ở đâu khác.
+ * `db` có thể là transaction.
+ */
+export async function createAccount(db, { fullName, phone, email = null, role }) {
+  await assertUnique(db, { phone, email })
+  const tempPassword = generateTempPassword()
+  const user = await db.user.create({
+    data: { fullName, phone, email, role, passwordHash: await hashPassword(tempPassword), mustChangePassword: true },
+    select: ACCOUNT_SELECT,
+  })
+  return { user, tempPassword }
+}
+
+/** Các tòa mà người dùng có liên quan (quản lý, hoặc từng ở). */
+async function buildingsOfUser(userId) {
+  const [managed, lived] = await Promise.all([
+    prisma.buildingManager.findMany({ where: { userId }, select: { buildingId: true } }),
+    prisma.contractMember.findMany({ where: { userId }, select: { contract: { select: { buildingId: true } } } }),
+  ])
+  return new Set([...managed.map((m) => m.buildingId), ...lived.map((m) => m.contract.buildingId)])
+}
+
+/**
+ * Ai được quản trị tài khoản `target` (đặt lại mật khẩu, sửa thông tin):
+ *   - Admin: quản lý và người thuê (không tác động admin khác);
+ *   - Quản lý: chỉ người thuê đã/đang ở trong tòa mình quản lý;
+ *   - Không ai dùng chức năng này cho chính mình.
+ */
+export async function assertCanManageUser(access, target) {
+  if (target.id === access.userId) throw badRequest('Hãy dùng chức năng Đổi mật khẩu / Hồ sơ của bạn')
+  if (access.role === 'ADMIN') {
+    if (target.role === 'ADMIN') throw forbidden()
+    return
+  }
+  if (access.role === 'MANAGER' && target.role === 'TENANT') {
+    const buildings = await buildingsOfUser(target.id)
+    if (access.buildingIds.some((id) => buildings.has(id))) return
+  }
+  throw forbidden()
+}
+
+export async function resetPasswordByStaff(req, userId) {
+  const target = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, role: true } })
+  if (!target) throw notFound('Không tìm thấy tài khoản')
+  await assertCanManageUser(req.access, target)
+
+  const tempPassword = generateTempPassword()
+  await prisma.$transaction(async (tx) => {
+    await tx.user.update({
+      where: { id: userId },
+      data: {
+        passwordHash: await hashPassword(tempPassword),
+        mustChangePassword: true,
+        failedLoginCount: 0,
+        lockedUntil: null,
+      },
+    })
+    // Đăng xuất mọi thiết bị của tài khoản đó
+    await tx.refreshToken.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } })
+    await audit(req, 'PASSWORD_RESET_BY_STAFF', { entity: 'User', entityId: userId, tx })
+  })
+  return { tempPassword }
+}
+
+/** Người dùng tự sửa hồ sơ: chỉ họ tên và email. Đổi SĐT phải nhờ quản lý. */
+export async function updateMyProfile(req, { fullName, email }) {
+  const userId = req.access.userId
+  if (email !== undefined) await assertUnique(prisma, { email }, userId)
+  const user = await prisma.user.update({
+    where: { id: userId },
+    data: { ...(fullName !== undefined && { fullName }), ...(email !== undefined && { email }) },
+    select: ACCOUNT_SELECT,
+  })
+  await audit(req, 'PROFILE_UPDATED', {
+    entity: 'User',
+    entityId: userId,
+    meta: { fields: [fullName !== undefined && 'fullName', email !== undefined && 'email'].filter(Boolean) },
+  })
+  return user
+}
+
+/** Khóa/mở tài khoản. Khóa thì đăng xuất mọi thiết bị. */
+export async function setActive(db, req, userId, isActive) {
+  await db.user.update({ where: { id: userId }, data: { isActive } })
+  if (!isActive) {
+    await db.refreshToken.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } })
+  }
+  await audit(req, isActive ? 'ACCOUNT_UNLOCKED' : 'ACCOUNT_LOCKED', { entity: 'User', entityId: userId, tx: db })
+}

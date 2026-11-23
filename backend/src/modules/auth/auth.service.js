@@ -7,8 +7,8 @@ import { HttpError, badRequest, unauthorized } from '../../lib/errors.js'
 import { normalizePhone } from '../../lib/phone.js'
 import { createRefreshToken, hashToken, signAccessToken } from '../../lib/tokens.js'
 import { loadAccess } from '../../middleware/auth.js'
+import { hashPassword } from '../../lib/password.js'
 
-const BCRYPT_COST = 11
 const PUBLIC_USER = {
   id: true,
   phone: true,
@@ -20,14 +20,12 @@ const PUBLIC_USER = {
   privacyAcceptedAt: true,
 }
 
-export const hashPassword = (password) => bcrypt.hash(password, BCRYPT_COST)
-
 /** Che bớt SĐT trước khi ghi log: 0900***003 */
 const maskPhone = (phone) => (phone ? `${phone.slice(0, 4)}***${phone.slice(-3)}` : null)
 
 // Băm giả để thời gian phản hồi khi SĐT không tồn tại giống khi sai mật khẩu (chống dò tài khoản).
 let dummyHash
-const getDummyHash = async () => (dummyHash ??= await bcrypt.hash(crypto.randomUUID(), BCRYPT_COST))
+const getDummyHash = async () => (dummyHash ??= await hashPassword(crypto.randomUUID()))
 
 /**
  * Thông báo khi bị chặn đăng nhập. CỐ Ý giống hệt thông báo của bộ giới hạn theo IP+SĐT
