@@ -5,6 +5,7 @@ import {
   CarOutlined,
   FileTextOutlined,
   HomeOutlined,
+  KeyOutlined,
   MessageOutlined,
   NotificationOutlined,
   SettingOutlined,
@@ -25,6 +26,12 @@ export interface NavItem {
 
 const tenantMenu: NavItem[] = [
   { path: '/', label: 'Trang chủ', icon: <HomeOutlined />, description: 'Tổng quan phòng của bạn' },
+  {
+    path: '/my-room',
+    label: 'Phòng của tôi',
+    icon: <KeyOutlined />,
+    description: 'Thông tin thuê, người ở cùng, báo chuyển đi và tiền cọc.',
+  },
   {
     path: '/invoices',
     label: 'Hóa đơn',
@@ -64,7 +71,7 @@ const tenantMenu: NavItem[] = [
 ]
 
 // Người đã chuyển đi chỉ còn xem hóa đơn cũ
-const formerTenantMenu: NavItem[] = tenantMenu.filter((item) => ['/', '/invoices'].includes(item.path))
+const formerTenantMenu: NavItem[] = tenantMenu.filter((item) => ['/', '/my-room', '/invoices'].includes(item.path))
 
 const managerMenu: NavItem[] = [
   { path: '/', label: 'Tổng quan', icon: <AppstoreOutlined />, description: 'Tình hình tòa nhà' },

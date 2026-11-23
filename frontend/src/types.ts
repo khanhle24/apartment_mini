@@ -112,3 +112,86 @@ export interface RoomList {
   items: Room[]
   summary: Record<RoomStatus | 'total', number>
 }
+
+export type DepositStatus = 'HOLDING' | 'REFUNDED' | 'PARTIAL_REFUNDED' | 'FORFEITED'
+
+export const DEPOSIT_STATUS: Record<DepositStatus, { label: string; color: string }> = {
+  HOLDING: { label: 'Đang giữ', color: 'blue' },
+  REFUNDED: { label: 'Đã hoàn', color: 'green' },
+  PARTIAL_REFUNDED: { label: 'Hoàn một phần', color: 'orange' },
+  FORFEITED: { label: 'Mất cọc', color: 'red' },
+}
+
+export const RESIDENCY_COLOR: Record<ResidencyStatus, string> = {
+  ACTIVE: 'green',
+  LEAVING: 'orange',
+  LEFT: 'default',
+}
+
+export interface Deposit {
+  id: number
+  amount: number
+  receivedOn: string
+  status: DepositStatus
+  refundedAmount: number | null
+  settledAt: string | null
+  note: string | null
+  deductions: { id: number; reason: string; amount: number }[]
+}
+
+export interface ContractMember {
+  id: number
+  joinedOn: string
+  plannedLeaveOn: string | null
+  leftOn: string | null
+  status: ResidencyStatus
+  user: {
+    id: number
+    fullName: string
+    phone: string
+    email: string | null
+    isActive: boolean
+    lastLoginAt: string | null
+  }
+}
+
+export interface Contract {
+  id: number
+  buildingId: number
+  roomId: number
+  rent: number
+  startDate: string
+  endDate: string | null
+  noticeDays: number
+  status: 'ACTIVE' | 'ENDED'
+  endedAt: string | null
+  note: string | null
+  room: { id: number; code: string; floor: number | null }
+  representative: { id: number; fullName: string; phone: string }
+  members: ContractMember[]
+  deposit: Deposit | null
+}
+
+export interface Residence {
+  membership: {
+    id: number
+    status: ResidencyStatus
+    joinedOn: string
+    plannedLeaveOn: string | null
+    leftOn: string | null
+  }
+  contract: {
+    id: number
+    status: 'ACTIVE' | 'ENDED'
+    room: { code: string; floor: number | null }
+    building: { name: string; address: string | null }
+    rent: number
+    startDate: string
+    endDate: string | null
+    noticeDays: number
+    representative: { id: number; fullName: string }
+    roommates: { id: number; fullName: string; status: ResidencyStatus }[]
+    deposit: Deposit | null
+  }
+  isRepresentative: boolean
+}

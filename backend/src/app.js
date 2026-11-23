@@ -14,6 +14,7 @@ import buildingRoutes from './modules/buildings/buildings.routes.js'
 import managerRoutes from './modules/managers/managers.routes.js'
 import userRoutes from './modules/users/users.routes.js'
 import roomRoutes from './modules/rooms/rooms.routes.js'
+import { meRouter, staffRouter as contractRoutes } from './modules/contracts/contracts.routes.js'
 
 export function createApp() {
   const app = express()
@@ -58,7 +59,8 @@ export function createApp() {
   app.use('/api/users', userRoutes)
   // Các module tiếp theo (theo lộ trình trong docs/ROADMAP.md):
   app.use('/api/rooms', roomRoutes)
-  // app.use('/api/contracts', contractRoutes)
+  app.use('/api/contracts', contractRoutes)
+  app.use('/api/me', meRouter)
   // app.use('/api/invoices', invoiceRoutes)
   // app.use('/api/notifications', notificationRoutes)
   // app.use('/api/tickets', ticketRoutes)

@@ -26,7 +26,7 @@ import { useCurrentBuilding } from '../../building/CurrentBuilding'
 import PageHeader from '../../components/PageHeader'
 import ResponsiveTable from '../../components/ResponsiveTable'
 import { ROOM_STATUS, type Room, type RoomList, type RoomStatus } from '../../types'
-import { formatMoney } from '../../utils/format'
+import { formatMoney, moneyInputProps } from '../../utils/format'
 
 interface RoomForm {
   code: string
@@ -39,11 +39,6 @@ interface RoomForm {
 }
 
 type Filter = 'ALL' | RoomStatus
-
-const moneyInput = {
-  formatter: (v?: string | number) => `${v ?? ''}`.replace(/\B(?=(\d{3})+(?!\d))/g, '.'),
-  parser: (v?: string) => Number((v ?? '').replace(/\D/g, '')) as unknown as number,
-}
 
 /** Quản lý: danh sách phòng của tòa, thêm / sửa / xóa phòng tạo nhầm. */
 export default function RoomsPage() {
@@ -291,7 +286,7 @@ export default function RoomsPage() {
             </Col>
           </Row>
           <Form.Item label="Giá phòng niêm yết (đ/tháng)" name="defaultRent" extra="Gợi ý khi tạo hợp đồng mới">
-            <InputNumber min={0} step={100000} style={{ width: '100%' }} inputMode="numeric" {...moneyInput} />
+            <InputNumber min={0} step={100000} style={{ width: '100%' }} inputMode="numeric" {...moneyInputProps} />
           </Form.Item>
           {editing !== 'new' && (
             <Form.Item

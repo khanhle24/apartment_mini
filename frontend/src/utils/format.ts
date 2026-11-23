@@ -14,3 +14,13 @@ export const formatDateTime = (value: string | Date | null | undefined) =>
 /** "0912345678" → "0912 345 678" cho dễ đọc */
 export const formatPhone = (phone: string | null | undefined) =>
   phone ? phone.replace(/^(\d{4})(\d{3})(\d{3})$/, '$1 $2 $3') : '—'
+
+/** dayjs/Date → "YYYY-MM-DD" để gửi API (ngày thuần, không giờ) */
+export const toApiDate = (value: { format: (f: string) => string } | null | undefined) =>
+  value ? value.format('YYYY-MM-DD') : null
+
+/** Ô nhập tiền: hiển thị 3.500.000, lưu số nguyên */
+export const moneyInputProps = {
+  formatter: (v?: string | number) => `${v ?? ''}`.replace(/\B(?=(\d{3})+(?!\d))/g, '.'),
+  parser: (v?: string) => Number((v ?? '').replace(/\D/g, '')) as unknown as number,
+}

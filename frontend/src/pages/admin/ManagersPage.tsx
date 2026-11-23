@@ -5,7 +5,7 @@ import { KeyOutlined, LockOutlined, MoreOutlined, PlusOutlined, UnlockOutlined, 
 import { api, errorMessage } from '../../api/client'
 import PageHeader from '../../components/PageHeader'
 import ResponsiveTable from '../../components/ResponsiveTable'
-import TempPasswordModal from '../../components/TempPasswordModal'
+import TempPasswordModal, { type Credential } from '../../components/TempPasswordModal'
 import type { Building, Manager, Paged } from '../../types'
 import { formatDateTime, formatPhone } from '../../utils/format'
 
@@ -16,15 +16,13 @@ interface ManagerForm {
   buildingIds: number[]
 }
 
-type TempInfo = { fullName: string; phone: string; tempPassword: string } | null
-
 /** Admin: tạo, sửa, khóa tài khoản quản lý; gán tòa phụ trách; đặt lại mật khẩu. */
 export default function ManagersPage() {
   const { message, modal } = App.useApp()
   const queryClient = useQueryClient()
   const [form] = Form.useForm<ManagerForm>()
   const [editing, setEditing] = useState<Manager | 'new' | null>(null)
-  const [temp, setTemp] = useState<TempInfo>(null)
+  const [temp, setTemp] = useState<Credential[] | null>(null)
 
   const managers = useQuery({
     queryKey: ['managers'],
@@ -43,7 +41,7 @@ export default function ManagersPage() {
       return (await api.patch(`/managers/${(editing as Manager).id}`, body)).data
     },
     onSuccess: (result) => {
-      if (editing === 'new') setTemp({ ...result.manager, tempPassword: result.tempPassword })
+      if (editing === 'new') setTemp([{ ...result.manager, tempPassword: result.tempPassword }])
       else message.success('Đã lưu thay đổi')
       setEditing(null)
       refresh()
@@ -62,7 +60,7 @@ export default function ManagersPage() {
 
   const resetPassword = useMutation({
     mutationFn: async (m: Manager) => (await api.post(`/users/${m.id}/reset-password`)).data,
-    onSuccess: (data, m) => setTemp({ fullName: m.fullName, phone: m.phone, tempPassword: data.tempPassword }),
+    onSuccess: (data, m) => setTemp([{ fullName: m.fullName, phone: m.phone, tempPassword: data.tempPassword }]),
     onError: (err) => message.error(errorMessage(err)),
   })
 
@@ -236,7 +234,7 @@ export default function ManagersPage() {
         </Form>
       </Modal>
 
-      <TempPasswordModal info={temp} onClose={() => setTemp(null)} />
+      <TempPasswordModal items={temp} onClose={() => setTemp(null)} />
     </div>
   )
 }
