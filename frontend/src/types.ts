@@ -80,3 +80,35 @@ export interface Account {
 export interface Manager extends Account {
   buildings: { id: number; name: string }[]
 }
+
+export type RoomStatus = 'VACANT' | 'OCCUPIED' | 'MAINTENANCE'
+
+export const ROOM_STATUS: Record<RoomStatus, { label: string; color: string }> = {
+  VACANT: { label: 'Trống', color: 'green' },
+  OCCUPIED: { label: 'Đang thuê', color: 'blue' },
+  MAINTENANCE: { label: 'Đang sửa chữa', color: 'orange' },
+}
+
+export interface Room {
+  id: number
+  buildingId: number
+  code: string
+  floor: number | null
+  area: number | null
+  defaultRent: number | null
+  maxPeople: number | null
+  status: RoomStatus
+  note: string | null
+  activeContract: {
+    id: number
+    rent: number
+    startDate: string
+    representative: { id: number; fullName: string }
+    people: number
+  } | null
+}
+
+export interface RoomList {
+  items: Room[]
+  summary: Record<RoomStatus | 'total', number>
+}

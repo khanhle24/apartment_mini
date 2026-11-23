@@ -13,12 +13,14 @@ import ProfilePage from '../pages/ProfilePage'
 import BuildingsPage from '../pages/admin/BuildingsPage'
 import ManagersPage from '../pages/admin/ManagersPage'
 import SettingsPage from '../pages/manager/SettingsPage'
+import RoomsPage from '../pages/manager/RoomsPage'
 
 /** Trang đã làm, theo đường dẫn menu. Đường dẫn chưa có ở đây hiển thị "Đang xây dựng". */
 const PAGES: Record<string, ComponentType> = {
   '/buildings': BuildingsPage,
   '/managers': ManagersPage,
   '/settings': SettingsPage,
+  '/rooms': RoomsPage,
 }
 
 function FullScreenSpin() {
