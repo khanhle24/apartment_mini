@@ -3,6 +3,7 @@ import {
   AppstoreOutlined,
   BankOutlined,
   CarOutlined,
+  ClockCircleOutlined,
   FileTextOutlined,
   HomeOutlined,
   KeyOutlined,
@@ -41,7 +42,7 @@ const tenantMenu: NavItem[] = [
   {
     path: '/pickups',
     label: 'Lịch lấy xe',
-    icon: <CarOutlined />,
+    icon: <ClockCircleOutlined />,
     description: 'Đăng ký giờ lấy xe sáng mai trước 21:30. Chỉ dành cho người có xe đã được duyệt.',
   },
   {
@@ -96,8 +97,14 @@ const managerMenu: NavItem[] = [
   {
     path: '/pickups',
     label: 'Lịch lấy xe',
-    icon: <CarOutlined />,
+    icon: <ClockCircleOutlined />,
     description: 'Danh sách xe sáng mai sắp theo giờ, duyệt biển số xe.',
+  },
+  {
+    path: '/vehicles',
+    label: 'Xe đăng ký',
+    icon: <CarOutlined />,
+    description: 'Duyệt biển số người thuê tự khai, nhập xe cho người ở, hủy đăng ký.',
   },
   {
     path: '/tickets',

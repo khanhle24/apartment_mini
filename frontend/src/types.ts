@@ -195,3 +195,23 @@ export interface Residence {
   }
   isRepresentative: boolean
 }
+
+export type VehicleStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'INACTIVE'
+
+export const VEHICLE_STATUS: Record<VehicleStatus, { label: string; color: string }> = {
+  PENDING: { label: 'Chờ duyệt', color: 'orange' },
+  APPROVED: { label: 'Đã duyệt', color: 'green' },
+  REJECTED: { label: 'Bị từ chối', color: 'red' },
+  INACTIVE: { label: 'Đã hủy', color: 'default' },
+}
+
+export interface Vehicle {
+  id: number
+  plate: string
+  description: string | null
+  status: VehicleStatus
+  createdAt: string
+  approvedAt: string | null
+  owner: { id: number; fullName: string }
+  roomCode: string
+}

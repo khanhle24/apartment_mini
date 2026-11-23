@@ -28,6 +28,7 @@ import {
 import {
   ArrowLeftOutlined,
   CalendarOutlined,
+  CarOutlined,
   CrownOutlined,
   DeleteOutlined,
   EditOutlined,
@@ -50,6 +51,7 @@ type Dialog =
   | { kind: 'addMember' }
   | { kind: 'notice'; member: ContractMember }
   | { kind: 'handover'; member: ContractMember }
+  | { kind: 'vehicle'; member: ContractMember }
   | { kind: 'deposit' }
   | { kind: 'settle' }
   | null
@@ -201,6 +203,19 @@ export default function ContractDetailPage() {
           }),
       })
     }
+    if (dialog.kind === 'vehicle') {
+      const { member } = dialog
+      const v = values as { plate: string; description?: string }
+      action.mutate({
+        success: `Đã thêm xe cho ${member.user.fullName}`,
+        run: () =>
+          api.post('/vehicles', {
+            memberId: member.id,
+            plate: v.plate,
+            description: v.description?.trim() || undefined,
+          }),
+      })
+    }
     if (dialog.kind === 'deposit') {
       const v = values as { amount: number; receivedOn: Dayjs }
       action.mutate({
@@ -236,6 +251,7 @@ export default function ContractDetailPage() {
       !isRep(m) && { key: 'rep', icon: <CrownOutlined />, label: 'Đặt làm người đại diện' },
       m.status === 'ACTIVE' && { key: 'notice', icon: <CalendarOutlined />, label: 'Báo chuyển đi' },
       m.status === 'LEAVING' && { key: 'cancel', icon: <UndoOutlined />, label: 'Hủy báo chuyển đi' },
+      { key: 'vehicle', icon: <CarOutlined />, label: 'Thêm xe' },
       { key: 'reset', icon: <KeyOutlined />, label: 'Đặt lại mật khẩu' },
       { type: 'divider' as const },
       { key: 'handover', icon: <ExportOutlined />, label: 'Bàn giao (chuyển đi)', danger: true },
@@ -272,6 +288,7 @@ export default function ContractDetailPage() {
           },
         })
       if (k === 'handover') openDialog({ kind: 'handover', member: m })
+      if (k === 'vehicle') openDialog({ kind: 'vehicle', member: m })
     },
   })
 
@@ -301,6 +318,7 @@ export default function ContractDetailPage() {
     addMember: 'Thêm người ở',
     notice: `Báo chuyển đi — ${dialog?.kind === 'notice' ? dialog.member.user.fullName : ''}`,
     handover: `Bàn giao — ${handoverMember?.user.fullName ?? ''}`,
+    vehicle: `Thêm xe — ${dialog?.kind === 'vehicle' ? dialog.member.user.fullName : ''}`,
     deposit: deposit ? 'Sửa tiền cọc' : 'Ghi nhận tiền cọc',
     settle: 'Quyết toán tiền cọc',
   }
@@ -542,6 +560,23 @@ export default function ContractDetailPage() {
                   />
                 </Form.Item>
               )}
+            </>
+          )}
+
+          {dialog?.kind === 'vehicle' && (
+            <>
+              <Alert type="info" showIcon style={{ marginBottom: 16 }} message="Xe do quản lý thêm được duyệt luôn." />
+              <Form.Item
+                label="Biển số"
+                name="plate"
+                extra="Ví dụ: 29B1-123.45"
+                rules={[{ required: true, min: 5, message: 'Nhập biển số' }]}
+              >
+                <Input maxLength={20} style={{ textTransform: 'uppercase' }} autoComplete="off" />
+              </Form.Item>
+              <Form.Item label="Mô tả xe" name="description">
+                <Input maxLength={100} placeholder="Ví dụ: Wave màu đỏ" />
+              </Form.Item>
             </>
           )}
 

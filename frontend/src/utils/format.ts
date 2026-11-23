@@ -24,3 +24,9 @@ export const moneyInputProps = {
   formatter: (v?: string | number) => `${v ?? ''}`.replace(/\B(?=(\d{3})+(?!\d))/g, '.'),
   parser: (v?: string) => Number((v ?? '').replace(/\D/g, '')) as unknown as number,
 }
+
+/** "29B112345" → "29B1-123.45", "30A12345" → "30A-123.45" (dạng in trên biển) */
+export function formatPlate(plate: string) {
+  const m = plate.match(/^(\d{2}[A-Z]{1,2}\d?)(\d{3})(\d{2})$/)
+  return m ? `${m[1]}-${m[2]}.${m[3]}` : plate
+}

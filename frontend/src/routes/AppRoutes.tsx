@@ -18,6 +18,7 @@ import TenantsPage from '../pages/manager/TenantsPage'
 import ContractCreatePage from '../pages/manager/ContractCreatePage'
 import ContractDetailPage from '../pages/manager/ContractDetailPage'
 import MyRoomPage from '../pages/tenant/MyRoomPage'
+import VehiclesPage from '../pages/manager/VehiclesPage'
 
 /** Trang đã làm, theo đường dẫn menu. Đường dẫn chưa có ở đây hiển thị "Đang xây dựng". */
 const PAGES: Record<string, ComponentType> = {
@@ -27,6 +28,7 @@ const PAGES: Record<string, ComponentType> = {
   '/rooms': RoomsPage,
   '/tenants': TenantsPage,
   '/my-room': MyRoomPage,
+  '/vehicles': VehiclesPage,
 }
 
 function FullScreenSpin() {

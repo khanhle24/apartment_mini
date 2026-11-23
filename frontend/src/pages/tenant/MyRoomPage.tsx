@@ -20,6 +20,7 @@ import dayjs, { type Dayjs } from 'dayjs'
 import { api, errorMessage } from '../../api/client'
 import { useAuth } from '../../auth/AuthContext'
 import PageHeader from '../../components/PageHeader'
+import MyVehiclesCard from './MyVehiclesCard'
 import { DEPOSIT_STATUS, RESIDENCY_COLOR, RESIDENCY_LABEL, type Residence } from '../../types'
 import { formatDate, formatMoney, toApiDate } from '../../utils/format'
 
@@ -167,6 +168,8 @@ export default function MyRoomPage() {
             />
           </Card>
         )}
+
+        {!left && <MyVehiclesCard />}
 
         {isRepresentative && deposit && (
           <Card
