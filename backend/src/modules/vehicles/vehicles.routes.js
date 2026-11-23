@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import { z } from 'zod'
+import { paginationQuery } from '../../lib/pagination.js'
 import { idParam } from '../../lib/schemas.js'
 import { validate } from '../../lib/validate.js'
 import { requireActiveResident, requireOnboarded, requireRole } from '../../middleware/auth.js'
@@ -17,7 +18,7 @@ staffRouter.use(requireOnboarded, requireRole('ADMIN', 'MANAGER'))
 staffRouter.get(
   '/',
   validate({
-    query: z.object({
+    query: paginationQuery.extend({
       buildingId: z.coerce.number().int().positive(),
       status: z.enum(['PENDING', 'APPROVED', 'REJECTED', 'INACTIVE']).optional(),
     }),

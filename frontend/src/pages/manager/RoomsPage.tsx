@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useDeferredValue, useState } from 'react'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   App,
   Button,
@@ -40,6 +40,8 @@ interface RoomForm {
 
 type Filter = 'ALL' | RoomStatus
 
+const PAGE_SIZE = 20
+
 /** Quản lý: danh sách phòng của tòa, thêm / sửa / xóa phòng tạo nhầm. */
 export default function RoomsPage() {
   const { message, modal } = App.useApp()
@@ -47,24 +49,31 @@ export default function RoomsPage() {
   const { buildingId } = useCurrentBuilding()
   const [filter, setFilter] = useState<Filter>('ALL')
   const [search, setSearch] = useState('')
+  const [page, setPage] = useState(1)
   const [editing, setEditing] = useState<Room | 'new' | null>(null)
   const [form] = Form.useForm<RoomForm>()
+  // Lọc, tìm và phân trang ở server; không gọi API theo từng phím gõ
+  const q = useDeferredValue(search.trim())
 
   const { data, isLoading } = useQuery({
-    queryKey: ['rooms', buildingId],
+    queryKey: ['rooms', buildingId, filter, q, page],
     enabled: Boolean(buildingId),
-    queryFn: async () => (await api.get<RoomList>('/rooms', { params: { buildingId } })).data,
+    placeholderData: keepPreviousData,
+    queryFn: async () =>
+      (
+        await api.get<RoomList>('/rooms', {
+          params: {
+            buildingId,
+            status: filter === 'ALL' ? undefined : filter,
+            q: q || undefined,
+            page,
+            pageSize: PAGE_SIZE,
+          },
+        })
+      ).data,
   })
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['rooms', buildingId] })
-
-  const needle = search.trim().toUpperCase().replace(/\s+/g, '')
-  const rooms = data?.items.filter(
-    (r) =>
-      (filter === 'ALL' || r.status === filter) &&
-      (!needle ||
-        r.code.includes(needle) ||
-        r.activeContract?.representative.fullName.toUpperCase().includes(search.trim().toUpperCase())),
-  )
+  const rooms = data?.items
 
   const save = useMutation({
     mutationFn: async (values: RoomForm) => {
@@ -109,7 +118,8 @@ export default function RoomsPage() {
       okText: 'Xóa phòng',
       okButtonProps: { danger: true },
       cancelText: 'Hủy',
-      onOk: () => remove.mutateAsync(room),
+      // Lỗi đã báo bằng message ở onError; nuốt promise bị từ chối để không thành lỗi chưa xử lý
+      onOk: () => remove.mutateAsync(room).catch(() => undefined),
     })
   }
 
@@ -166,7 +176,10 @@ export default function RoomsPage() {
       <Flex gap={12} wrap style={{ marginBottom: 16 }}>
         <Segmented<Filter>
           value={filter}
-          onChange={setFilter}
+          onChange={(value) => {
+            setFilter(value)
+            setPage(1)
+          }}
           options={[
             { value: 'ALL', label: 'Tất cả' },
             { value: 'OCCUPIED', label: 'Đang thuê' },
@@ -181,7 +194,10 @@ export default function RoomsPage() {
           placeholder="Tìm mã phòng hoặc tên người thuê"
           aria-label="Tìm phòng"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => {
+            setSearch(e.target.value)
+            setPage(1)
+          }}
           style={{ flex: '1 1 220px', maxWidth: 360 }}
         />
       </Flex>
@@ -199,6 +215,11 @@ export default function RoomsPage() {
           rowKey="id"
           data={rooms}
           loading={isLoading}
+          pagination={
+            data && data.total > PAGE_SIZE
+              ? { current: page, pageSize: PAGE_SIZE, total: data.total, onChange: setPage, showSizeChanger: false }
+              : false
+          }
           emptyText="Không có phòng phù hợp"
           columns={[
             { title: 'Phòng', render: (_, r) => <Typography.Text strong>{r.code}</Typography.Text> },

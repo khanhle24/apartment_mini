@@ -66,25 +66,29 @@ export default function MyVehiclesCard() {
         renderItem={(v) => (
           <List.Item
             style={{ paddingInline: 0 }}
-            actions={[
-              <Button
-                key="cancel"
-                type="link"
-                danger
-                onClick={() =>
-                  modal.confirm({
-                    title: `Hủy đăng ký xe ${formatPlate(v.plate)}?`,
-                    content: 'Xe sẽ không còn trong danh sách gửi xe của tòa.',
-                    okText: 'Hủy đăng ký',
-                    okButtonProps: { danger: true },
-                    cancelText: 'Đóng',
-                    onOk: () => cancel.mutateAsync(v),
-                  })
-                }
-              >
-                Hủy
-              </Button>,
-            ]}
+            actions={
+              v.status !== 'PENDING' && v.status !== 'APPROVED'
+                ? []
+                : [
+                    <Button
+                      key="cancel"
+                      type="link"
+                      danger
+                      onClick={() =>
+                        modal.confirm({
+                          title: `Hủy đăng ký xe ${formatPlate(v.plate)}?`,
+                          content: 'Xe sẽ không còn trong danh sách gửi xe của tòa.',
+                          okText: 'Hủy đăng ký',
+                          okButtonProps: { danger: true },
+                          cancelText: 'Đóng',
+                          onOk: () => cancel.mutateAsync(v).catch(() => undefined),
+                        })
+                      }
+                    >
+                      Hủy
+                    </Button>,
+                  ]
+            }
           >
             <Space direction="vertical" size={2}>
               <Space wrap>

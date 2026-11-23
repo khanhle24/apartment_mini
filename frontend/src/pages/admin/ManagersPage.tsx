@@ -88,7 +88,7 @@ export default function ManagersPage() {
       okText: m.isActive ? 'Khóa' : 'Mở khóa',
       okButtonProps: { danger: m.isActive },
       cancelText: 'Hủy',
-      onOk: () => toggleActive.mutateAsync(m),
+      onOk: () => toggleActive.mutateAsync(m).catch(() => undefined),
     })
   }
 
@@ -98,7 +98,7 @@ export default function ManagersPage() {
       content: 'Mật khẩu cũ không dùng được nữa và người này bị đăng xuất khỏi mọi thiết bị.',
       okText: 'Đặt lại',
       cancelText: 'Hủy',
-      onOk: () => resetPassword.mutateAsync(m),
+      onOk: () => resetPassword.mutateAsync(m).catch(() => undefined),
     })
   }
 

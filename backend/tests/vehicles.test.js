@@ -86,8 +86,9 @@ describe('Quản lý duyệt xe', () => {
     const v1 = (await call('tenantA', 'post', '/api/me/vehicles', { plate: '29B111111' })).body
     const v2 = (await call('tenantA', 'post', '/api/me/vehicles', { plate: '29B122222' })).body
     const list = await call('managerA', 'get', `/api/vehicles?buildingId=${A.id}`)
-    assert.equal(list.body.length, 2)
-    assert.ok(list.body.every((v) => v.status === 'PENDING' && v.owner.fullName))
+    assert.equal(list.body.items.length, 2)
+    assert.equal(list.body.summary.PENDING, 2)
+    assert.ok(list.body.items.every((v) => v.status === 'PENDING' && v.owner.fullName))
     assert.equal((await call('managerA', 'post', `/api/vehicles/${v1.id}/approve`)).body.status, 'APPROVED')
     assert.equal((await call('managerA', 'post', `/api/vehicles/${v1.id}/approve`)).status, 400, 'không duyệt 2 lần')
     const rejected = await call('managerA', 'post', `/api/vehicles/${v2.id}/reject`, { reason: 'Sai biển' })
@@ -116,4 +117,17 @@ describe('Quản lý duyệt xe', () => {
       400,
     )
   })
+})
+
+test('danh sách "Tất cả": xe chờ duyệt lên đầu, có phân trang', async () => {
+  const approved = await call('managerA', 'post', '/api/vehicles', {
+    memberId: await memberIdOf(users.tenantA),
+    plate: '30A11111',
+  })
+  assert.equal(approved.status, 201)
+  await call('tenantA2', 'post', '/api/me/vehicles', { plate: '30A22222' })
+  const res = await call('managerA', 'get', `/api/vehicles?buildingId=${A.id}&pageSize=1`)
+  assert.equal(res.body.items[0].status, 'PENDING')
+  assert.equal(res.body.total, 2)
+  assert.equal(res.body.totalPages, 2)
 })

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Card, Empty, Grid, List, Table, type TableProps } from 'antd'
+import { Card, Empty, Grid, List, Table, type ListProps, type TableProps } from 'antd'
 
 interface Props<T> {
   rowKey: keyof T & string
@@ -46,6 +46,7 @@ export default function ResponsiveTable<T extends object>({
   return (
     <List<T>
       loading={loading}
+      pagination={(pagination || false) as ListProps<T>['pagination']}
       dataSource={data}
       locale={empty}
       rowKey={rowKey}

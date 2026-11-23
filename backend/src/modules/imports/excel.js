@@ -106,15 +106,28 @@ function validDate(y, mo, d) {
   return date.getUTCFullYear() === y && date.getUTCMonth() === mo - 1 && date.getUTCDate() === d ? date : undefined
 }
 
-/** Số tiền / số nguyên: chấp nhận "3.500.000", "3,500,000", 3500000. null nếu trống, NaN nếu sai. */
+/**
+ * Số nguyên (tiền, tầng, số người): chấp nhận 3500000, "3500000", "3.500.000", "3,500,000đ".
+ * Dấu chấm/phẩy chỉ được hiểu là phân cách hàng nghìn khi đúng nhóm 3 chữ số —
+ * "20.5" là số lẻ nên báo sai (NaN) thay vì lặng lẽ đọc thành 205. null nếu trống.
+ */
 export function cellInt(value) {
   if (typeof value === 'object' && value && 'result' in value) return cellInt(value.result)
-  if (typeof value === 'number') return Number.isInteger(value) ? value : Math.round(value)
-  const text = cellText(value)
-    .replace(/[.,\s]/g, '')
-    .replace(/đ$/i, '')
+  if (typeof value === 'number') return Number.isInteger(value) ? value : Number.NaN
+  const text = cellText(value).replace(/\s/g, '').replace(/đ$/i, '')
   if (!text) return null
-  return /^\d+$/.test(text) ? Number(text) : Number.NaN
+  if (/^\d+$/.test(text)) return Number(text)
+  if (/^\d{1,3}([.,]\d{3})+$/.test(text)) return Number(text.replace(/[.,]/g, ''))
+  return Number.NaN
+}
+
+/** Số thập phân (diện tích): 20.5 hoặc "20,5" / "20.5" (tối đa 2 chữ số lẻ). null nếu trống, NaN nếu sai. */
+export function cellDecimal(value) {
+  if (typeof value === 'object' && value && 'result' in value) return cellDecimal(value.result)
+  if (typeof value === 'number') return Number.isFinite(value) ? value : Number.NaN
+  const text = cellText(value).replace(/\s/g, '')
+  if (!text) return null
+  return /^\d+([.,]\d{1,2})?$/.test(text) ? Number(text.replace(',', '.')) : Number.NaN
 }
 
 const MAX_ROWS = 1000

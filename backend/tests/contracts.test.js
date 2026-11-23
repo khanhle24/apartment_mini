@@ -393,3 +393,20 @@ describe('Người thuê xem chỗ ở của mình', () => {
     assert.equal(res.body, null)
   })
 })
+
+describe('Tìm hợp đồng', () => {
+  test('gõ mã phòng không khớp nhầm theo SĐT; gõ số thì tìm theo SĐT', async () => {
+    // Người ở P201 có SĐT chứa "101" — tìm "P101" không được ra P201
+    await createAs('managerA', { members: [{ fullName: 'Số Gần Giống', phone: '0981101999', isRepresentative: true }] })
+    const byRoom = await call('managerA', 'get', `/api/contracts?buildingId=${A.id}&q=P101`)
+    assert.deepEqual(
+      byRoom.body.items.map((c) => c.room.code),
+      ['P101'],
+    )
+    const byPhone = await call('managerA', 'get', `/api/contracts?buildingId=${A.id}&q=0981 101`)
+    assert.deepEqual(
+      byPhone.body.items.map((c) => c.room.code),
+      ['P201'],
+    )
+  })
+})

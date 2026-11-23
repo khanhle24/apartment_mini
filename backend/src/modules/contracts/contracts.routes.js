@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import { z } from 'zod'
+import { paginationQuery } from '../../lib/pagination.js'
 import { dateOnly, fullName, idParam, money, optionalEmail, phone } from '../../lib/schemas.js'
 import { validate } from '../../lib/validate.js'
 import { requireActiveResident, requireOnboarded, requireRole } from '../../middleware/auth.js'
@@ -39,7 +40,7 @@ const updateBody = z
   .partial()
   .refine((b) => Object.values(b).some((v) => v !== undefined), 'Không có gì để cập nhật')
 
-const listQuery = z.object({
+const listQuery = paginationQuery.extend({
   buildingId: z.coerce.number().int().positive(),
   status: z.enum(['ACTIVE', 'ENDED']).optional(),
   q: z.string().trim().max(50).optional(),

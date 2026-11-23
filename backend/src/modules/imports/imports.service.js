@@ -6,10 +6,12 @@ import { prisma } from '../../lib/prisma.js'
 import { assertBuildingAccess } from '../../middleware/auth.js'
 import { createContractInTx } from '../contracts/contracts.service.js'
 import { normalizeRoomCode } from '../rooms/rooms.service.js'
-import { cellDate, cellInt, cellText, readWorkbook } from './excel.js'
+import { ROOM_COLUMNS, cellDate, cellDecimal, cellInt, cellText, readWorkbook } from './excel.js'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const isX = (v) => /^(x|có|co|1|yes)$/i.test(cellText(v))
+/** Tên cột như trong file mẫu, để thông báo lỗi khớp với cái người dùng nhìn thấy */
+const roomHeader = (key) => ROOM_COLUMNS.find((c) => c.key === key).header.replace(' *', '')
 
 async function parseFile(buffer) {
   try {
@@ -47,7 +49,7 @@ export async function preview(access, buildingId, buffer) {
       row: r.row,
       code,
       floor: cellInt(r.floor),
-      area: cellInt(r.area),
+      area: cellDecimal(r.area),
       defaultRent: cellInt(r.defaultRent),
       maxPeople: cellInt(r.maxPeople),
       note: cellText(r.note) || null,
@@ -57,7 +59,9 @@ export async function preview(access, buildingId, buffer) {
     else if (!/^[\p{L}\d.\-_/]{1,20}$/u.test(code)) err('Phong', r.row, `Mã phòng "${code}" không hợp lệ`)
     else if (fileRoomCodes.has(code)) err('Phong', r.row, `Mã phòng ${code} bị lặp trong file`)
     for (const key of ['floor', 'area', 'defaultRent', 'maxPeople']) {
-      if (Number.isNaN(item[key])) err('Phong', r.row, `Cột ${key === 'defaultRent' ? 'Giá niêm yết' : key} phải là số`)
+      if (Number.isNaN(item[key])) {
+        err('Phong', r.row, `Cột "${roomHeader(key)}" phải là số${key === 'area' ? '' : ' nguyên'}`)
+      }
     }
     fileRoomCodes.add(code)
     rooms.push(item)
@@ -66,6 +70,7 @@ export async function preview(access, buildingId, buffer) {
   // ── Trang Người thuê: gom theo phòng
   const groups = new Map()
   const phonesInFile = new Map()
+  const emailsInFile = new Map()
   for (const r of sheet.tenants) {
     const roomCode = normalizeRoomCode(cellText(r.roomCode))
     const phone = normalizePhone(cellText(r.phone))
@@ -83,6 +88,13 @@ export async function preview(access, buildingId, buffer) {
     else if (phonesInFile.has(phone)) err('NguoiThue', r.row, `SĐT ${phone} trùng với dòng ${phonesInFile.get(phone)}`)
     else phonesInFile.set(phone, r.row)
     if (email && !EMAIL_RE.test(email)) err('NguoiThue', r.row, `Email "${email}" không hợp lệ`)
+    else if (email && emailsInFile.has(email)) {
+      err(
+        'NguoiThue',
+        r.row,
+        `Email ${email} trùng với dòng ${emailsInFile.get(email)} (mỗi người cần email riêng hoặc để trống)`,
+      )
+    } else if (email) emailsInFile.set(email, r.row)
 
     if (!groups.has(roomCode)) groups.set(roomCode, { roomCode, members: [], rows: [] })
     const g = groups.get(roomCode)

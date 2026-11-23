@@ -1,6 +1,7 @@
 // Hợp đồng, thành viên (lượt ở), tiền cọc, báo chuyển đi, bàn giao — docs/SPEC.md mục 2.
 import { audit } from '../../lib/audit.js'
 import { badRequest, conflict, forbidden, notFound } from '../../lib/errors.js'
+import { paginate } from '../../lib/pagination.js'
 import { prisma } from '../../lib/prisma.js'
 import { vnToday } from '../../lib/time.js'
 import { assertBuildingAccess } from '../../middleware/auth.js'
@@ -33,24 +34,31 @@ export async function getContractOrThrow(access, id, db = prisma) {
   return contract
 }
 
-export async function listContracts(access, { buildingId, status, q }) {
+/** Danh sách hợp đồng có phân trang; tìm theo mã phòng, tên, hoặc SĐT (chỉ khi ô tìm toàn là số). */
+export async function listContracts(access, { buildingId, status, q, ...pagination }) {
   assertBuildingAccess(access, buildingId)
   const needle = q?.trim()
-  return prisma.contract.findMany({
-    where: {
-      buildingId,
-      ...(status && { status }),
-      ...(needle && {
-        OR: [
-          { room: { code: { contains: needle.replace(/\s+/g, ''), mode: 'insensitive' } } },
-          { members: { some: { user: { fullName: { contains: needle, mode: 'insensitive' } } } } },
-          { members: { some: { user: { phone: { contains: needle.replace(/\D/g, '') || needle } } } } },
-        ],
-      }),
+  // "P301" không được so với SĐT (sẽ khớp mọi số có "301"); chỉ tìm SĐT khi người dùng gõ số
+  const phoneDigits = needle && /^[\d\s.+]+$/.test(needle) ? needle.replace(/\D/g, '') : ''
+  return paginate(
+    prisma.contract,
+    {
+      where: {
+        buildingId,
+        ...(status && { status }),
+        ...(needle && {
+          OR: [
+            { room: { code: { contains: needle.replace(/\s+/g, ''), mode: 'insensitive' } } },
+            { members: { some: { user: { fullName: { contains: needle, mode: 'insensitive' } } } } },
+            ...(phoneDigits.length >= 3 ? [{ members: { some: { user: { phone: { contains: phoneDigits } } } } }] : []),
+          ],
+        }),
+      },
+      include: CONTRACT_INCLUDE,
+      orderBy: [{ status: 'asc' }, { room: { code: 'asc' } }],
     },
-    include: CONTRACT_INCLUDE,
-    orderBy: [{ status: 'asc' }, { room: { code: 'asc' } }],
-  })
+    pagination,
+  )
 }
 
 // ───────────────────────── Tạo hợp đồng ─────────────────────────

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Alert,
   App,
@@ -58,12 +58,14 @@ export default function ContractCreatePage() {
   const navigate = useNavigate()
   const { buildingId } = useCurrentBuilding()
   const [form] = Form.useForm<Values>()
+  const queryClient = useQueryClient()
   const [created, setCreated] = useState<{ contract: Contract; credentials: Credential[] } | null>(null)
 
   const rooms = useQuery({
     queryKey: ['rooms', buildingId, 'VACANT'],
     enabled: Boolean(buildingId),
-    queryFn: async () => (await api.get<RoomList>('/rooms', { params: { buildingId, status: 'VACANT' } })).data,
+    queryFn: async () =>
+      (await api.get<RoomList>('/rooms', { params: { buildingId, status: 'VACANT', pageSize: 100 } })).data,
   })
 
   const save = useMutation({
@@ -89,6 +91,9 @@ export default function ContractCreatePage() {
       return (await api.post<{ contract: Contract; credentials: Credential[] }>('/contracts', body)).data
     },
     onSuccess: (data) => {
+      // Phòng chuyển sang "Đang thuê", danh sách hợp đồng có thêm một dòng
+      queryClient.invalidateQueries({ queryKey: ['rooms'] })
+      queryClient.invalidateQueries({ queryKey: ['contracts'] })
       message.success(`Đã tạo hợp đồng phòng ${data.contract.room.code}`)
       if (data.credentials.length) setCreated(data)
       else navigate(`/tenants/${data.contract.id}`, { replace: true })
@@ -257,9 +262,11 @@ export default function ContractCreatePage() {
                               icon={<DeleteOutlined />}
                               aria-label={`Bỏ người thứ ${index + 1}`}
                               onClick={() => {
+                                // Giữ đúng người đại diện khi các dòng phía sau dồn lên
+                                const rep: number = form.getFieldValue('repIndex')
                                 remove(field.name)
-                                if (form.getFieldValue('repIndex') >= fields.length - 1)
-                                  form.setFieldValue('repIndex', 0)
+                                if (rep === index) form.setFieldValue('repIndex', 0)
+                                else if (rep > index) form.setFieldValue('repIndex', rep - 1)
                               }}
                             >
                               Bỏ

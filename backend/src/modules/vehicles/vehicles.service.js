@@ -2,6 +2,7 @@
 import { audit } from '../../lib/audit.js'
 import { badRequest, conflict, notFound } from '../../lib/errors.js'
 import { isValidPlate, normalizePlate } from '../../lib/phone.js'
+import { paginate } from '../../lib/pagination.js'
 import { prisma } from '../../lib/prisma.js'
 import { assertBuildingAccess } from '../../middleware/auth.js'
 
@@ -83,15 +84,23 @@ export async function cancelMyVehicle(req, id) {
 
 // ───────────── Quản lý ─────────────
 
-export async function listVehicles(access, { buildingId, status }) {
+/** Danh sách xe có phân trang + đếm theo trạng thái (để hiện số xe chờ duyệt). */
+export async function listVehicles(access, { buildingId, status, ...pagination }) {
   assertBuildingAccess(access, buildingId)
-  const vehicles = await prisma.vehicle.findMany({
-    where: { buildingId, ...(status ? { status } : { status: { not: 'INACTIVE' } }) },
-    select: VEHICLE_SELECT,
-    // Chờ duyệt lên đầu
-    orderBy: [{ status: 'desc' }, { createdAt: 'desc' }],
-  })
-  return vehicles.map(shape)
+  const page = await paginate(
+    prisma.vehicle,
+    {
+      where: { buildingId, ...(status ? { status } : { status: { not: 'INACTIVE' } }) },
+      select: VEHICLE_SELECT,
+      // Thứ tự enum trong DB: PENDING, APPROVED, REJECTED, INACTIVE → tăng dần = chờ duyệt lên đầu
+      orderBy: [{ status: 'asc' }, { createdAt: 'desc' }],
+    },
+    pagination,
+  )
+  const counts = await prisma.vehicle.groupBy({ by: ['status'], where: { buildingId }, _count: true })
+  const summary = { PENDING: 0, APPROVED: 0, REJECTED: 0, INACTIVE: 0 }
+  for (const row of counts) summary[row.status] = row._count
+  return { ...page, items: page.items.map(shape), summary }
 }
 
 /** Quản lý nhập thẳng xe cho một người đang ở → đã duyệt luôn. */

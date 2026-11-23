@@ -1,15 +1,17 @@
 import { useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { App, Badge, Button, Flex, Input, Segmented, Space, Tag, Typography } from 'antd'
 import { CheckOutlined, CloseOutlined, StopOutlined } from '@ant-design/icons'
 import { api, errorMessage } from '../../api/client'
 import { useCurrentBuilding } from '../../building/CurrentBuilding'
 import PageHeader from '../../components/PageHeader'
 import ResponsiveTable from '../../components/ResponsiveTable'
-import { VEHICLE_STATUS, type Vehicle } from '../../types'
+import { VEHICLE_STATUS, type Vehicle, type VehicleList } from '../../types'
 import { formatDate, formatPlate } from '../../utils/format'
 
 type Filter = 'PENDING' | 'APPROVED' | 'REJECTED' | 'ALL'
+
+const PAGE_SIZE = 20
 
 /** Quản lý: duyệt xe người thuê tự khai, hủy đăng ký. Thêm xe cho người ở làm ở trang hợp đồng. */
 export default function VehiclesPage() {
@@ -17,11 +19,18 @@ export default function VehiclesPage() {
   const queryClient = useQueryClient()
   const { buildingId } = useCurrentBuilding()
   const [filter, setFilter] = useState<Filter>('PENDING')
+  const [page, setPage] = useState(1)
 
   const { data, isLoading } = useQuery({
-    queryKey: ['vehicles', buildingId],
+    queryKey: ['vehicles', buildingId, filter, page],
     enabled: Boolean(buildingId),
-    queryFn: async () => (await api.get<Vehicle[]>('/vehicles', { params: { buildingId } })).data,
+    placeholderData: keepPreviousData,
+    queryFn: async () =>
+      (
+        await api.get<VehicleList>('/vehicles', {
+          params: { buildingId, status: filter === 'ALL' ? undefined : filter, page, pageSize: PAGE_SIZE },
+        })
+      ).data,
   })
 
   const change = useMutation({
@@ -53,12 +62,12 @@ export default function VehiclesPage() {
       okText: kind === 'reject' ? 'Từ chối' : 'Hủy đăng ký',
       okButtonProps: { danger: true },
       cancelText: 'Đóng',
-      onOk: () => change.mutateAsync({ v, kind, reason: reason.trim() || undefined }),
+      onOk: () => change.mutateAsync({ v, kind, reason: reason.trim() || undefined }).catch(() => undefined),
     })
   }
 
-  const pending = data?.filter((v) => v.status === 'PENDING').length ?? 0
-  const rows = data?.filter((v) => filter === 'ALL' || v.status === filter)
+  const pending = data?.summary.PENDING ?? 0
+  const rows = data?.items
 
   const actions = (v: Vehicle, block = false) => (
     <Space wrap style={block ? { width: '100%' } : undefined}>
@@ -90,7 +99,10 @@ export default function VehiclesPage() {
       <Flex style={{ marginBottom: 16 }}>
         <Segmented<Filter>
           value={filter}
-          onChange={setFilter}
+          onChange={(value) => {
+            setFilter(value)
+            setPage(1)
+          }}
           options={[
             {
               value: 'PENDING',
@@ -109,6 +121,11 @@ export default function VehiclesPage() {
       <ResponsiveTable<Vehicle>
         rowKey="id"
         data={rows}
+        pagination={
+          data && data.total > PAGE_SIZE
+            ? { current: page, pageSize: PAGE_SIZE, total: data.total, onChange: setPage, showSizeChanger: false }
+            : false
+        }
         loading={isLoading}
         emptyText={filter === 'PENDING' ? 'Không có xe nào chờ duyệt' : 'Không có xe'}
         columns={[

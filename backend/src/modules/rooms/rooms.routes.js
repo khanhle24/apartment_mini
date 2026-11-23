@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import { z } from 'zod'
+import { paginationQuery } from '../../lib/pagination.js'
 import { idParam, money } from '../../lib/schemas.js'
 import { validate } from '../../lib/validate.js'
 import { requireOnboarded, requireRole } from '../../middleware/auth.js'
@@ -25,7 +26,7 @@ const roomFields = {
   note: z.union([z.string().trim().max(500), z.null()]).optional(),
 }
 
-const listQuery = z.object({
+const listQuery = paginationQuery.extend({
   buildingId: z.coerce.number().int().positive(),
   status: z.enum(['VACANT', 'OCCUPIED', 'MAINTENANCE']).optional(),
   q: z.string().trim().max(20).optional(),

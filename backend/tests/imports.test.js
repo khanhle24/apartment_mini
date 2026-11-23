@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { after, beforeEach, describe, test } from 'node:test'
 import ExcelJS from 'exceljs'
-import { cellDate, cellInt } from '../src/modules/imports/excel.js'
+import { cellDate, cellDecimal, cellInt } from '../src/modules/imports/excel.js'
 import { buildTemplate } from '../src/modules/imports/excel.js'
 import { prisma, resetDb } from './helpers/db.js'
 import { createBuilding, createManager, createTenant, loginAs, newClient } from './helpers/factory.js'
@@ -56,6 +56,13 @@ test('đọc ngày và số trong ô Excel ở nhiều dạng', () => {
   assert.equal(cellInt('3.500.000'), 3500000)
   assert.equal(cellInt('3,500,000đ'), 3500000)
   assert.ok(Number.isNaN(cellInt('ba triệu')))
+  // Số lẻ không bị đọc nhầm thành số nghìn
+  assert.ok(Number.isNaN(cellInt('20.5')), '"20.5" không phải 205')
+  assert.ok(Number.isNaN(cellInt(20.5)))
+  assert.equal(cellDecimal('20,5'), 20.5)
+  assert.equal(cellDecimal('20.5'), 20.5)
+  assert.equal(cellDecimal(18), 18)
+  assert.ok(Number.isNaN(cellDecimal('2.500.000')))
 })
 
 describe('File mẫu', () => {
@@ -135,6 +142,25 @@ describe('Xem trước', () => {
     ]) {
       assert.match(messages, expected)
     }
+  })
+
+  test('email trùng trong file và số lẻ ở cột số nguyên được báo theo dòng, tên cột tiếng Việt', async () => {
+    const res = await send(
+      'managerA',
+      'preview',
+      await makeFile({
+        rooms: [['P201', '2.5', '20,5']],
+        tenants: [
+          ['P201', 'Người Một', '0912000001', 'chung@mail.com', 'x', 3000000, '01/11/2026'],
+          ['P201', 'Người Hai', '0912000002', 'Chung@Mail.com'],
+        ],
+      }),
+    )
+    const messages = res.body.errors.map((e) => `${e.sheet}:${e.row}:${e.message}`).join('\n')
+    assert.match(messages, /NguoiThue:3:.*chung@mail.com trùng với dòng 2/)
+    assert.match(messages, /Phong:2:.*"Tầng" phải là số nguyên/)
+    assert.doesNotMatch(messages, /Diện tích/, 'diện tích 20,5 hợp lệ')
+    assert.equal(res.body.rooms[0].area, 20.5)
   })
 
   test('phòng đã có và đang trống: nhận người vào phòng đó, phòng không bị tạo lại', async () => {

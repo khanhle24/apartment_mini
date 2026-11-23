@@ -108,8 +108,7 @@ export interface Room {
   } | null
 }
 
-export interface RoomList {
-  items: Room[]
+export interface RoomList extends Paged<Room> {
   summary: Record<RoomStatus | 'total', number>
 }
 
@@ -214,4 +213,8 @@ export interface Vehicle {
   approvedAt: string | null
   owner: { id: number; fullName: string }
   roomCode: string
+}
+
+export interface VehicleList extends Paged<Vehicle> {
+  summary: Record<VehicleStatus, number>
 }

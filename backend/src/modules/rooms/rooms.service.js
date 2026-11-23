@@ -1,5 +1,6 @@
 import { audit } from '../../lib/audit.js'
 import { badRequest, conflict, notFound } from '../../lib/errors.js'
+import { paginate } from '../../lib/pagination.js'
 import { prisma } from '../../lib/prisma.js'
 import { assertBuildingAccess } from '../../middleware/auth.js'
 
@@ -38,24 +39,44 @@ export async function getRoomOrThrow(access, id, db = prisma) {
   return room
 }
 
-export async function listRooms(access, { buildingId, status, q }) {
+/** Danh sách phòng có phân trang; tìm theo mã phòng hoặc tên người đang ở. */
+export async function listRooms(access, { buildingId, status, q, ...pagination }) {
   assertBuildingAccess(access, buildingId)
-  const rooms = await prisma.room.findMany({
-    where: {
-      buildingId,
-      ...(status && { status }),
-      ...(q && { code: { contains: normalizeRoomCode(q), mode: 'insensitive' } }),
+  const needle = q?.trim()
+  const page = await paginate(
+    prisma.room,
+    {
+      where: {
+        buildingId,
+        ...(status && { status }),
+        ...(needle && {
+          OR: [
+            { code: { contains: normalizeRoomCode(needle), mode: 'insensitive' } },
+            {
+              contracts: {
+                some: {
+                  status: 'ACTIVE',
+                  members: {
+                    some: { status: { not: 'LEFT' }, user: { fullName: { contains: needle, mode: 'insensitive' } } },
+                  },
+                },
+              },
+            },
+          ],
+        }),
+      },
+      include: ROOM_INCLUDE,
+      orderBy: [{ floor: 'asc' }, { code: 'asc' }],
     },
-    include: ROOM_INCLUDE,
-    orderBy: [{ floor: 'asc' }, { code: 'asc' }],
-  })
+    pagination,
+  )
   const counts = await prisma.room.groupBy({ by: ['status'], where: { buildingId }, _count: true })
   const summary = { total: 0, VACANT: 0, OCCUPIED: 0, MAINTENANCE: 0 }
   for (const row of counts) {
     summary[row.status] = row._count
     summary.total += row._count
   }
-  return { items: rooms.map(shape), summary }
+  return { ...page, items: page.items.map(shape), summary }
 }
 
 export async function getRoom(access, id) {

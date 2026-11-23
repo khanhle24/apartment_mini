@@ -242,7 +242,7 @@ export default function ContractDetailPage() {
       content,
       okText: 'Đồng ý',
       cancelText: 'Hủy',
-      onOk: () => action.mutateAsync({ run, success }),
+      onOk: () => action.mutateAsync({ run, success }).catch(() => undefined),
     })
   }
 

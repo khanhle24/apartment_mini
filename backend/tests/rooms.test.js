@@ -103,3 +103,27 @@ describe('Nghiệp vụ phòng', () => {
     )
   })
 })
+
+describe('Tìm kiếm và phân trang phòng', () => {
+  test('tìm theo tên người đang ở và theo mã phòng; phân trang', async () => {
+    for (const code of ['P201', 'P202', 'P203'])
+      await call('managerA', 'post', '/api/rooms', { buildingId: A.id, code })
+    const tenant = await prisma.user.findFirst({ where: { role: 'TENANT' } })
+    const byName = await call(
+      'managerA',
+      'get',
+      `/api/rooms?buildingId=${A.id}&q=${encodeURIComponent(tenant.fullName)}`,
+    )
+    assert.deepEqual(
+      byName.body.items.map((r) => r.code),
+      ['P101'],
+    )
+    const byCode = await call('managerA', 'get', `/api/rooms?buildingId=${A.id}&q=p 20`)
+    assert.equal(byCode.body.total, 3)
+    const paged = await call('managerA', 'get', `/api/rooms?buildingId=${A.id}&pageSize=2&page=2`)
+    assert.equal(paged.body.items.length, 2)
+    assert.equal(paged.body.total, 4)
+    assert.equal(paged.body.summary.total, 4, 'thống kê tính trên cả tòa, không theo trang')
+    assert.equal((await call('managerA', 'get', `/api/rooms?buildingId=${A.id}&pageSize=500`)).status, 400)
+  })
+})

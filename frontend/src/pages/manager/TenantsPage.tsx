@@ -1,16 +1,18 @@
 import { useDeferredValue, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Button, Card, Empty, Flex, Input, Segmented, Space, Tag, Typography } from 'antd'
 import { FileExcelOutlined, PlusOutlined, RightOutlined, SearchOutlined } from '@ant-design/icons'
 import { api } from '../../api/client'
 import { useCurrentBuilding } from '../../building/CurrentBuilding'
 import PageHeader from '../../components/PageHeader'
 import ResponsiveTable from '../../components/ResponsiveTable'
-import { DEPOSIT_STATUS, type Contract } from '../../types'
+import { DEPOSIT_STATUS, type Contract, type Paged } from '../../types'
 import { formatDate, formatMoney } from '../../utils/format'
 
 type Filter = 'ACTIVE' | 'ENDED'
+
+const PAGE_SIZE = 20
 
 /** Quản lý: danh sách hợp đồng (đang hiệu lực / đã kết thúc), tìm theo phòng, tên, SĐT. */
 export default function TenantsPage() {
@@ -18,14 +20,20 @@ export default function TenantsPage() {
   const { buildingId } = useCurrentBuilding()
   const [status, setStatus] = useState<Filter>('ACTIVE')
   const [q, setQ] = useState('')
+  const [page, setPage] = useState(1)
   // Không gọi API theo từng phím gõ
   const search = useDeferredValue(q.trim())
 
   const { data, isLoading } = useQuery({
-    queryKey: ['contracts', buildingId, status, search],
+    queryKey: ['contracts', buildingId, status, search, page],
     enabled: Boolean(buildingId),
+    placeholderData: keepPreviousData,
     queryFn: async () =>
-      (await api.get<Contract[]>('/contracts', { params: { buildingId, status, q: search || undefined } })).data,
+      (
+        await api.get<Paged<Contract>>('/contracts', {
+          params: { buildingId, status, q: search || undefined, page, pageSize: PAGE_SIZE },
+        })
+      ).data,
   })
 
   const people = (c: Contract) => c.members.filter((m) => m.status !== 'LEFT')
@@ -52,7 +60,10 @@ export default function TenantsPage() {
       <Flex gap={12} wrap style={{ marginBottom: 16 }}>
         <Segmented<Filter>
           value={status}
-          onChange={setStatus}
+          onChange={(value) => {
+            setStatus(value)
+            setPage(1)
+          }}
           options={[
             { value: 'ACTIVE', label: 'Đang thuê' },
             { value: 'ENDED', label: 'Đã kết thúc' },
@@ -64,12 +75,15 @@ export default function TenantsPage() {
           placeholder="Tìm phòng, tên hoặc SĐT"
           aria-label="Tìm hợp đồng"
           value={q}
-          onChange={(e) => setQ(e.target.value)}
+          onChange={(e) => {
+            setQ(e.target.value)
+            setPage(1)
+          }}
           style={{ flex: '1 1 220px', maxWidth: 360 }}
         />
       </Flex>
 
-      {data?.length === 0 && !q ? (
+      {data?.total === 0 && !q ? (
         <Card>
           <Empty
             description={status === 'ACTIVE' ? 'Chưa có hợp đồng nào đang hiệu lực' : 'Chưa có hợp đồng nào kết thúc'}
@@ -84,8 +98,13 @@ export default function TenantsPage() {
       ) : (
         <ResponsiveTable<Contract>
           rowKey="id"
-          data={data}
+          data={data?.items}
           loading={isLoading}
+          pagination={
+            data && data.total > PAGE_SIZE
+              ? { current: page, pageSize: PAGE_SIZE, total: data.total, onChange: setPage, showSizeChanger: false }
+              : false
+          }
           emptyText="Không tìm thấy hợp đồng phù hợp"
           columns={[
             { title: 'Phòng', render: (_, c) => <Typography.Text strong>{c.room.code}</Typography.Text> },

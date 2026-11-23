@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   Alert,
   App,
@@ -73,6 +73,7 @@ export default function ImportPage() {
   const { message, modal } = App.useApp()
   const navigate = useNavigate()
   const { buildingId } = useCurrentBuilding()
+  const queryClient = useQueryClient()
   const [file, setFile] = useState<File | null>(null)
   const [result, setResult] = useState<Preview | null>(null)
   const [credentials, setCredentials] = useState<ImportedCredential[] | null>(null)
@@ -105,6 +106,9 @@ export default function ImportPage() {
       (await api.post<{ credentials: ImportedCredential[] }>('/imports/commit', form(f), { params: { buildingId } }))
         .data,
     onSuccess: (data) => {
+      // Phòng và hợp đồng mới phải hiện ngay ở các trang danh sách
+      queryClient.invalidateQueries({ queryKey: ['rooms'] })
+      queryClient.invalidateQueries({ queryKey: ['contracts'] })
       message.success('Đã nhập xong')
       setCredentials(data.credentials)
     },
@@ -236,7 +240,7 @@ export default function ImportPage() {
                         content: 'Sau khi nhập, mật khẩu tạm của từng người chỉ hiện một lần.',
                         okText: 'Nhập',
                         cancelText: 'Hủy',
-                        onOk: () => file && commit.mutateAsync(file),
+                        onOk: () => file && commit.mutateAsync(file).catch(() => undefined),
                       })
                     }
                   >
