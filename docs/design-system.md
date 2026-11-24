@@ -227,7 +227,7 @@ Có 3 cỡ: `small` 32 · `middle` 40 · `large` 48 (nút chính trên điện t
 ### Date / Time picker
 
 - `DatePicker` định dạng `DD/MM/YYYY`, locale `vi`. Kỳ hóa đơn dùng `picker="month"`.
-- Giờ lấy xe dùng **lưới các nút giờ** (04:00, 04:30…) thay cho TimePicker trên điện thoại, mỗi nút cao 44px, 3–4 cột. Giờ đã kín thì làm mờ và ghi "Đã đủ".
+- Giờ lấy xe dùng **lưới các nút giờ** (04:00, 04:15… mỗi 15 phút trong khung của tòa) thay cho Select/TimePicker, mỗi nút cao 44px, 4 cột. Không giới hạn số xe mỗi giờ (SPEC mục 4) nên không có trạng thái "đã đủ".
 
 ### Thẻ (`Card`)
 
