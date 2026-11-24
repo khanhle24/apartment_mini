@@ -4,7 +4,7 @@ Hệ thống quản lý chung cư mini (3 vai trò: admin hệ thống, quản l
 **Đặc tả nghiệp vụ đã chốt: [docs/SPEC.md](docs/SPEC.md). Đọc phần liên quan trước khi làm bất kỳ chức năng nào.** Nếu yêu cầu mâu thuẫn với SPEC thì hỏi lại, không tự đoán.
 Lộ trình và tiêu chuẩn "xong": [docs/ROADMAP.md](docs/ROADMAP.md). Checklist bảo mật: [docs/SECURITY.md](docs/SECURITY.md) — cập nhật trạng thái khi làm xong một mục.
 Mục tiêu: dùng thật cho người dùng thật, bảo mật là ưu tiên số một, chi phí vận hành thấp.
-
+Mục tiêu trước mắt :dùng local ổn đã rùi mới đẩy lên mạng và hạn chế phát sinh chi phí thuê tên miền
 ## Giao tiếp
 - Trả lời người dùng bằng **tiếng Việt**. Mọi chữ hiển thị trong app, thông báo lỗi API, comment trong code đều viết tiếng Việt.
 - Tên biến, hàm, bảng, enum viết tiếng Anh.
@@ -76,7 +76,7 @@ Làm đúng "Tiêu chuẩn xong" trong [docs/ROADMAP.md](docs/ROADMAP.md):
 | 2 | Hóa đơn & thanh toán | ✅ Xong |
 | 3 | Thông báo trong app + Web Push (PWA), bảng thông báo chung | ✅ Xong |
 | MVP | Triển khai, chạy thử ở tòa thật | ⬜ |
-| 4 | Phiếu hỗ trợ + lịch lấy xe | ⬜ |
+| 4 | Phiếu hỗ trợ + lịch lấy xe | ✅ Xong |
 | 5 | Chat | ⬜ |
 | 6 | Chợ chung cư | ⬜ |
 | 7 | Dashboard, webhook ngân hàng | ⬜ |

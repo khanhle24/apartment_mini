@@ -28,6 +28,8 @@ export interface Profile {
   buildings: { id: number; name: string }[]
   residency: Residency | null
   readOnly: boolean
+  /** Người thuê có ít nhất một xe đã duyệt (mới thấy Lịch lấy xe) */
+  hasApprovedVehicle?: boolean
 }
 
 export const ROLE_LABEL: Record<Role, string> = {
@@ -380,4 +382,111 @@ export interface Announcement {
   createdAt: string
   updatedAt: string
   author: { id: number; fullName: string }
+  image: MediaItem | null
+}
+
+// ───────────── Tệp đính kèm, phiếu hỗ trợ, lịch lấy xe ─────────────
+
+export interface MediaItem {
+  id: number
+  kind: 'IMAGE' | 'VIDEO'
+  mime: string
+  size: number
+  /** Đường dẫn có chữ ký, hết hạn sau ~10 phút: lấy lại bằng cách tải lại chi tiết */
+  url: string
+}
+
+export type TicketStatus = 'NEW' | 'IN_PROGRESS' | 'DONE' | 'REJECTED'
+export type TicketCategory = 'ELECTRICITY' | 'WATER' | 'EQUIPMENT' | 'INTERNET' | 'OTHER'
+export type TicketPriority = 'NORMAL' | 'URGENT'
+
+export const TICKET_STATUS: Record<TicketStatus, { label: string; color: string }> = {
+  NEW: { label: 'Mới', color: 'blue' },
+  IN_PROGRESS: { label: 'Đang xử lý', color: 'orange' },
+  DONE: { label: 'Hoàn thành', color: 'green' },
+  REJECTED: { label: 'Từ chối', color: 'red' },
+}
+
+export const TICKET_CATEGORY: Record<TicketCategory, string> = {
+  ELECTRICITY: 'Điện',
+  WATER: 'Nước',
+  EQUIPMENT: 'Thiết bị',
+  INTERNET: 'Internet',
+  OTHER: 'Khác',
+}
+
+export interface TicketRow {
+  id: number
+  buildingId: number
+  title: string
+  category: TicketCategory
+  priority: TicketPriority
+  status: TicketStatus
+  rating: number | null
+  appointmentAt: string | null
+  createdAt: string
+  updatedAt: string
+  room: { code: string }
+  createdBy: { id: number; fullName: string }
+  assignee: { id: number; fullName: string } | null
+  commentCount: number
+  mediaCount: number
+}
+
+export interface TicketComment {
+  id: number
+  body: string
+  createdAt: string
+  author: { id: number; fullName: string; role: Role }
+}
+
+export interface TicketDetail extends TicketRow {
+  description: string
+  rejectReason: string | null
+  resolvedAt: string | null
+  ratingComment: string | null
+  media: MediaItem[]
+  comments: TicketComment[]
+}
+
+export interface TicketList extends Paged<TicketRow> {
+  summary: Record<TicketStatus, number>
+}
+
+export interface PickupVehicle {
+  id: number
+  plate: string
+  description: string | null
+  /** Giờ đã đăng ký cho ngày mai */
+  time: string | null
+  /** Giờ đã đăng ký cho hôm nay (chỉ xem) */
+  todayTime: string | null
+}
+
+export interface MyPickups {
+  date: string
+  today: string
+  locked: boolean
+  cutoff: string
+  pickupFrom: string
+  pickupTo: string
+  slots: string[]
+  vehicles: PickupVehicle[]
+}
+
+export interface PickupEntry {
+  id: number
+  plate: string
+  description: string | null
+  room: string
+  owner: { id: number; fullName: string }
+}
+
+export interface PickupDay {
+  date: string
+  locked: boolean
+  building: { id: number; pickupFrom: string; pickupTo: string; pickupCutoff: string }
+  registrations: (PickupEntry & { time: string })[]
+  unregistered: PickupEntry[]
+  totals: { registered: number; approvedVehicles: number }
 }

@@ -175,7 +175,11 @@ export async function getProfile(userId) {
     const room = await prisma.room.findUnique({ where: { id: access.residency.roomId }, select: { code: true } })
     residency = { ...access.residency, roomCode: room?.code }
   }
-  return { user, buildings, residency, readOnly: access.readOnly }
+  // Chỉ người có ít nhất một xe đã duyệt mới thấy chức năng đăng ký giờ lấy xe (SPEC mục 4)
+  const hasApprovedVehicle =
+    access.role === 'TENANT' &&
+    Boolean(await prisma.vehicle.findFirst({ where: { ownerId: userId, status: 'APPROVED' }, select: { id: true } }))
+  return { user, buildings, residency, readOnly: access.readOnly, hasApprovedVehicle }
 }
 
 export async function changePassword(userId, currentPassword, newPassword, req) {

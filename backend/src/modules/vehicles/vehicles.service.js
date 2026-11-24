@@ -5,6 +5,7 @@ import { isValidPlate, normalizePlate } from '../../lib/phone.js'
 import { paginate } from '../../lib/pagination.js'
 import { prisma } from '../../lib/prisma.js'
 import { assertBuildingAccess } from '../../middleware/auth.js'
+import { dropFutureRegistrations } from '../pickups/pickups.service.js'
 
 export const VEHICLE_SELECT = {
   id: true,
@@ -73,7 +74,10 @@ export async function cancelMyVehicle(req, id) {
   const vehicle = await prisma.vehicle.findUnique({ where: { id } })
   if (!vehicle || vehicle.ownerId !== req.access.userId) throw notFound('Không tìm thấy xe')
   if (!['PENDING', 'APPROVED'].includes(vehicle.status)) throw badRequest('Xe này không còn đăng ký')
-  await prisma.vehicle.update({ where: { id }, data: { status: 'INACTIVE', deactivatedAt: new Date() } })
+  await prisma.$transaction([
+    prisma.vehicle.update({ where: { id }, data: { status: 'INACTIVE', deactivatedAt: new Date() } }),
+    dropFutureRegistrations(prisma, { vehicleId: id }),
+  ])
   await audit(req, 'VEHICLE_DEACTIVATED', {
     entity: 'Vehicle',
     entityId: id,
@@ -154,15 +158,19 @@ export async function changeVehicleStatus(req, id, kind, reason) {
   if (!t.from.includes(vehicle.status)) throw badRequest('Trạng thái xe không cho phép thao tác này')
 
   const now = new Date()
-  const updated = await prisma.vehicle.update({
-    where: { id },
-    data: {
-      status: t.to,
-      ...(t.to === 'APPROVED' && { approvedById: req.access.userId, approvedAt: now }),
-      ...(t.to === 'INACTIVE' && { deactivatedAt: now }),
-    },
-    select: VEHICLE_SELECT,
-  })
+  const [updated] = await prisma.$transaction([
+    prisma.vehicle.update({
+      where: { id },
+      data: {
+        status: t.to,
+        ...(t.to === 'APPROVED' && { approvedById: req.access.userId, approvedAt: now }),
+        ...(t.to === 'INACTIVE' && { deactivatedAt: now }),
+      },
+      select: VEHICLE_SELECT,
+    }),
+    // Xe không còn được duyệt thì bỏ đăng ký lấy xe sắp tới
+    ...(t.to === 'APPROVED' ? [] : [dropFutureRegistrations(prisma, { vehicleId: id })]),
+  ])
   await audit(req, t.action, {
     entity: 'Vehicle',
     entityId: id,

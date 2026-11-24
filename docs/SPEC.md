@@ -186,7 +186,7 @@ Mọi sự kiện quan trọng tạo một bản ghi thông báo và đẩy real
 | Database | PostgreSQL |
 | Realtime | Socket.IO |
 | Tác vụ định kỳ | node-cron (chốt xe 21:30, quá hạn hóa đơn, hết hạn bài chợ, hủy đặt giữ quá hạn) |
-| Lưu tệp | Cloudinary (ảnh, video) |
+| Lưu tệp | Ổ đĩa của server (thư mục `UPLOAD_DIR`), tải về qua đường dẫn có chữ ký hết hạn sau 10 phút. Có thể chuyển sang kho đám mây (Cloudinary / R2) sau bằng cách thay `lib/storage.js` |
 | Xác thực | JWT access + refresh token (cookie httpOnly, xoay vòng, phát hiện dùng lại), bcrypt, khóa tạm khi sai nhiều lần |
 | Bảo vệ API | helmet, giới hạn tần suất, zod, nhật ký audit, log pino có che dữ liệu nhạy cảm |
 | Email | Brevo / Resend (gói miễn phí) — đặt lại mật khẩu |

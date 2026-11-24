@@ -22,6 +22,9 @@ import { invoiceRouter, myInvoiceRouter, paymentRouter } from './modules/billing
 import priceRoutes from './modules/billing/prices.routes.js'
 import { notificationRouter, pushRouter } from './modules/notifications/notifications.routes.js'
 import announcementRoutes from './modules/announcements/announcements.routes.js'
+import { mediaDeliveryRouter, mediaRouter } from './modules/media/media.routes.js'
+import ticketRoutes from './modules/tickets/tickets.routes.js'
+import { myRouter as myPickupRoutes, staffRouter as pickupRoutes } from './modules/pickups/pickups.routes.js'
 
 export function createApp() {
   const app = express()
@@ -59,6 +62,9 @@ export function createApp() {
   // Công khai (có giới hạn tần suất riêng)
   app.use('/api/auth', createAuthRouter(limiters))
 
+  // Tải ảnh/video: không cần đăng nhập nhưng bắt buộc có chữ ký còn hạn (thẻ <img>/<video> không gửi được token)
+  app.use('/api/media', mediaDeliveryRouter)
+
   // Từ đây trở xuống bắt buộc đăng nhập
   app.use('/api', requireAuth, limiters.perUser)
   app.use('/api/buildings', buildingRoutes)
@@ -79,8 +85,10 @@ export function createApp() {
   app.use('/api/notifications', notificationRouter)
   app.use('/api/push', pushRouter)
   app.use('/api/announcements', announcementRoutes)
-  // app.use('/api/tickets', ticketRoutes)
-  // app.use('/api/pickups', pickupRoutes)
+  app.use('/api/media', mediaRouter)
+  app.use('/api/tickets', ticketRoutes)
+  app.use('/api/me/pickups', myPickupRoutes)
+  app.use('/api/pickups', pickupRoutes)
   // app.use('/api/chat', chatRoutes)
   // app.use('/api/market', marketRoutes)
 

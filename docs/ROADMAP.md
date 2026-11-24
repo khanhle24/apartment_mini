@@ -29,7 +29,7 @@ Nghiệp vụ chi tiết: [SPEC.md](SPEC.md). Bảo mật: [SECURITY.md](SECURIT
 | 2–3 | **Ẩn danh người đã chuyển đi sau 2 tháng** (SPEC 2.7): tác vụ định kỳ, sau khi đã quyết toán cọc và thanh toán đủ hóa đơn cuối | Không làm mất số liệu tiền; thu hồi phiên; test chạy theo giờ VN | ✅ |
 | 3 | **Thông báo.** Thông báo trong app (Socket.IO), **PWA + Web Push**, bảng thông báo chung của tòa | Gửi đúng người; hủy đăng ký push khi đăng xuất hoặc chuyển đi; nội dung push không chứa số tiền hay chi tiết nhạy cảm | ✅ (chưa thử Web Push trên điện thoại thật; ảnh trong thông báo chung làm cùng GĐ4 khi có upload) |
 | MVP | **Chạy thử ở tòa thật.** Triển khai, nhập dữ liệu thật, chạy song song một chu kỳ hóa đơn với cách thu cũ để đối chiếu | Sao lưu hằng ngày trước khi có dữ liệu thật | ⬜ |
-| 4 | **Phiếu hỗ trợ + lịch lấy xe.** Đính kèm ảnh/video (Cloudinary signed upload), bình luận, đánh giá; lấy xe trong khung 04:00–09:00, chốt lúc 21:30 | Kiểm tra loại và dung lượng tệp ở server; chặn sửa sau 21:30 kể cả khi gọi API trực tiếp | ⬜ |
+| 4 | **Phiếu hỗ trợ + lịch lấy xe.** Đính kèm ảnh/video (lưu trên ổ đĩa server, tải về bằng đường dẫn ký ngắn hạn), bình luận, đánh giá; lấy xe trong khung 04:00–09:00, chốt lúc 21:30 | Kiểm tra loại và dung lượng tệp ở server; chặn sửa sau 21:30 kể cả khi gọi API trực tiếp | ✅ |
 | 5 | **Chat** trong nhóm tòa và chat 1-1 | Giới hạn tốc độ gửi; chống XSS; rời nhóm khi chuyển đi | ⬜ |
 | 6 | **Chợ chung cư** | Bài tự ẩn khi hết hạn; người sắp chuyển đi không đặt hạn quá ngày chuyển | ⬜ |
 | 7 | Dashboard doanh thu/công nợ, tối ưu, webhook ngân hàng (SePay/Casso) | Xác minh chữ ký webhook; chống ghi trùng theo mã giao dịch | ⬜ |
@@ -52,7 +52,7 @@ Nghiệp vụ chi tiết: [SPEC.md](SPEC.md). Bảo mật: [SECURITY.md](SECURIT
 | Frontend | File tĩnh qua Caddy (hoặc Cloudflare Pages) | 0 |
 | DNS, chống DDoS cơ bản | Cloudflare free | 0 |
 | Sao lưu | `pg_dump` mã hóa hằng đêm lên Cloudflare R2 (miễn phí 10GB), giữ 30 ngày, thử khôi phục hằng tháng | 0 |
-| Ảnh / video | Cloudinary free | 0 |
+| Ảnh / video | Ổ đĩa của VPS (dung lượng 40GB+ là đủ; sao lưu cùng database) | 0 |
 | Email đặt lại mật khẩu | Brevo hoặc Resend free | 0 |
 | Giám sát | UptimeRobot free | 0 |
 | Tên miền | .com / .vn | ~20–70k đ |

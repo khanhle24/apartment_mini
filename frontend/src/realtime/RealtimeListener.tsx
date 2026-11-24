@@ -16,6 +16,9 @@ const REFRESH_KEYS = [
   ['payments-pending-count'],
   ['payments'],
   ['announcements'],
+  ['tickets'],
+  ['ticket'],
+  ['pickups'],
 ]
 
 /**

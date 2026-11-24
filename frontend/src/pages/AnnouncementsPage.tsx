@@ -20,6 +20,8 @@ import { DeleteOutlined, EditOutlined, PlusOutlined, PushpinFilled, PushpinOutli
 import { api, errorMessage } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
 import { useCurrentBuilding } from '../building/CurrentBuilding'
+import MediaGallery from '../components/MediaGallery'
+import MediaUploader from '../components/MediaUploader'
 import PageHeader from '../components/PageHeader'
 import type { Announcement, Paged } from '../types'
 import { formatDateTime } from '../utils/format'
@@ -45,6 +47,9 @@ export default function AnnouncementsPage() {
   const [page, setPage] = useState(1)
   const [editing, setEditing] = useState<Announcement | 'new' | null>(null)
   const [form] = Form.useForm<FormValues>()
+  // Ảnh: undefined = giữ nguyên, null = bỏ ảnh, số = ảnh vừa tải lên
+  const [imageId, setImageId] = useState<number | null | undefined>(undefined)
+  const [uploading, setUploading] = useState(false)
 
   const { data, isLoading } = useQuery({
     queryKey: ['announcements', isStaff ? buildingId : 'mine', page],
@@ -64,8 +69,8 @@ export default function AnnouncementsPage() {
   const save = useMutation({
     mutationFn: async (values: FormValues) =>
       editing && editing !== 'new'
-        ? api.patch(`/announcements/${editing.id}`, values)
-        : api.post('/announcements', { ...values, buildingId }),
+        ? api.patch(`/announcements/${editing.id}`, { ...values, ...(imageId !== undefined && { imageId }) })
+        : api.post('/announcements', { ...values, buildingId, ...(imageId ? { imageId } : {}) }),
     onSuccess: () => {
       message.success(editing === 'new' ? 'Đã đăng thông báo và báo cho cư dân' : 'Đã lưu thông báo')
       setEditing(null)
@@ -89,6 +94,7 @@ export default function AnnouncementsPage() {
 
   const openForm = (target: Announcement | 'new') => {
     form.resetFields()
+    setImageId(undefined)
     form.setFieldsValue(
       target === 'new'
         ? { title: '', body: '', pinned: false }
@@ -179,6 +185,7 @@ export default function AnnouncementsPage() {
               <Typography.Paragraph style={{ margin: '12px 0 0', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
                 {a.body}
               </Typography.Paragraph>
+              {a.image && <MediaGallery items={[a.image]} />}
             </Card>
           </List.Item>
         )}
@@ -189,7 +196,7 @@ export default function AnnouncementsPage() {
         title={editing === 'new' ? 'Đăng thông báo' : 'Sửa thông báo'}
         okText={editing === 'new' ? 'Đăng' : 'Lưu'}
         cancelText="Hủy"
-        confirmLoading={save.isPending}
+        confirmLoading={save.isPending || uploading}
         onOk={() => form.submit()}
         onCancel={() => setEditing(null)}
         destroyOnHidden
@@ -215,6 +222,25 @@ export default function AnnouncementsPage() {
             ]}
           >
             <Input.TextArea rows={6} maxLength={5000} showCount />
+          </Form.Item>
+          <Form.Item label="Ảnh (không bắt buộc)">
+            {editing && editing !== 'new' && editing.image && imageId === undefined && (
+              <Space direction="vertical" size={8} style={{ marginBottom: 8 }}>
+                <MediaGallery items={[editing.image]} />
+                <Button size="small" danger onClick={() => setImageId(null)}>
+                  Bỏ ảnh này
+                </Button>
+              </Space>
+            )}
+            {(imageId !== undefined || !(editing && editing !== 'new' && editing.image)) && (
+              <MediaUploader
+                imagesOnly
+                max={1}
+                buildingId={buildingId ?? undefined}
+                onChange={(ids) => setImageId(ids[0] ?? (editing === 'new' ? undefined : null))}
+                onBusyChange={setUploading}
+              />
+            )}
           </Form.Item>
           <Form.Item
             label="Ghim lên đầu"

@@ -199,6 +199,7 @@ model User {
   hiddenMessages       Message[]            @relation("MessageHider")
   notifications        Notification[]
   pushSubscriptions    PushSubscription[]
+  uploadedMedia        MediaFile[]          @relation("MediaUploader")
 }
 
 /// Mỗi lần đăng nhập mở một "họ" token (familyId). Mỗi lần làm mới, token cũ bị thu hồi
@@ -265,6 +266,7 @@ model Building {
   pickups       PickupRegistration[]
   announcements Announcement[]
   tickets       Ticket[]
+  mediaFiles    MediaFile[]
   listings      Listing[]
   conversations Conversation[]
 }
@@ -558,13 +560,13 @@ model Announcement {
   authorId   Int
   title      String
   body       String
-  imageUrl   String?
   pinned     Boolean  @default(false)
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
-  building Building @relation(fields: [buildingId], references: [id])
-  author   User     @relation(fields: [authorId], references: [id])
+  building Building    @relation(fields: [buildingId], references: [id])
+  author   User        @relation(fields: [authorId], references: [id])
+  media    MediaFile[]
 
   @@index([buildingId, pinned, createdAt])
 }
@@ -590,26 +592,39 @@ model Ticket {
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
 
-  building    Building           @relation(fields: [buildingId], references: [id])
-  room        Room               @relation(fields: [roomId], references: [id])
-  createdBy   User               @relation("TicketCreator", fields: [createdById], references: [id])
-  assignee    User?              @relation("TicketAssignee", fields: [assigneeId], references: [id])
-  attachments TicketAttachment[]
-  comments    TicketComment[]
+  building  Building        @relation(fields: [buildingId], references: [id])
+  room      Room            @relation(fields: [roomId], references: [id])
+  createdBy User            @relation("TicketCreator", fields: [createdById], references: [id])
+  assignee  User?           @relation("TicketAssignee", fields: [assigneeId], references: [id])
+  media     MediaFile[]
+  comments  TicketComment[]
 
   @@index([buildingId, status, createdAt])
   @@index([createdById])
 }
 
-model TicketAttachment {
-  id        Int       @id @default(autoincrement())
-  ticketId  Int
-  url       String
-  publicId  String? // Cloudinary public_id để xóa tệp
-  type      MediaType
-  createdAt DateTime  @default(now())
+/// Ảnh / video đính kèm, lưu trên ổ đĩa server (xem lib/storage.js). Tải lên trước (ticketId và announcementId trống),
+/// gắn vào phiếu / thông báo khi tạo; tệp mồ côi quá 24 giờ bị dọn.
+model MediaFile {
+  id             Int       @id @default(autoincrement())
+  buildingId     Int
+  uploadedById   Int
+  kind           MediaType
+  mime           String
+  size           Int
+  storageKey     String    @unique // Đường dẫn tương đối trong thư mục lưu trữ, do server tự đặt
+  ticketId       Int?
+  announcementId Int?
+  createdAt      DateTime  @default(now())
 
-  ticket Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  building     Building      @relation(fields: [buildingId], references: [id])
+  uploadedBy   User          @relation("MediaUploader", fields: [uploadedById], references: [id])
+  ticket       Ticket?       @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  announcement Announcement? @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId])
+  @@index([announcementId])
+  @@index([uploadedById, createdAt])
 }
 
 model TicketComment {

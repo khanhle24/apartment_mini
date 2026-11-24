@@ -5,6 +5,7 @@ import { paginate } from '../../lib/pagination.js'
 import { prisma } from '../../lib/prisma.js'
 import { vnToday } from '../../lib/time.js'
 import { assertBuildingAccess } from '../../middleware/auth.js'
+import { dropFutureRegistrations } from '../pickups/pickups.service.js'
 import { createAccount } from '../users/users.service.js'
 
 const DAY = 24 * 60 * 60 * 1000
@@ -283,6 +284,7 @@ export async function handover(req, contractId, memberId, { leftOn, newRepresent
       where: { memberId, status: { in: ['PENDING', 'APPROVED'] } },
       data: { status: 'INACTIVE', deactivatedAt: now },
     })
+    await dropFutureRegistrations(tx, { userId })
     const listings = await tx.listing.updateMany({
       where: { sellerId: userId, buildingId: contract.buildingId, status: 'ACTIVE' },
       data: { status: 'WITHDRAWN' },

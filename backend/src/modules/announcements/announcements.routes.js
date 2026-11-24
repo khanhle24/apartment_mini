@@ -26,7 +26,13 @@ router.post(
   '/',
   requireRole('ADMIN', 'MANAGER'),
   validate({
-    body: z.object({ buildingId: z.number().int().positive(), title, body, pinned: z.boolean().default(false) }),
+    body: z.object({
+      buildingId: z.number().int().positive(),
+      title,
+      body,
+      pinned: z.boolean().default(false),
+      imageId: z.number().int().positive().optional(),
+    }),
   }),
   async (req, res) => {
     res.status(201).json(await announcements.create(req, req.valid.body))
@@ -39,7 +45,12 @@ router.patch(
   validate({
     params: idParam,
     body: z
-      .object({ title: title.optional(), body: body.optional(), pinned: z.boolean().optional() })
+      .object({
+        title: title.optional(),
+        body: body.optional(),
+        pinned: z.boolean().optional(),
+        imageId: z.number().int().positive().nullable().optional(),
+      })
       .refine((v) => Object.keys(v).length > 0, 'Không có gì để cập nhật'),
   }),
   async (req, res) => {

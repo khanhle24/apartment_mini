@@ -5,6 +5,7 @@ import { logger } from '../../lib/logger.js'
 import { hashPassword } from '../../lib/password.js'
 import { prisma } from '../../lib/prisma.js'
 import { subtractMonths, vnToday } from '../../lib/time.js'
+import { removeFiles } from '../media/media.service.js'
 
 /** Số tháng giữ tài khoản sau ngày chuyển đi (chỉ xem hóa đơn cũ và kết quả hoàn cọc). */
 export const RETENTION_MONTHS = 2
@@ -36,7 +37,8 @@ async function hasOpenMoney(db, userId) {
 export async function anonymizeUser(userId, now = new Date()) {
   const cutoff = subtractMonths(vnToday(now), RETENTION_MONTHS)
   const passwordHash = await hashPassword(randomBytes(32).toString('hex')) // không ai biết mật khẩu này
-  return prisma.$transaction(async (tx) => {
+  const mediaKeys = []
+  const anonymized = await prisma.$transaction(async (tx) => {
     // Kiểm tra lại ngay trong transaction: nếu vừa được thêm vào một hợp đồng thì không ẩn danh
     const again = await tx.contractMember.findFirst({
       where: { userId, OR: [{ leftOn: null }, { leftOn: { gt: cutoff } }] },
@@ -67,6 +69,12 @@ export async function anonymizeUser(userId, now = new Date()) {
       where: { OR: [{ submittedById: userId }, { invoice: { contract: asRepresentative } }] },
       data: { note: null },
     })
+    // Ảnh / video người đó đã tải lên (phiếu hỗ trợ, thông báo) và nội dung họ viết ở phiếu hỗ trợ
+    const files = await tx.mediaFile.findMany({ where: { uploadedById: userId }, select: { storageKey: true } })
+    mediaKeys.push(...files.map((f) => f.storageKey))
+    await tx.mediaFile.deleteMany({ where: { uploadedById: userId } })
+    await tx.ticketComment.updateMany({ where: { authorId: userId }, data: { body: 'Nội dung đã được xóa' } })
+    await tx.ticket.updateMany({ where: { createdById: userId }, data: { ratingComment: null } })
     // Địa chỉ IP và trình duyệt trong nhật ký đăng nhập cũng là dữ liệu cá nhân; giữ lại hành động, bỏ dấu vết thiết bị
     await tx.auditLog.updateMany({ where: { actorId: userId }, data: { ip: null, userAgent: null } })
     await tx.refreshToken.deleteMany({ where: { userId } })
@@ -78,6 +86,8 @@ export async function anonymizeUser(userId, now = new Date()) {
     await audit(null, 'USER_ANONYMIZED', { entity: 'User', entityId: userId, tx })
     return true
   })
+  await removeFiles(mediaKeys) // xóa tệp trên đĩa sau khi bản ghi đã xóa
+  return anonymized
 }
 
 /**

@@ -165,5 +165,7 @@ const adminMenu: NavItem[] = [
 export function menuFor(profile: Profile): NavItem[] {
   if (profile.user.role === 'ADMIN') return adminMenu
   if (profile.user.role === 'MANAGER') return managerMenu
-  return profile.readOnly ? formerTenantMenu : tenantMenu
+  if (profile.readOnly) return formerTenantMenu
+  // Lịch lấy xe chỉ hiện cho người có ít nhất một xe đã được duyệt (SPEC mục 4)
+  return profile.hasApprovedVehicle ? tenantMenu : tenantMenu.filter((item) => item.path !== '/pickups')
 }

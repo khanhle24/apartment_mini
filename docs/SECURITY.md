@@ -61,7 +61,7 @@ Tài liệu này không phải tư vấn pháp lý. Quy định về dữ liệu
 - ✅ Tổng hóa đơn được kiểm tra ≤ 2 tỷ trước khi ghi để lỗi nhập nhầm không thành lỗi 500; tạo hàng loạt bỏ qua phòng lỗi và báo từng phòng.
 - ✅ Thông báo trong app không chứa số tiền (xem SPEC mục 9).
 - ⚠️ **Mã QR dùng dịch vụ công khai `img.vietqr.io`**: trình duyệt người xem gửi số tài khoản của tòa, số tiền còn nợ và mã hóa đơn tới bên thứ ba này (không có thông tin cá nhân của người thuê). Khi triển khai, CSP của trang web phải cho phép `img-src https://img.vietqr.io`. Muốn bỏ phụ thuộc: tự sinh QR ở phía server (chuỗi VietQR EMV) — để dành, làm cùng webhook ngân hàng ở GĐ7.
-- ⬜ Ảnh chụp chứng từ chuyển khoản của người thuê: chưa có (cần upload an toàn, làm cùng GĐ4 với Cloudinary).
+- ⬜ Ảnh chụp chứng từ chuyển khoản của người thuê: chưa có (hạ tầng upload đã có từ GĐ4; gắn vào thanh toán làm ở lần sau).
 
 ## 4. Upload tệp
 
@@ -72,11 +72,18 @@ Tài liệu này không phải tư vấn pháp lý. Quy định về dữ liệu
 - ⚠️ Rủi ro còn lại: file zip nén cực mạnh (zip bomb) có thể tốn RAM khi giải nén. Chấp nhận vì chỉ quản lý đã đăng nhập mới tải lên được. Có thể thêm giới hạn kích thước sau khi giải nén nếu cần.
 - ⚠️ `exceljs` kéo theo `uuid` < 11.1.1 (advisory mức moderate, chỉ ảnh hưởng hàm v3/v5/v6 khi truyền `buf`). Code không gọi theo cách đó. Theo dõi bản cập nhật exceljs.
 
-**Ảnh / video (GĐ4):**
+**Ảnh / video (GĐ4):** lưu trên ổ đĩa server (`UPLOAD_DIR`, mặc định `backend/storage`, không commit).
 
-- ⬜ Dùng Cloudinary signed upload. Server ký và giới hạn thư mục theo tòa.
-- ⬜ Chỉ nhận ảnh JPEG/PNG/WebP và video MP4/MOV. Ảnh ≤ 10MB, video ≤ 50MB, kiểm tra lại ở server.
-- ⬜ Không nhận SVG, HTML hay tệp thực thi.
+- ✅ Chỉ nhận ảnh JPEG/PNG/WebP và video MP4/MOV/WebM. **Nhận dạng theo nội dung thật** (chữ ký đầu tệp), không tin đuôi tên hay Content-Type do client gửi. Ảnh ≤ 10MB, video ≤ 50MB, kiểm tra ở server. Có test với HTML, SVG, tệp thực thi đội lốt `.jpg`.
+- ✅ Không nhận SVG, HTML, GIF, tệp thực thi; ảnh HEIC báo riêng để người dùng chọn lại JPEG.
+- ✅ Tên tệp và thư mục do server tự đặt (UUID), người dùng không chọn được nên không có path traversal; `absolutePath()` từ chối khóa trỏ ra ngoài thư mục lưu trữ.
+- ✅ Tải lên chỉ người thuê đang ở (vào tòa mình) và quản lý / admin (tòa mình có quyền). Tối đa 10 tệp chưa dùng và 30 tệp mỗi 24 giờ cho mỗi người (chống làm đầy ổ đĩa). Tệp chưa gắn vào đâu quá 24 giờ và tệp tạm bỏ dở quá 1 giờ bị dọn tự động.
+- ✅ Chỉ gắn được tệp do chính mình tải, cùng tòa, chưa dùng (một lệnh UPDATE có điều kiện nên hai phiếu cùng lúc không dùng chung một tệp).
+- ✅ **Tải tệp về bằng đường dẫn có chữ ký HMAC, hết hạn sau 10 phút**, chỉ ứng với đúng một tệp. API chi tiết phiếu / thông báo (đã kiểm tra quyền) mới trả đường dẫn này, nên người ngoài phòng / tòa không lấy được. Mọi lý do từ chối đều trả 404 giống nhau. Phản hồi có `X-Content-Type-Options: nosniff` và `Content-Type` do server xác định.
+- ✅ Ẩn danh tài khoản xóa cả tệp trên đĩa của người đó.
+- ⚠️ Đường dẫn ký bị lộ trong 10 phút thì ai có đường dẫn cũng xem được tệp đó (như S3 presigned URL). Chấp nhận vì thời hạn ngắn.
+- ⚠️ Khi triển khai: **sao lưu thư mục `UPLOAD_DIR` cùng database**, đặt nó ngoài thư mục mã nguồn, và đặt giới hạn `client_max_body_size` / `request_body max_size` ở reverse proxy ≥ 50MB cho `/api/media`.
+- ⬜ Không quét virus. Tệp chỉ được trả về dưới dạng ảnh / video có nosniff nên không thực thi được trên trình duyệt; nếu sau này cho tải các loại tệp khác (PDF, Word) thì phải thêm bước quét.
 
 ## 5. Nhật ký & giám sát
 

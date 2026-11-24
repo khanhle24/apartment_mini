@@ -7,6 +7,9 @@ import { markOverdueInvoices, remindDueSoon } from './modules/billing/overdue.se
 import { anonymizeFormerResidents } from './modules/users/anonymize.service.js'
 import { initRealtime, closeRealtime } from './lib/realtime.js'
 import { startDispatcher } from './modules/notifications/dispatcher.js'
+import { cleanupOrphans } from './modules/media/media.service.js'
+import { announceLockedLists } from './modules/pickups/pickups.service.js'
+import { ensureStorage } from './lib/storage.js'
 
 const app = createApp()
 const server = app.listen(config.port, () => {
@@ -31,6 +34,21 @@ const runAnonymize = () =>
     .catch((error) => logger.error({ err: error }, 'Ẩn danh tài khoản thất bại'))
 cron.schedule('20 0 * * *', runAnonymize, { timezone: 'Asia/Ho_Chi_Minh' })
 runAnonymize()
+
+// Mỗi phút: sau giờ chốt của từng tòa (mặc định 21:30) báo quản lý "danh sách xe sáng mai đã chốt". Không báo trùng.
+const runPickupLock = () =>
+  announceLockedLists().catch((error) => logger.error({ err: error }, 'Báo chốt danh sách xe thất bại'))
+cron.schedule('* * * * *', runPickupLock, { timezone: 'Asia/Ho_Chi_Minh' })
+runPickupLock()
+
+// Mỗi ngày 03:30: dọn tệp tải lên nhưng không được gắn vào phiếu / thông báo quá 24 giờ.
+const runMediaCleanup = () =>
+  cleanupOrphans()
+    .then((count) => count && logger.info(`Đã dọn ${count} tệp tải lên bỏ dở`))
+    .catch((error) => logger.error({ err: error }, 'Dọn tệp bỏ dở thất bại'))
+cron.schedule('30 3 * * *', runMediaCleanup, { timezone: 'Asia/Ho_Chi_Minh' })
+runMediaCleanup()
+ensureStorage().catch((error) => logger.error({ err: error }, 'Không tạo được thư mục lưu tệp'))
 
 // Realtime + bộ gửi thông báo (app và Web Push)
 initRealtime(server)

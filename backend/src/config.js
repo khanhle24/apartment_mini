@@ -1,3 +1,4 @@
+import path from 'node:path'
 import { z } from 'zod'
 
 /**
@@ -23,6 +24,8 @@ const schema = z
     SMTP_USER: z.string().optional(),
     SMTP_PASS: z.string().optional(),
     MAIL_FROM: z.string().default('Chung Cư Mini <no-reply@localhost>'),
+    // Thư mục lưu ảnh/video tải lên. Production: ổ đĩa có sao lưu, ngoài thư mục mã nguồn.
+    UPLOAD_DIR: z.string().default('./storage'),
     // Web Push: đủ cả ba biến thì bật, bỏ trống thì tắt thông báo đẩy (thông báo trong app vẫn chạy)
     VAPID_PUBLIC_KEY: z.string().optional(),
     VAPID_PRIVATE_KEY: z.string().optional(),
@@ -90,6 +93,7 @@ export function loadConfig(env = process.env) {
       e.VAPID_PUBLIC_KEY && e.VAPID_PRIVATE_KEY && e.VAPID_SUBJECT
         ? { publicKey: e.VAPID_PUBLIC_KEY, privateKey: e.VAPID_PRIVATE_KEY, subject: e.VAPID_SUBJECT }
         : null,
+    uploadDir: path.resolve(e.UPLOAD_DIR),
     passwordResetMinutes: 30,
     timezone: 'Asia/Ho_Chi_Minh',
   }

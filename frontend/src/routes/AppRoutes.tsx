@@ -28,6 +28,10 @@ import InvoiceDetailPage from '../pages/InvoiceDetailPage'
 import ImportPage from '../pages/manager/ImportPage'
 import NotificationsPage from '../pages/NotificationsPage'
 import AnnouncementsPage from '../pages/AnnouncementsPage'
+import PickupsPage from '../pages/PickupsPage'
+import TicketsPage from '../pages/tickets/TicketsPage'
+import TicketCreatePage from '../pages/tickets/TicketCreatePage'
+import TicketDetailPage from '../pages/tickets/TicketDetailPage'
 
 /** Trang đã làm, theo đường dẫn menu. Đường dẫn chưa có ở đây hiển thị "Đang xây dựng". */
 const PAGES: Record<string, ComponentType> = {
@@ -42,6 +46,8 @@ const PAGES: Record<string, ComponentType> = {
   '/prices': PricesPage,
   '/invoices': MyInvoicesPage,
   '/announcements': AnnouncementsPage,
+  '/pickups': PickupsPage,
+  '/tickets': TicketsPage,
 }
 
 function FullScreenSpin() {
@@ -108,6 +114,12 @@ export default function AppRoutes() {
         <Route index element={<HomePage />} />
         <Route path="profile" element={<ProfilePage />} />
         <Route path="notifications" element={<NotificationsPage />} />
+        {profile && !profile.readOnly && profile.user.role !== 'ADMIN' && (
+          <>
+            <Route path="tickets/new" element={<TicketCreatePage />} />
+            <Route path="tickets/:id" element={<TicketDetailPage />} />
+          </>
+        )}
         <Route path="invoices/:id" element={<InvoiceDetailPage />} />
         {profile && profile.user.role !== 'TENANT' && (
           <>
