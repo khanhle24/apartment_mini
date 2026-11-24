@@ -1,0 +1,77 @@
+import { useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
+import { App } from 'antd'
+import { io, type Socket } from 'socket.io-client'
+import { getAccessToken, refreshAccessToken } from '../api/client'
+import type { AppNotification } from '../types'
+
+/** Sau khi nhận thông báo mới, làm mới các dữ liệu có thể đã đổi (hóa đơn, thanh toán, bảng thông báo...). */
+const REFRESH_KEYS = [
+  ['notifications'],
+  ['unread-count'],
+  ['invoices'],
+  ['my-invoices'],
+  ['invoice'],
+  ['payments-pending-count'],
+  ['payments'],
+  ['announcements'],
+]
+
+/**
+ * Giữ kênh realtime với server khi đã đăng nhập: có thông báo mới thì cập nhật chuông và hiện một khung nhỏ.
+ * Không hiện gì trên giao diện. Token hết hạn thì server ngắt, ta làm mới token rồi nối lại.
+ */
+export default function RealtimeListener() {
+  const queryClient = useQueryClient()
+  const navigate = useNavigate()
+  const { notification } = App.useApp()
+
+  useEffect(() => {
+    let closed = false
+    let retry: ReturnType<typeof setTimeout> | undefined
+    const socket: Socket = io({
+      autoConnect: false,
+      reconnection: false, // tự nối lại bên dưới để luôn dùng token mới
+      transports: ['websocket', 'polling'],
+      auth: (cb) => cb({ token: getAccessToken() ?? '' }),
+    })
+
+    const reconnect = (delay: number) => {
+      if (closed) return
+      clearTimeout(retry)
+      retry = setTimeout(async () => {
+        if (closed) return
+        await refreshAccessToken() // token mới trước khi nối lại
+        if (!closed) socket.connect()
+      }, delay)
+    }
+
+    socket.on('notification', (item: AppNotification) => {
+      for (const queryKey of REFRESH_KEYS) queryClient.invalidateQueries({ queryKey })
+      notification.info({
+        message: item.title,
+        placement: 'topRight',
+        duration: 6,
+        style: { cursor: item.link ? 'pointer' : 'default' },
+        onClick: () => item.link && navigate(item.link),
+      })
+    })
+    socket.on('connect', () => {
+      // Có thể đã lỡ thông báo lúc mất kết nối
+      queryClient.invalidateQueries({ queryKey: ['unread-count'] })
+    })
+    socket.on('disconnect', () => reconnect(1000))
+    socket.on('connect_error', () => reconnect(15_000))
+    socket.connect()
+
+    return () => {
+      closed = true
+      clearTimeout(retry)
+      socket.removeAllListeners()
+      socket.disconnect()
+    }
+  }, [navigate, notification, queryClient])
+
+  return null
+}

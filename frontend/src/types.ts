@@ -358,3 +358,26 @@ export interface PriceTable {
   upcoming: { validFrom: string; prices: Partial<Record<PriceCode, number>> }[]
   minEffectiveFrom: string | null
 }
+
+// ───────────── Thông báo ─────────────
+
+export interface AppNotification {
+  id: number
+  type: string
+  title: string
+  body: string | null
+  link: string | null
+  readAt: string | null
+  createdAt: string
+}
+
+export interface Announcement {
+  id: number
+  buildingId: number
+  title: string
+  body: string
+  pinned: boolean
+  createdAt: string
+  updatedAt: string
+  author: { id: number; fullName: string }
+}

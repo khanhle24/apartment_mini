@@ -162,7 +162,7 @@ Bài hết hạn tự ẩn ngay (lọc theo `expires_at`), một tác vụ đị
 - Quản lý được ẩn tin vi phạm trong nhóm tòa.
 
 ## 7. Bảng thông báo chung
-- Quản lý đăng thông báo cho tòa: tiêu đề, nội dung, ảnh, **ghim** bài quan trọng.
+- Quản lý đăng thông báo cho tòa: tiêu đề, nội dung, ảnh, **ghim** bài quan trọng. (GĐ3 làm tiêu đề, nội dung, ghim; ảnh làm cùng GĐ4 khi có upload tệp.)
 - Người thuê nhận thông báo trong app khi có bài mới.
 
 ## 8. Phiếu yêu cầu hỗ trợ (CN6)

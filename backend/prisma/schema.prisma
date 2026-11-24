@@ -198,6 +198,7 @@ model User {
   messages             Message[]            @relation("MessageSender")
   hiddenMessages       Message[]            @relation("MessageHider")
   notifications        Notification[]
+  pushSubscriptions    PushSubscription[]
 }
 
 /// Mỗi lần đăng nhập mở một "họ" token (familyId). Mỗi lần làm mới, token cũ bị thu hồi
@@ -752,18 +753,36 @@ model Message {
 // ───────────────────────── THÔNG BÁO TRONG APP ─────────────────────────
 
 model Notification {
-  id        Int       @id @default(autoincrement())
-  userId    Int
-  type      String // INVOICE_ISSUED, PAYMENT_CONFIRMED, TICKET_UPDATED, ...
-  title     String
-  body      String?
-  link      String? // Đường dẫn trong app, vd: /invoices/12
-  readAt    DateTime?
-  createdAt DateTime  @default(now())
+  id           Int       @id @default(autoincrement())
+  userId       Int
+  type         String // INVOICE_ISSUED, PAYMENT_CONFIRMED, TICKET_UPDATED, ...
+  title        String
+  body         String?
+  link         String? // Đường dẫn trong app, vd: /invoices/12
+  readAt       DateTime?
+  // Lúc bộ gửi nền đã đẩy realtime + Web Push (null = chưa đẩy). Gửi sau khi transaction ghi xong.
+  dispatchedAt DateTime?
+  createdAt    DateTime  @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, readAt, createdAt])
+}
+
+/// Thiết bị đã đăng ký nhận Web Push. endpoint là duy nhất: một thiết bị chỉ thuộc một người dùng tại một thời điểm.
+model PushSubscription {
+  id         Int       @id @default(autoincrement())
+  userId     Int
+  endpoint   String    @unique
+  p256dh     String
+  auth       String
+  userAgent  String?
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 /// Token tự đặt lại mật khẩu qua email: chỉ lưu bản băm, dùng 1 lần, hết hạn 30 phút.

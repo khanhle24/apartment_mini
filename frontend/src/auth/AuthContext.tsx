@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { api, refreshAccessToken, setAccessToken, setSessionExpiredHandler } from '../api/client'
+import { disablePush } from '../push/push'
 import type { Profile } from '../types'
 
 interface AuthState {
@@ -51,6 +52,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 
   const logout = useCallback(async () => {
+    // Thiết bị này thôi nhận thông báo đẩy của tài khoản vừa đăng xuất (cần token nên làm trước khi đăng xuất)
+    await disablePush().catch(() => undefined)
     await api.post('/auth/logout').catch(() => undefined)
     clearSession()
   }, [clearSession])

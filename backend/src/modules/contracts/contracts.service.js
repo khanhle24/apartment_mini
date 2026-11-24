@@ -277,6 +277,8 @@ export async function handover(req, contractId, memberId, { leftOn, newRepresent
     const now = new Date()
     const userId = member.user.id
     await tx.contractMember.update({ where: { id: memberId }, data: { status: 'LEFT', leftOn } })
+    // Chuyển đi thì không nhận thông báo đẩy nữa (SPEC mục 9)
+    await tx.pushSubscription.deleteMany({ where: { userId } })
     const vehicles = await tx.vehicle.updateMany({
       where: { memberId, status: { in: ['PENDING', 'APPROVED'] } },
       data: { status: 'INACTIVE', deactivatedAt: now },

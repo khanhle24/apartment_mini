@@ -104,6 +104,7 @@ export async function resetPasswordByStaff(req, userId) {
     })
     // Đăng xuất mọi thiết bị của tài khoản đó
     await tx.refreshToken.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } })
+    await tx.pushSubscription.deleteMany({ where: { userId } })
     await audit(req, 'PASSWORD_RESET_BY_STAFF', { entity: 'User', entityId: userId, tx })
   })
   return { tempPassword }
@@ -131,6 +132,7 @@ export async function setActive(db, req, userId, isActive) {
   await db.user.update({ where: { id: userId }, data: { isActive } })
   if (!isActive) {
     await db.refreshToken.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } })
+    await db.pushSubscription.deleteMany({ where: { userId } })
   }
   await audit(req, isActive ? 'ACCOUNT_UNLOCKED' : 'ACCOUNT_LOCKED', { entity: 'User', entityId: userId, tx: db })
 }

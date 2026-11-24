@@ -70,6 +70,7 @@ export async function anonymizeUser(userId, now = new Date()) {
     // Địa chỉ IP và trình duyệt trong nhật ký đăng nhập cũng là dữ liệu cá nhân; giữ lại hành động, bỏ dấu vết thiết bị
     await tx.auditLog.updateMany({ where: { actorId: userId }, data: { ip: null, userAgent: null } })
     await tx.refreshToken.deleteMany({ where: { userId } })
+    await tx.pushSubscription.deleteMany({ where: { userId } })
     await tx.passwordResetToken.deleteMany({ where: { userId } })
     await tx.notification.deleteMany({ where: { userId } })
     // Xe của họ đều đã hủy khi bàn giao nên không vướng ràng buộc trùng biển số đang đăng ký

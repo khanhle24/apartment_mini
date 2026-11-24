@@ -8,7 +8,7 @@ export function signAccessToken(user) {
 
 export function verifyAccessToken(token) {
   const payload = jwt.verify(token, config.jwt.accessSecret)
-  return { userId: Number(payload.sub), role: payload.role }
+  return { userId: Number(payload.sub), role: payload.role, exp: payload.exp }
 }
 
 /** Refresh token là chuỗi ngẫu nhiên; DB chỉ lưu bản băm SHA-256. */

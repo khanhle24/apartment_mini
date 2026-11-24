@@ -14,6 +14,13 @@ import './styles.css'
 
 dayjs.locale('vi')
 
+// PWA + Web Push: service worker chỉ nhận thông báo đẩy, không lưu cache
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => undefined)
+  })
+}
+
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false, staleTime: 30_000 } },
 })

@@ -11,6 +11,8 @@ import {
   UserOutlined,
 } from '@ant-design/icons'
 import { useAuth } from '../auth/AuthContext'
+import NotificationBell from '../components/NotificationBell'
+import RealtimeListener from '../realtime/RealtimeListener'
 import { useCurrentBuilding } from '../building/CurrentBuilding'
 import { menuFor } from '../navigation'
 import { ROLE_LABEL } from '../types'
@@ -111,48 +113,52 @@ export default function AppLayout() {
             )}
           </Space>
 
-          <Dropdown
-            trigger={['click']}
-            menu={{
-              items: [
-                { key: 'profile', icon: <IdcardOutlined />, label: 'Hồ sơ của bạn' },
-                { key: 'password', icon: <LockOutlined />, label: 'Đổi mật khẩu' },
-                { key: 'privacy', icon: <SafetyCertificateOutlined />, label: 'Quyền riêng tư' },
-                { type: 'divider' },
-                { key: 'logout', icon: <LogoutOutlined />, label: 'Đăng xuất', danger: true },
-              ],
-              onClick: async ({ key }) => {
-                if (key === 'profile') navigate('/profile')
-                if (key === 'password') navigate('/change-password')
-                if (key === 'privacy') navigate('/privacy')
-                if (key === 'logout') {
-                  await logout()
-                  navigate('/login', { replace: true })
-                }
-              },
-            }}
-          >
-            <Button type="text" style={{ height: 48, paddingInline: 8 }}>
-              <Space>
-                <Avatar style={{ background: '#0ea5e9' }} src={profile.user.avatarUrl} icon={<UserOutlined />} />
-                {screens.sm && (
-                  <span
-                    style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', lineHeight: 1.25 }}
-                  >
-                    <Typography.Text strong>{profile.user.fullName}</Typography.Text>
-                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                      {subtitle}
-                    </Typography.Text>
-                  </span>
-                )}
-              </Space>
-            </Button>
-          </Dropdown>
+          <Space size={4}>
+            <NotificationBell />
+            <Dropdown
+              trigger={['click']}
+              menu={{
+                items: [
+                  { key: 'profile', icon: <IdcardOutlined />, label: 'Hồ sơ của bạn' },
+                  { key: 'password', icon: <LockOutlined />, label: 'Đổi mật khẩu' },
+                  { key: 'privacy', icon: <SafetyCertificateOutlined />, label: 'Quyền riêng tư' },
+                  { type: 'divider' },
+                  { key: 'logout', icon: <LogoutOutlined />, label: 'Đăng xuất', danger: true },
+                ],
+                onClick: async ({ key }) => {
+                  if (key === 'profile') navigate('/profile')
+                  if (key === 'password') navigate('/change-password')
+                  if (key === 'privacy') navigate('/privacy')
+                  if (key === 'logout') {
+                    await logout()
+                    navigate('/login', { replace: true })
+                  }
+                },
+              }}
+            >
+              <Button type="text" style={{ height: 48, paddingInline: 8 }}>
+                <Space>
+                  <Avatar style={{ background: '#0ea5e9' }} src={profile.user.avatarUrl} icon={<UserOutlined />} />
+                  {screens.sm && (
+                    <span
+                      style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', lineHeight: 1.25 }}
+                    >
+                      <Typography.Text strong>{profile.user.fullName}</Typography.Text>
+                      <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                        {subtitle}
+                      </Typography.Text>
+                    </span>
+                  )}
+                </Space>
+              </Button>
+            </Dropdown>
+          </Space>
         </Header>
 
         <Content>
           <Outlet />
         </Content>
+        <RealtimeListener />
       </Layout>
 
       <Drawer

@@ -74,7 +74,7 @@ Làm đúng "Tiêu chuẩn xong" trong [docs/ROADMAP.md](docs/ROADMAP.md):
 | 0.5 | Nền móng an toàn (rate limit, khóa tài khoản, audit, test quyền, quyền riêng tư, lint, sao lưu) | ✅ Xong |
 | 1 | Tài khoản & cư trú: tòa, quản lý, phòng, người thuê, hợp đồng, cọc, xe, nhập Excel, quên mật khẩu | ✅ Xong |
 | 2 | Hóa đơn & thanh toán | ✅ Xong |
-| 3 | Thông báo trong app + Web Push (PWA), bảng thông báo chung | ⬜ |
+| 3 | Thông báo trong app + Web Push (PWA), bảng thông báo chung | ✅ Xong |
 | MVP | Triển khai, chạy thử ở tòa thật | ⬜ |
 | 4 | Phiếu hỗ trợ + lịch lấy xe | ⬜ |
 | 5 | Chat | ⬜ |

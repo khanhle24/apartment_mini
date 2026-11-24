@@ -39,6 +39,20 @@ Tài liệu này không phải tư vấn pháp lý. Quy định về dữ liệu
 - ⬜ (GĐ5) Tin nhắn chat chỉ hiển thị dạng văn bản thuần.
 - ⬜ (GĐ1) SĐT của người khác chỉ hiện ở nơi cần thiết và chỉ trong cùng tòa.
 
+### Thông báo & Web Push (GĐ3)
+
+- ✅ Thông báo trong app: `userId` luôn lấy từ token; đọc thông báo của người khác trả 404; mọi route có `requireOnboarded`.
+- ✅ **Chống SSRF ở đăng ký Web Push:** địa chỉ `endpoint` do trình duyệt gửi lên và server sẽ POST tới đó, nên chỉ nhận HTTPS, cổng 443, không kèm tài khoản, và tên miền thuộc dịch vụ đẩy của Chrome/Edge (`fcm.googleapis.com`), Firefox, Apple, Windows. Có test cho các địa chỉ giả mạo (localhost, 169.254.x, tên miền gắn đuôi...).
+- ✅ Một thiết bị (endpoint) chỉ thuộc một người dùng: người khác đăng nhập và bật lại trên cùng máy thì chuyển sang người đó, người cũ hết nhận. Không hủy được thiết bị của người khác. Tối đa 10 thiết bị mỗi người.
+- ✅ Hủy đăng ký đẩy khi: đăng xuất (thiết bị đó), chuyển đi, quản lý đặt lại mật khẩu, khóa tài khoản, ẩn danh; thiết bị báo 404/410 thì xóa.
+- ✅ Nội dung thông báo đẩy chỉ có tiêu đề và đường dẫn (không có `body`, không số tiền). Service worker chỉ mở đường dẫn nội bộ.
+- ✅ Thông báo được gửi (realtime + đẩy) bởi bộ gửi nền SAU khi transaction tạo ra nó đã commit; mỗi thông báo gửi đúng một lần (`FOR UPDATE SKIP LOCKED`). Bộ gửi chỉ chạy một bản: nếu sau này chạy nhiều bản API thì vẫn không gửi trùng.
+- ✅ Kênh realtime (Socket.IO) xác thực bằng access token trong `auth` (không đưa lên URL), mỗi người chỉ vào phòng của mình, tự ngắt khi token hết hạn (client làm mới rồi nối lại), tài khoản bị khóa không nối được; client không gửi được sự kiện nào lên.
+- ✅ Nội dung bảng thông báo chung hiển thị dạng văn bản (React tự escape), tối đa 5000 ký tự; chỉ quản lý đúng tòa đăng / sửa / xóa, có audit.
+- ✅ Khóa VAPID riêng nằm trong biến môi trường, không commit. ⬜ (MVP) Tạo khóa riêng cho production.
+- ⚠️ Khi triển khai: CSP của trang web cần `connect-src` cho kênh realtime (`wss://` của API) và `img-src https://img.vietqr.io`; máy chủ web phải phục vụ `/sw.js` với `Cache-Control: no-cache`; reverse proxy cần cho phép WebSocket (`/socket.io`).
+- ⬜ Thử Web Push thật trên Android (Chrome) và iPhone (iOS 16.4+, đã thêm vào Màn hình chính) trước khi mở cho cư dân.
+
 ### Hóa đơn & thanh toán (GĐ2)
 
 - ✅ Người thuê chỉ xem được hóa đơn của hợp đồng mình từng ở, và chỉ các kỳ mình có mặt; nháp và hóa đơn đã hủy không hiện. Hóa đơn không được phép xem trả 404 giống hóa đơn không tồn tại (không lộ sự tồn tại).

@@ -63,6 +63,20 @@ export async function recordPayment(req, invoiceId, { amount, method, note }) {
         meta: { invoice: invoice.code, amount },
         tx,
       })
+      // Báo quản lý của tòa có khoản chờ xác nhận (không nêu số tiền)
+      const managers = await tx.buildingManager.findMany({
+        where: { buildingId: invoice.buildingId },
+        select: { userId: true },
+      })
+      await notify(
+        tx,
+        managers.map((m) => m.userId),
+        {
+          type: 'PAYMENT_REPORTED',
+          title: `Phòng ${invoice.room.code} báo đã chuyển khoản hóa đơn tháng ${formatPeriod(invoice.period)}`,
+          link: '/billing?tab=payments',
+        },
+      )
       return payment
     }
 

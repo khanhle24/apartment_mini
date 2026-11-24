@@ -20,6 +20,8 @@ import importRoutes from './modules/imports/imports.routes.js'
 import billingRoutes from './modules/billing/billing.routes.js'
 import { invoiceRouter, myInvoiceRouter, paymentRouter } from './modules/billing/invoices.routes.js'
 import priceRoutes from './modules/billing/prices.routes.js'
+import { notificationRouter, pushRouter } from './modules/notifications/notifications.routes.js'
+import announcementRoutes from './modules/announcements/announcements.routes.js'
 
 export function createApp() {
   const app = express()
@@ -74,7 +76,9 @@ export function createApp() {
   app.use('/api/billing', billingRoutes)
   app.use('/api/invoices', invoiceRouter)
   app.use('/api/payments', paymentRouter)
-  // app.use('/api/notifications', notificationRoutes)
+  app.use('/api/notifications', notificationRouter)
+  app.use('/api/push', pushRouter)
+  app.use('/api/announcements', announcementRoutes)
   // app.use('/api/tickets', ticketRoutes)
   // app.use('/api/pickups', pickupRoutes)
   // app.use('/api/chat', chatRoutes)

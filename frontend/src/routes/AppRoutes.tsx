@@ -26,6 +26,8 @@ import PricesPage from '../pages/manager/PricesPage'
 import MyInvoicesPage from '../pages/tenant/MyInvoicesPage'
 import InvoiceDetailPage from '../pages/InvoiceDetailPage'
 import ImportPage from '../pages/manager/ImportPage'
+import NotificationsPage from '../pages/NotificationsPage'
+import AnnouncementsPage from '../pages/AnnouncementsPage'
 
 /** Trang đã làm, theo đường dẫn menu. Đường dẫn chưa có ở đây hiển thị "Đang xây dựng". */
 const PAGES: Record<string, ComponentType> = {
@@ -39,6 +41,7 @@ const PAGES: Record<string, ComponentType> = {
   '/billing': BillingPage,
   '/prices': PricesPage,
   '/invoices': MyInvoicesPage,
+  '/announcements': AnnouncementsPage,
 }
 
 function FullScreenSpin() {
@@ -104,6 +107,7 @@ export default function AppRoutes() {
       >
         <Route index element={<HomePage />} />
         <Route path="profile" element={<ProfilePage />} />
+        <Route path="notifications" element={<NotificationsPage />} />
         <Route path="invoices/:id" element={<InvoiceDetailPage />} />
         {profile && profile.user.role !== 'TENANT' && (
           <>
