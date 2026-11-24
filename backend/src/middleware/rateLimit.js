@@ -50,6 +50,13 @@ export function createRateLimiters() {
     }),
     // Làm mới token, đăng xuất, đổi mật khẩu (theo IP, ngưỡng rộng cho cả tòa)
     authOther: limiter({ windowMinutes: 15, limit: 1000, message: 'Quá nhiều yêu cầu. Vui lòng thử lại sau.' }),
+    // Gửi tin nhắn chat: 20 tin / phút cho mỗi tài khoản (chống spam nhóm tòa). Phải đặt SAU requireAuth.
+    chatSend: limiter({
+      windowMinutes: 1,
+      limit: 20,
+      message: 'Bạn gửi tin quá nhanh. Vui lòng chờ một chút.',
+      keyGenerator: (req) => `chat:${req.access.userId}`,
+    }),
     // API sau khi đăng nhập: theo tài khoản. Phải đặt SAU requireAuth.
     perUser: limiter({
       windowMinutes: 1,

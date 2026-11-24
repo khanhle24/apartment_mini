@@ -290,7 +290,8 @@ export async function handover(req, contractId, memberId, { leftOn, newRepresent
       data: { status: 'WITHDRAWN' },
     })
     await tx.conversationMember.updateMany({
-      where: { userId, leftAt: null, conversation: { buildingId: contract.buildingId, type: 'BUILDING' } },
+      // Rút khỏi nhóm chung và mọi cuộc chat 1-1 trong tòa
+      where: { userId, leftAt: null, conversation: { buildingId: contract.buildingId } },
       data: { leftAt: now },
     })
 

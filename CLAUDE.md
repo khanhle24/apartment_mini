@@ -77,7 +77,7 @@ Làm đúng "Tiêu chuẩn xong" trong [docs/ROADMAP.md](docs/ROADMAP.md):
 | 3 | Thông báo trong app + Web Push (PWA), bảng thông báo chung | ✅ Xong |
 | MVP | Triển khai, chạy thử ở tòa thật | ⬜ |
 | 4 | Phiếu hỗ trợ + lịch lấy xe | ✅ Xong |
-| 5 | Chat | ⬜ |
+| 5 | Chat | ✅ Xong |
 | 6 | Chợ chung cư | ⬜ |
 | 7 | Dashboard, webhook ngân hàng | ⬜ |
 

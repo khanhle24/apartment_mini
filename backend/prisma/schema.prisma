@@ -724,6 +724,8 @@ model Conversation {
   buildingId    Int
   type          ConversationType
   listingId     Int? // Chat bắt đầu từ bài chợ
+  // Khóa chống tạo trùng: nhóm tòa = "B:<tòa>", chat 1-1 = "D:<tòa>:<id nhỏ>:<id lớn>"
+  key           String?          @unique
   lastMessageAt DateTime?
   createdAt     DateTime         @default(now())
 

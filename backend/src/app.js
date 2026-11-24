@@ -24,6 +24,7 @@ import { notificationRouter, pushRouter } from './modules/notifications/notifica
 import announcementRoutes from './modules/announcements/announcements.routes.js'
 import { mediaDeliveryRouter, mediaRouter } from './modules/media/media.routes.js'
 import ticketRoutes from './modules/tickets/tickets.routes.js'
+import { createChatRouter } from './modules/chat/chat.routes.js'
 import { myRouter as myPickupRoutes, staffRouter as pickupRoutes } from './modules/pickups/pickups.routes.js'
 
 export function createApp() {
@@ -89,7 +90,7 @@ export function createApp() {
   app.use('/api/tickets', ticketRoutes)
   app.use('/api/me/pickups', myPickupRoutes)
   app.use('/api/pickups', pickupRoutes)
-  // app.use('/api/chat', chatRoutes)
+  app.use('/api/chat', createChatRouter(limiters))
   // app.use('/api/market', marketRoutes)
 
   app.use('/api', notFoundHandler)

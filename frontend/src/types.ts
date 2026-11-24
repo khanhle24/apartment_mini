@@ -490,3 +490,35 @@ export interface PickupDay {
   unregistered: PickupEntry[]
   totals: { registered: number; approvedVehicles: number }
 }
+
+// ───────────── Chat ─────────────
+export interface ChatConversation {
+  id: number
+  type: 'BUILDING' | 'DIRECT'
+  title: string
+  subtitle: string | null
+  unread: number
+  last: { senderId: number; body: string | null; createdAt: string } | null
+}
+
+export interface ChatMessage {
+  id: number
+  conversationId: number
+  senderId: number
+  senderName: string
+  senderRole: Role
+  senderRoom: string | null
+  /** null khi tin bị quản lý ẩn (người thuê không thấy nội dung) */
+  body: string | null
+  hidden: boolean
+  /** Tài khoản người gửi đã ẩn danh nên nội dung bị xóa */
+  removed: boolean
+  createdAt: string
+}
+
+export interface ChatPerson {
+  id: number
+  fullName: string
+  role: Role
+  roomCode: string | null
+}

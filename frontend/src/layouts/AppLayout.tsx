@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { Avatar, Button, Drawer, Dropdown, Grid, Layout, Menu, Select, Space, Typography } from 'antd'
+import { useQuery } from '@tanstack/react-query'
+import { Avatar, Badge, Button, Drawer, Dropdown, Flex, Grid, Layout, Menu, Select, Space, Typography } from 'antd'
 import {
   HomeFilled,
   LockOutlined,
@@ -10,6 +11,7 @@ import {
   IdcardOutlined,
   UserOutlined,
 } from '@ant-design/icons'
+import { api } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
 import NotificationBell from '../components/NotificationBell'
 import RealtimeListener from '../realtime/RealtimeListener'
@@ -38,6 +40,15 @@ export default function AppLayout() {
   const isDesktop = Boolean(screens.lg)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const { buildingId, setBuildingId } = useCurrentBuilding()
+  // Số tin nhắn chưa đọc (chỉ người đang ở và quản lý có chat). Realtime làm mới; thăm dò để dự phòng.
+  const canChat = Boolean(profile && profile.user.role !== 'ADMIN' && !profile.readOnly)
+  const { data: chatUnread = 0 } = useQuery({
+    queryKey: ['chat-unread'],
+    enabled: canChat,
+    refetchInterval: 60_000,
+    refetchOnWindowFocus: true,
+    queryFn: async () => (await api.get<{ count: number }>('/chat/unread')).data.count,
+  })
 
   if (!profile) return null
   const items = menuFor(profile)
@@ -51,7 +62,19 @@ export default function AppLayout() {
       mode="inline"
       selectedKeys={selected}
       style={{ borderInlineEnd: 'none', padding: '8px' }}
-      items={items.map((item) => ({ key: item.path, icon: item.icon, label: item.label }))}
+      items={items.map((item) => ({
+        key: item.path,
+        icon: item.icon,
+        label:
+          item.path === '/chat' && chatUnread > 0 ? (
+            <Flex justify="space-between" align="center">
+              {item.label}
+              <Badge count={chatUnread} overflowCount={99} />
+            </Flex>
+          ) : (
+            item.label
+          ),
+      }))}
       onClick={({ key }) => {
         navigate(key)
         setDrawerOpen(false)
@@ -94,7 +117,14 @@ export default function AppLayout() {
         >
           <Space>
             {!isDesktop && (
-              <Button type="text" icon={<MenuOutlined />} aria-label="Mở menu" onClick={() => setDrawerOpen(true)} />
+              <Badge dot={chatUnread > 0} offset={[-6, 6]}>
+                <Button
+                  type="text"
+                  icon={<MenuOutlined />}
+                  aria-label={chatUnread > 0 ? 'Mở menu, có tin nhắn chưa đọc' : 'Mở menu'}
+                  onClick={() => setDrawerOpen(true)}
+                />
+              </Badge>
             )}
             {!isDesktop && <Brand />}
             {profile.user.role === 'MANAGER' && profile.buildings.length > 1 ? (

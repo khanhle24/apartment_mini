@@ -44,6 +44,12 @@ export function emitToUser(userId, event, payload) {
   io?.to(`user:${userId}`).emit(event, payload)
 }
 
+/** Gửi một sự kiện tới nhiều người cùng lúc (mỗi thiết bị chỉ nhận một lần). */
+export function emitToUsers(userIds, event, payload) {
+  if (!io || !userIds.length) return
+  io.to(userIds.map((id) => `user:${id}`)).emit(event, payload)
+}
+
 export async function closeRealtime() {
   if (io) await io.close()
   io = null

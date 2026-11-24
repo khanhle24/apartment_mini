@@ -255,10 +255,31 @@ describe('Bàn giao', () => {
         expiresAt: new Date(Date.now() + 86_400_000),
       },
     })
+    // Một cuộc chat 1-1 của người sắp đi với quản lý
+    const manager = await prisma.user.findFirstOrThrow({ where: { role: 'MANAGER' } })
+    const direct = await prisma.conversation.create({
+      data: {
+        buildingId: A.id,
+        type: 'DIRECT',
+        members: { create: [{ userId: leaver.user.id }, { userId: manager.id }] },
+      },
+    })
     const res = await call('managerA', 'post', `/api/contracts/${contract.id}/members/${leaver.id}/handover`, {
       leftOn: day(0),
     })
     assert.equal(res.status, 200)
+    const directMember = await prisma.conversationMember.findUniqueOrThrow({
+      where: { conversationId_userId: { conversationId: direct.id, userId: leaver.user.id } },
+    })
+    assert.ok(directMember.leftAt)
+    assert.equal(
+      (
+        await prisma.conversationMember.findUniqueOrThrow({
+          where: { conversationId_userId: { conversationId: direct.id, userId: manager.id } },
+        })
+      ).leftAt,
+      null,
+    )
     assert.equal((await prisma.vehicle.findFirst({ where: { memberId: leaver.id } })).status, 'INACTIVE')
     assert.equal((await prisma.listing.findFirst({ where: { sellerId: leaver.user.id } })).status, 'WITHDRAWN')
     const chat = await prisma.conversationMember.findUnique({

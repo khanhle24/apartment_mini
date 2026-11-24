@@ -64,9 +64,20 @@ export default function RealtimeListener() {
         onClick: () => item.link && navigate(item.link),
       })
     })
+    // Tin nhắn mới / tin bị ẩn: cập nhật hội thoại đang mở, danh sách và số tin chưa đọc
+    const refreshChat = (conversationId: number) => {
+      queryClient.invalidateQueries({ queryKey: ['chat-messages', conversationId] })
+      queryClient.invalidateQueries({ queryKey: ['chat-conversations'] })
+      queryClient.invalidateQueries({ queryKey: ['chat-unread'] })
+    }
+    socket.on('chat:message', (e: { conversationId: number }) => refreshChat(e.conversationId))
+    socket.on('chat:hidden', (e: { conversationId: number }) => refreshChat(e.conversationId))
     socket.on('connect', () => {
-      // Có thể đã lỡ thông báo lúc mất kết nối
+      // Có thể đã lỡ thông báo / tin nhắn lúc mất kết nối
       queryClient.invalidateQueries({ queryKey: ['unread-count'] })
+      queryClient.invalidateQueries({ queryKey: ['chat-unread'] })
+      queryClient.invalidateQueries({ queryKey: ['chat-messages'] })
+      queryClient.invalidateQueries({ queryKey: ['chat-conversations'] })
     })
     socket.on('disconnect', () => reconnect(1000))
     socket.on('connect_error', () => reconnect(15_000))

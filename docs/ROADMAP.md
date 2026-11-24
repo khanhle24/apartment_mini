@@ -30,7 +30,7 @@ Nghiệp vụ chi tiết: [SPEC.md](SPEC.md). Bảo mật: [SECURITY.md](SECURIT
 | 3 | **Thông báo.** Thông báo trong app (Socket.IO), **PWA + Web Push**, bảng thông báo chung của tòa | Gửi đúng người; hủy đăng ký push khi đăng xuất hoặc chuyển đi; nội dung push không chứa số tiền hay chi tiết nhạy cảm | ✅ (chưa thử Web Push trên điện thoại thật; ảnh trong thông báo chung làm cùng GĐ4 khi có upload) |
 | MVP | **Chạy thử ở tòa thật.** Triển khai, nhập dữ liệu thật, chạy song song một chu kỳ hóa đơn với cách thu cũ để đối chiếu | Sao lưu hằng ngày trước khi có dữ liệu thật | ⬜ |
 | 4 | **Phiếu hỗ trợ + lịch lấy xe.** Đính kèm ảnh/video (lưu trên ổ đĩa server, tải về bằng đường dẫn ký ngắn hạn), bình luận, đánh giá; lấy xe trong khung 04:00–09:00, chốt lúc 21:30 | Kiểm tra loại và dung lượng tệp ở server; chặn sửa sau 21:30 kể cả khi gọi API trực tiếp | ✅ |
-| 5 | **Chat** trong nhóm tòa và chat 1-1 | Giới hạn tốc độ gửi; chống XSS; rời nhóm khi chuyển đi | ⬜ |
+| 5 | **Chat** trong nhóm tòa và chat 1-1 | Giới hạn tốc độ gửi; chống XSS; rời nhóm khi chuyển đi | ✅ (chưa có thông báo đẩy cho tin nhắn; quản lý ẩn tin ở nhóm tòa) |
 | 6 | **Chợ chung cư** | Bài tự ẩn khi hết hạn; người sắp chuyển đi không đặt hạn quá ngày chuyển | ⬜ |
 | 7 | Dashboard doanh thu/công nợ, tối ưu, webhook ngân hàng (SePay/Casso) | Xác minh chữ ký webhook; chống ghi trùng theo mã giao dịch | ⬜ |
 

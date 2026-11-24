@@ -36,7 +36,7 @@ Tài liệu này không phải tư vấn pháp lý. Quy định về dữ liệu
 - ✅ Lỗi không lường trước chỉ trả thông báo chung, chi tiết chỉ nằm trong log server.
 - ✅ API trả JSON kèm CSP `default-src 'none'`, `frame-ancestors 'none'` và các header của helmet.
 - ✅ Giao diện React tự escape. Không dùng `dangerouslySetInnerHTML`.
-- ⬜ (GĐ5) Tin nhắn chat chỉ hiển thị dạng văn bản thuần.
+- ✅ Tin nhắn chat là văn bản thuần: server bỏ ký tự điều khiển và ký tự đảo chiều chữ, giao diện hiển thị bằng React (tự escape), không tự biến thành liên kết.
 - ⬜ (GĐ1) SĐT của người khác chỉ hiện ở nơi cần thiết và chỉ trong cùng tòa.
 
 ### Thông báo & Web Push (GĐ3)
@@ -52,6 +52,16 @@ Tài liệu này không phải tư vấn pháp lý. Quy định về dữ liệu
 - ✅ Khóa VAPID riêng nằm trong biến môi trường, không commit. ⬜ (MVP) Tạo khóa riêng cho production.
 - ⚠️ Khi triển khai: CSP của trang web cần `connect-src` cho kênh realtime (`wss://` của API) và `img-src https://img.vietqr.io`; máy chủ web phải phục vụ `/sw.js` với `Cache-Control: no-cache`; reverse proxy cần cho phép WebSocket (`/socket.io`).
 - ⬜ Thử Web Push thật trên Android (Chrome) và iPhone (iOS 16.4+, đã thêm vào Màn hình chính) trước khi mở cho cư dân.
+
+### Chat (GĐ5)
+
+- ✅ Chỉ người **đang ở** và quản lý của tòa vào chat; admin không tham gia; người đã chuyển đi bị chặn. Quyền tính theo tình trạng hiện tại (đang ở tòa nào), không dựa vào bảng thành viên cũ. Cuộc trò chuyện không được phép xem trả 404.
+- ✅ Chat 1-1 là riêng tư: chỉ hai người trong cuộc đọc và gửi được; quản lý và admin không đọc được, cũng không ẩn được tin trong chat riêng. Chỉ nhắn được người cùng tòa đang ở; một cặp người chỉ có một cuộc trò chuyện (khóa duy nhất).
+- ✅ Danh bạ nhắn riêng chỉ hiện **tên và mã phòng** của người cùng tòa, không có SĐT. (Quyết định thiết kế: mã phòng giúp phân biệt trùng tên; nếu muốn ẩn thì sửa `people()` và `senderRoom` trong `chat.service.js`.)
+- ✅ Gửi tối đa 20 tin/phút/tài khoản, mỗi tin ≤ 2000 ký tự. Người nhận realtime được tính lại ở mỗi tin (người vừa chuyển đi không nhận nữa), có test.
+- ✅ Quản lý ẩn / hiện tin ở nhóm tòa có audit (`CHAT_MESSAGE_HIDDEN`, không ghi nội dung); người thuê chỉ thấy "tin đã bị ẩn".
+- ✅ Bàn giao rút người chuyển đi khỏi nhóm và mọi chat 1-1; ẩn danh tài khoản xóa nội dung mọi tin họ đã gửi.
+- ⬜ Chưa có chặn người / báo cáo tin nhắn; chưa có thông báo đẩy cho tin nhắn (chỉ số chưa đọc và realtime khi đang mở app). Cân nhắc khi chạy thật nếu có người bị làm phiền.
 
 ### Hóa đơn & thanh toán (GĐ2)
 

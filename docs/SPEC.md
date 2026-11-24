@@ -159,7 +159,10 @@ Bài hết hạn tự ẩn ngay (lọc theo `expires_at`), một tác vụ đị
 - **Nhóm chung của tòa**: mọi người đang ở và quản lý của tòa. Người đã chuyển đi bị rút khỏi nhóm.
 - **Chat 1-1** giữa hai người cùng tòa (bao gồm chat với quản lý và chat từ bài chợ).
 - Thời gian thực bằng Socket.IO; tải tin cũ theo con trỏ (id tin nhắn).
-- Quản lý được ẩn tin vi phạm trong nhóm tòa.
+- Quản lý được ẩn tin vi phạm trong nhóm tòa (có thể hiện lại). Chat 1-1 là riêng tư, không ai khác đọc hay ẩn được.
+- Chỉ người đang ở và quản lý của tòa tham gia; admin không vào chat. Chọn người nhắn riêng từ danh bạ cùng tòa (tên + mã phòng, không SĐT).
+- Tin là văn bản thuần, tối đa 2000 ký tự, tối đa 20 tin/phút. Chưa có thông báo đẩy cho tin nhắn (làm sau nếu cần).
+- Người chuyển đi rút khỏi nhóm và các chat 1-1; ẩn danh tài khoản thì xóa nội dung tin đã gửi.
 
 ## 7. Bảng thông báo chung
 - Quản lý đăng thông báo cho tòa: tiêu đề, nội dung, ảnh, **ghim** bài quan trọng. (GĐ3 làm tiêu đề, nội dung, ghim; ảnh làm cùng GĐ4 khi có upload tệp.)
