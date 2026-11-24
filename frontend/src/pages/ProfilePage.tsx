@@ -10,6 +10,7 @@ import { formatPhone } from '../utils/format'
 interface Values {
   fullName: string
   email: string
+  currentPassword?: string
 }
 
 /** Hồ sơ cá nhân: tự sửa họ tên và email. Số điện thoại (dùng đăng nhập) chỉ quản lý đổi được. */
@@ -17,12 +18,19 @@ export default function ProfilePage() {
   const { profile, reloadProfile } = useAuth()
   const { message } = App.useApp()
   const navigate = useNavigate()
+  const [form] = Form.useForm<Values>()
+  const emailInput = Form.useWatch('email', form)
 
   const save = useMutation({
     mutationFn: (values: Values) =>
-      api.patch('/users/me', { fullName: values.fullName.trim(), email: values.email?.trim() ?? '' }),
+      api.patch('/users/me', {
+        fullName: values.fullName.trim(),
+        email: values.email?.trim() ?? '',
+        currentPassword: values.currentPassword || undefined,
+      }),
     onSuccess: async () => {
       await reloadProfile()
+      form.setFieldValue('currentPassword', undefined)
       message.success('Đã lưu hồ sơ')
     },
     onError: (err) => message.error(errorMessage(err)),
@@ -47,6 +55,7 @@ export default function ProfilePage() {
 
       <Card>
         <Form<Values>
+          form={form}
           layout="vertical"
           requiredMark="optional"
           initialValues={{ fullName: user.fullName, email: user.email ?? '' }}
@@ -63,6 +72,16 @@ export default function ProfilePage() {
           >
             <Input inputMode="email" autoComplete="email" />
           </Form.Item>
+          {(emailInput ?? '').trim().toLowerCase() !== (user.email ?? '') && (
+            <Form.Item
+              label="Mật khẩu hiện tại"
+              name="currentPassword"
+              extra="Cần nhập lại mật khẩu để đổi email, nhằm bảo vệ tài khoản của bạn."
+              rules={[{ required: true, message: 'Nhập mật khẩu hiện tại' }]}
+            >
+              <Input.Password autoComplete="current-password" />
+            </Form.Item>
+          )}
           <Button type="primary" htmlType="submit" loading={save.isPending}>
             Lưu hồ sơ
           </Button>

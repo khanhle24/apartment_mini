@@ -9,10 +9,12 @@ import 'dayjs/locale/vi'
 import { AuthProvider } from './auth/AuthContext'
 import { CurrentBuildingProvider } from './building/CurrentBuilding'
 import AppRoutes from './routes/AppRoutes'
-import { theme } from './theme'
+import { applyCssVariables, theme } from './theme'
 import './styles.css'
 
 dayjs.locale('vi')
+// Chế độ tối: token đã có sẵn (darkTheme), nút đổi sẽ làm ở bước sau — xem docs/design-system.md
+applyCssVariables('light')
 
 // PWA + Web Push: service worker chỉ nhận thông báo đẩy, không lưu cache
 if ('serviceWorker' in navigator) {

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { App, Button, Dropdown, Flex, Form, Input, Modal, Select, Space, Tag, Typography } from 'antd'
+import { App, Button, Dropdown, Flex, Form, Input, Modal, Select, Space, Tag, Typography, theme } from 'antd'
 import { KeyOutlined, LockOutlined, MoreOutlined, PlusOutlined, UnlockOutlined, EditOutlined } from '@ant-design/icons'
 import { api, errorMessage } from '../../api/client'
 import PageHeader from '../../components/PageHeader'
@@ -18,6 +18,7 @@ interface ManagerForm {
 
 /** Admin: tạo, sửa, khóa tài khoản quản lý; gán tòa phụ trách; đặt lại mật khẩu. */
 export default function ManagersPage() {
+  const { token } = theme.useToken()
   const { message, modal } = App.useApp()
   const queryClient = useQueryClient()
   const [form] = Form.useForm<ManagerForm>()
@@ -153,7 +154,7 @@ export default function ManagersPage() {
             render: (_, m) => (
               <div>
                 <Typography.Text strong>{m.fullName}</Typography.Text>
-                <div style={{ color: '#64748b' }}>{formatPhone(m.phone)}</div>
+                <div style={{ color: token.colorTextSecondary }}>{formatPhone(m.phone)}</div>
               </div>
             ),
           },
@@ -177,7 +178,7 @@ export default function ManagersPage() {
                 <Typography.Text strong style={{ fontSize: 16 }}>
                   {m.fullName}
                 </Typography.Text>
-                <div style={{ color: '#64748b' }}>{formatPhone(m.phone)}</div>
+                <div style={{ color: token.colorTextSecondary }}>{formatPhone(m.phone)}</div>
               </div>
               {status(m)}
             </Flex>

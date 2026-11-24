@@ -1,7 +1,21 @@
 import { useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Avatar, Badge, Button, Drawer, Dropdown, Flex, Grid, Layout, Menu, Select, Space, Typography } from 'antd'
+import {
+  Avatar,
+  Badge,
+  Button,
+  Drawer,
+  Dropdown,
+  Flex,
+  Grid,
+  Layout,
+  Menu,
+  Select,
+  Space,
+  Typography,
+  theme,
+} from 'antd'
 import {
   HomeFilled,
   LockOutlined,
@@ -33,6 +47,7 @@ function Brand() {
 }
 
 export default function AppLayout() {
+  const { token } = theme.useToken()
   const { profile, logout } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
@@ -94,7 +109,12 @@ export default function AppLayout() {
       {isDesktop && (
         <Sider
           width={248}
-          style={{ borderInlineEnd: '1px solid #e2e8f0', position: 'sticky', top: 0, height: '100vh' }}
+          style={{
+            borderInlineEnd: `1px solid ${token.colorBorderSecondary}`,
+            position: 'sticky',
+            top: 0,
+            height: '100vh',
+          }}
         >
           <div style={{ height: 64, display: 'flex', alignItems: 'center', padding: '0 20px' }}>
             <Brand />
@@ -109,7 +129,7 @@ export default function AppLayout() {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            borderBottom: '1px solid #e2e8f0',
+            borderBottom: `1px solid ${token.colorBorderSecondary}`,
             position: 'sticky',
             top: 0,
             zIndex: 10,
@@ -168,7 +188,11 @@ export default function AppLayout() {
             >
               <Button type="text" style={{ height: 48, paddingInline: 8 }}>
                 <Space>
-                  <Avatar style={{ background: '#0ea5e9' }} src={profile.user.avatarUrl} icon={<UserOutlined />} />
+                  <Avatar
+                    style={{ background: token.colorPrimary }}
+                    src={profile.user.avatarUrl}
+                    icon={<UserOutlined />}
+                  />
                   {screens.sm && (
                     <span
                       style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', lineHeight: 1.25 }}

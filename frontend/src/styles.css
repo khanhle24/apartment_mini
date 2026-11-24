@@ -10,7 +10,8 @@ body,
 }
 
 body {
-  background: #f5faff;
+  background: var(--color-bg-page);
+  font-family: var(--font-family);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -28,7 +29,7 @@ body {
   gap: 10px;
   font-weight: 700;
   font-size: 17px;
-  color: #0f172a;
+  color: var(--color-text);
   white-space: nowrap;
 }
 
@@ -38,8 +39,8 @@ body {
   width: 34px;
   height: 34px;
   border-radius: 10px;
-  background: #0ea5e9;
-  color: #fff;
+  background: var(--color-brand);
+  color: var(--color-on-primary);
   font-size: 18px;
 }
 
@@ -48,7 +49,7 @@ body {
   display: grid;
   place-items: center;
   padding: 24px 16px;
-  background: linear-gradient(180deg, #e0f2fe 0%, #f5faff 55%, #ffffff 100%);
+  background: linear-gradient(180deg, var(--color-primary-soft) 0%, var(--color-bg-page) 55%, var(--color-bg-surface) 100%);
 }
 
 .auth-card {
@@ -61,7 +62,7 @@ body {
   padding-left: 20px;
   font-size: 15px;
   line-height: 1.65;
-  color: #334155;
+  color: var(--color-text-secondary);
 }
 
 .privacy-list li + li {
@@ -74,8 +75,8 @@ body {
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  background: #e0f2fe;
-  color: #0284c7;
+  background: var(--color-primary-soft);
+  color: var(--color-primary-soft-text);
   font-size: 20px;
   flex-shrink: 0;
 }
@@ -89,7 +90,7 @@ body {
   }
 
   body {
-    background: #fff;
+    background: #fff; /* in luôn nền trắng */
   }
 
   .page {

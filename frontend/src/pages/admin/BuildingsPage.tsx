@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { App, Button, Flex, Form, Modal, Space, Tag, Typography } from 'antd'
+import { App, Button, Flex, Form, Modal, Space, Tag, Typography, theme } from 'antd'
 import { EditOutlined, PlusOutlined } from '@ant-design/icons'
 import { api, errorMessage } from '../../api/client'
 import BuildingForm from '../../components/BuildingForm'
@@ -11,6 +11,7 @@ import type { Building } from '../../types'
 
 /** Admin: danh sách tòa, thêm và sửa tòa. */
 export default function BuildingsPage() {
+  const { token } = theme.useToken()
   const { message } = App.useApp()
   const queryClient = useQueryClient()
   const [form] = Form.useForm<BuildingFormValues>()
@@ -67,7 +68,7 @@ export default function BuildingsPage() {
             render: (_, b) => (
               <div>
                 <Typography.Text strong>{b.name}</Typography.Text>
-                <div style={{ color: '#64748b' }}>{b.address || 'Chưa có địa chỉ'}</div>
+                <div style={{ color: token.colorTextSecondary }}>{b.address || 'Chưa có địa chỉ'}</div>
               </div>
             ),
           },

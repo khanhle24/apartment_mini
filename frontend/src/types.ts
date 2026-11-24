@@ -678,6 +678,7 @@ export interface BankTransactionRow {
   occurredAt: string
   status: BankTxnStatus
   reason: string | null
+  wrongAccount: boolean
   handledAt: string | null
   createdAt: string
   invoice: { id: number; code: string; room: { code: string } } | null

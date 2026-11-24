@@ -208,14 +208,20 @@ describe('Webhook SePay — đối chiếu hóa đơn', () => {
   test('trả đủ qua ngân hàng thì khoản người thuê báo trước đó được đóng, trả thiếu thì giữ nguyên', async () => {
     const invoice = await makeInvoice()
     const pending = await prisma.payment.create({
-      data: { invoiceId: invoice.id, amount: 3_000_000, status: 'PENDING', submittedById: rep.id },
+      data: {
+        invoiceId: invoice.id,
+        amount: 3_000_000,
+        status: 'PENDING',
+        submittedById: rep.id,
+        note: 'Tôi chuyển rồi',
+      },
     })
     await hook(sepay({ transferAmount: 1_000_000 }))
     assert.equal((await prisma.payment.findUnique({ where: { id: pending.id } })).status, 'PENDING')
     await hook(sepay({ transferAmount: 2_000_000 }))
     const closed = await prisma.payment.findUnique({ where: { id: pending.id } })
     assert.equal(closed.status, 'REJECTED')
-    assert.match(closed.note, /thanh toán đủ qua ngân hàng/)
+    assert.match(closed.note, /^Tôi chuyển rồi — Đã gộp vào khoản ngân hàng/) // giữ ghi chú cũ, nối thêm lý do
   })
 
   test('số tài khoản có khoảng trắng vẫn khớp', async () => {
@@ -251,9 +257,29 @@ describe('Webhook SePay — đối chiếu hóa đơn', () => {
       const after = await prisma.invoice.findUnique({ where: { id: invoice.id } })
       assert.equal(after.paidAmount, before.paidAmount)
       assert.equal(after.status, before.status)
-      assert.equal(await prisma.notification.count({ where: { type: 'BANK_TXN_UNMATCHED' } }), 1)
+      // Khoản không có dạng mã hóa đơn (có thể là tiền cá nhân) vẫn lưu nhưng không báo quản lý
+      const expectedNotifications = name === 'nội dung không có mã hóa đơn' ? 0 : 1
+      assert.equal(await prisma.notification.count({ where: { type: 'BANK_TXN_UNMATCHED' } }), expectedNotifications)
     })
   }
+
+  test('giao dịch vào sai tài khoản nhận: quản lý không gán tay được, vẫn bỏ qua được', async () => {
+    const invoice = await makeInvoice()
+    await hook(sepay({ accountNumber: '999999999' }))
+    const txn = await prisma.bankTransaction.findFirstOrThrow()
+    assert.equal(txn.wrongAccount, true)
+    const res = await call('managerA', 'post', `/api/bank/transactions/${txn.id}/assign`, { invoiceId: invoice.id })
+    assert.equal(res.status, 409)
+    assert.match(res.body.error ?? res.body.message ?? JSON.stringify(res.body), /tài khoản/)
+    assert.equal(await prisma.payment.count(), 0)
+    assert.equal((await call('managerA', 'post', `/api/bank/transactions/${txn.id}/dismiss`)).status, 200)
+  })
+
+  test('giao dịch đúng tài khoản nhưng chưa khớp thì không bị đánh dấu sai tài khoản', async () => {
+    await makeInvoice()
+    await hook(sepay({ content: 'tien nha' }))
+    assert.equal((await prisma.bankTransaction.findFirstOrThrow()).wrongAccount, false)
+  })
 
   test('không khớp nhầm sang hóa đơn của tòa khác có cùng mã', async () => {
     const roomB = await prisma.room.create({ data: { buildingId: B.id, code: 'P301' } })

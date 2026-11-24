@@ -213,8 +213,26 @@ describe('Ẩn danh người đã chuyển đi sau 2 tháng', () => {
       data: { invoiceId: inv.id, amount: 1_000_000, status: 'CONFIRMED', method: 'CASH', note: 'Chị Lan nộp hộ' },
     })
 
+    const bankTxn = await prisma.bankTransaction.create({
+      data: {
+        buildingId: building.id,
+        provider: 'SEPAY',
+        externalId: 't1',
+        amount: 1_000_000,
+        content: 'NGUYEN VAN A chuyen HD2611P100',
+        referenceCode: 'FT123',
+        occurredAt: new Date(),
+        status: 'MATCHED',
+        invoiceId: inv.id,
+      },
+    })
+
     await anonymizeFormerResidents()
 
+    const cleaned = await prisma.bankTransaction.findUniqueOrThrow({ where: { id: bankTxn.id } })
+    assert.equal(cleaned.content, '')
+    assert.equal(cleaned.referenceCode, null)
+    assert.equal(cleaned.amount, 1_000_000) // số tiền giữ lại để đối soát
     assert.equal((await prisma.contract.findUniqueOrThrow({ where: { id: old.contract.id } })).note, null)
     assert.equal((await prisma.deposit.findUniqueOrThrow({ where: { id: deposit.id } })).note, null)
     assert.equal((await prisma.payment.findFirstOrThrow({ where: { invoiceId: inv.id } })).note, null)

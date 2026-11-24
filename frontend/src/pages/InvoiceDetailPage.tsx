@@ -21,6 +21,7 @@ import {
   Space,
   Tag,
   Typography,
+  theme,
 } from 'antd'
 import {
   ArrowLeftOutlined,
@@ -47,6 +48,7 @@ const signedMoneyProps = {
 
 /** Hóa đơn: người thuê xem và báo đã chuyển khoản; quản lý xem, phát hành, điều chỉnh, ghi nhận, hủy. */
 export default function InvoiceDetailPage() {
+  const { token } = theme.useToken()
   const id = Number(useParams().id)
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -329,7 +331,7 @@ export default function InvoiceDetailPage() {
                 </div>
                 <Typography.Text
                   strong
-                  style={{ whiteSpace: 'nowrap', color: item.amount < 0 ? '#16a34a' : undefined }}
+                  style={{ whiteSpace: 'nowrap', color: item.amount < 0 ? token.colorSuccess : undefined }}
                 >
                   {formatMoney(item.amount)}
                 </Typography.Text>
@@ -346,7 +348,7 @@ export default function InvoiceDetailPage() {
           {!isDraft && <Descriptions.Item label="Đã thanh toán">{formatMoney(invoice.paidAmount)}</Descriptions.Item>}
           {!isDraft && invoice.status !== 'CANCELLED' && (
             <Descriptions.Item label="Còn lại">
-              <Typography.Text strong style={{ color: invoice.remaining > 0 ? '#dc2626' : '#16a34a' }}>
+              <Typography.Text strong style={{ color: invoice.remaining > 0 ? token.colorError : token.colorSuccess }}>
                 {formatMoney(invoice.remaining)}
               </Typography.Text>
             </Descriptions.Item>

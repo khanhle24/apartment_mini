@@ -1,6 +1,6 @@
 import { audit } from '../../lib/audit.js'
 import { badRequest, conflict, forbidden, notFound } from '../../lib/errors.js'
-import { generateTempPassword, hashPassword } from '../../lib/password.js'
+import { generateTempPassword, hashPassword, verifyPassword } from '../../lib/password.js'
 import { prisma } from '../../lib/prisma.js'
 
 export const ACCOUNT_SELECT = {
@@ -111,9 +111,20 @@ export async function resetPasswordByStaff(req, userId) {
 }
 
 /** Người dùng tự sửa hồ sơ: chỉ họ tên và email. Đổi SĐT phải nhờ quản lý. */
-export async function updateMyProfile(req, { fullName, email }) {
+export async function updateMyProfile(req, { fullName, email, currentPassword }) {
   const userId = req.access.userId
-  if (email !== undefined) await assertUnique(prisma, { email }, userId)
+  if (email !== undefined) {
+    const me = await prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+      select: { email: true, passwordHash: true },
+    })
+    // Email dùng để đặt lại mật khẩu nên đổi email phải nhập lại mật khẩu: máy đang đăng nhập bị người khác cầm cũng không chiếm được tài khoản
+    if ((email ?? '') !== (me.email ?? '')) {
+      if (!currentPassword) throw badRequest('Nhập mật khẩu hiện tại để đổi email')
+      if (!(await verifyPassword(currentPassword, me.passwordHash))) throw badRequest('Mật khẩu hiện tại không đúng')
+    }
+    await assertUnique(prisma, { email }, userId)
+  }
   const user = await prisma.user.update({
     where: { id: userId },
     data: { ...(fullName !== undefined && { fullName }), ...(email !== undefined && { email }) },

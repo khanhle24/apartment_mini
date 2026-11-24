@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { App, Button, Flex, Form, Input, InputNumber, Modal, Space, Typography } from 'antd'
+import { App, Button, Flex, Form, Input, InputNumber, Modal, Space, Typography, theme } from 'antd'
 import { CheckOutlined, CloseOutlined } from '@ant-design/icons'
 import { api, errorMessage } from '../../../api/client'
 import { useCurrentBuilding } from '../../../building/CurrentBuilding'
@@ -13,6 +13,7 @@ const PAGE_SIZE = 20
 
 /** Hàng chờ: các khoản người thuê báo đã chuyển khoản, quản lý đối chiếu rồi xác nhận hoặc từ chối. */
 export default function PaymentsTab() {
+  const { token } = theme.useToken()
   const { message } = App.useApp()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -119,7 +120,7 @@ export default function PaymentsTab() {
               <Typography.Text strong>
                 Phòng {p.invoice.room.code} · {p.invoice.code}
               </Typography.Text>
-              <Typography.Text strong style={{ color: '#0284c7' }}>
+              <Typography.Text strong style={{ color: token.colorPrimary }}>
                 {formatMoney(p.amount)}
               </Typography.Text>
             </Flex>

@@ -27,6 +27,7 @@ const TXN_SELECT = {
   occurredAt: true,
   status: true,
   reason: true,
+  wrongAccount: true,
   handledAt: true,
   createdAt: true,
   invoice: { select: { id: true, code: true, room: { select: { code: true } } } },
@@ -127,13 +128,17 @@ export async function receiveSepay(req, buildingId, presentedKey, rawBody) {
 
   try {
     return await prisma.$transaction(async (tx) => {
-      const txn = await tx.bankTransaction.create({ data: { ...base, status: 'UNMATCHED' } })
+      const txn = await tx.bankTransaction.create({
+        data: { ...base, status: 'UNMATCHED', wrongAccount: !sameAccount },
+      })
       const outcome = sameAccount
         ? await tryMatch(req, tx, txn)
         : { reason: 'Số tài khoản nhận không khớp với cài đặt tòa' }
       if (outcome.matched) return { result: 'matched' }
       await tx.bankTransaction.update({ where: { id: txn.id }, data: { reason: outcome.reason } })
-      await notifyManagers(tx, buildingId)
+      // Chỉ báo khi nội dung trông như thanh toán hóa đơn. Khoản khác (tiền cá nhân của chủ tài khoản) vẫn lưu
+      // để đối soát nhưng không báo từng lần, tránh làm phiền và lộ giao dịch riêng tư cho mọi quản lý.
+      if (mayContainInvoiceCode(txn.content)) await notifyManagers(tx, buildingId)
       return { result: 'unmatched' }
     })
   } catch (error) {
@@ -189,14 +194,20 @@ async function applyToInvoice(req, tx, txn, invoiceId, { actorId = null } = {}) 
   await applyConfirmedAmount(tx, invoice, txn.amount)
   // Hóa đơn đã trả đủ: các khoản người thuê báo trước đó không còn ý nghĩa, đóng lại để không treo ở hàng chờ
   if (txn.amount === remaining) {
-    await tx.payment.updateMany({
+    const pendings = await tx.payment.findMany({
       where: { invoiceId, status: 'PENDING' },
-      data: {
-        status: 'REJECTED',
-        note: 'Hóa đơn đã được thanh toán đủ qua ngân hàng',
-        confirmedAt: new Date(),
-      },
+      select: { id: true, note: true },
     })
+    for (const pending of pendings) {
+      // Giữ ghi chú của người thuê, nối thêm lý do đóng
+      const note = [pending.note, 'Đã gộp vào khoản ngân hàng: hóa đơn đã được thanh toán đủ qua ngân hàng']
+        .filter(Boolean)
+        .join(' — ')
+      await tx.payment.update({
+        where: { id: pending.id },
+        data: { status: 'REJECTED', note: note.slice(0, 500), confirmedAt: new Date() },
+      })
+    }
   }
   await tx.bankTransaction.update({
     where: { id: txn.id },
@@ -258,6 +269,11 @@ export async function assignTransaction(req, id, invoiceId) {
     await tx.$queryRaw`SELECT id FROM "BankTransaction" WHERE id = ${id} FOR UPDATE`
     const txn = await tx.bankTransaction.findUniqueOrThrow({ where: { id } })
     if (txn.status !== 'UNMATCHED') throw conflict('Giao dịch này đã được xử lý')
+    if (txn.wrongAccount) {
+      throw conflict(
+        'Giao dịch này không vào tài khoản đã khai của tòa nên không thể gán vào hóa đơn. Hãy kiểm tra số tài khoản trong Cài đặt tòa, hoặc bấm "Bỏ qua".',
+      )
+    }
     const outcome = await applyToInvoice(req, tx, txn, invoiceId, { actorId: req.access.userId })
     if (!outcome.matched) throw new HttpError(409, outcome.reason)
     return { ok: true }

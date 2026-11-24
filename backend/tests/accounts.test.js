@@ -178,15 +178,19 @@ describe('Đặt lại mật khẩu cho người khác', () => {
 
 describe('Tự sửa hồ sơ', () => {
   test('sửa họ tên và email (chuẩn hóa chữ thường)', async () => {
-    const res = await call('tenantA', 'patch', '/api/users/me', { fullName: 'Nguyễn Văn A', email: 'A@Mail.com' })
+    const res = await call('tenantA', 'patch', '/api/users/me', {
+      fullName: 'Nguyễn Văn A',
+      email: 'A@Mail.com',
+      currentPassword: PASSWORD,
+    })
     assert.equal(res.status, 200)
     assert.equal(res.body.fullName, 'Nguyễn Văn A')
     assert.equal(res.body.email, 'a@mail.com')
   })
 
   test('xóa email bằng chuỗi rỗng', async () => {
-    await call('tenantA', 'patch', '/api/users/me', { email: 'x@mail.com' })
-    const res = await call('tenantA', 'patch', '/api/users/me', { email: '' })
+    await call('tenantA', 'patch', '/api/users/me', { email: 'x@mail.com', currentPassword: PASSWORD })
+    const res = await call('tenantA', 'patch', '/api/users/me', { email: '', currentPassword: PASSWORD })
     assert.equal(res.body.email, null)
   })
 
@@ -198,13 +202,26 @@ describe('Tự sửa hồ sơ', () => {
   })
 
   test('email đã có người dùng → 409', async () => {
-    await call('managerA', 'patch', '/api/users/me', { email: 'trung@mail.com' })
-    const res = await call('tenantA', 'patch', '/api/users/me', { email: 'trung@mail.com' })
+    await call('managerA', 'patch', '/api/users/me', { email: 'trung@mail.com', currentPassword: PASSWORD })
+    const res = await call('tenantA', 'patch', '/api/users/me', { email: 'trung@mail.com', currentPassword: PASSWORD })
     assert.equal(res.status, 409)
   })
 
   test('email sai định dạng → 400', async () => {
     assert.equal((await call('tenantA', 'patch', '/api/users/me', { email: 'khong-phai-email' })).status, 400)
+  })
+
+  test('đổi email phải nhập đúng mật khẩu hiện tại; không đổi email thì không cần', async () => {
+    const before = (await prisma.user.findUniqueOrThrow({ where: { id: users.tenantA.id } })).email
+    for (const body of [{ email: 'moi@mail.com' }, { email: 'moi@mail.com', currentPassword: 'sai-mat-khau' }]) {
+      assert.equal((await call('tenantA', 'patch', '/api/users/me', body)).status, 400)
+    }
+    assert.equal((await prisma.user.findUniqueOrThrow({ where: { id: users.tenantA.id } })).email, before)
+    // Giữ nguyên email (frontend luôn gửi kèm) và chỉ sửa họ tên: không cần mật khẩu
+    assert.equal(
+      (await call('tenantA', 'patch', '/api/users/me', { fullName: 'Tên Mới', email: before ?? '' })).status,
+      200,
+    )
   })
 })
 

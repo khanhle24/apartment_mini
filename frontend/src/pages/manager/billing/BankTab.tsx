@@ -85,6 +85,8 @@ export default function BankTab() {
       <Space wrap>
         <Button
           type="primary"
+          disabled={t.wrongAccount}
+          title={t.wrongAccount ? 'Tiền không vào đúng tài khoản đã khai của tòa nên không gán được' : undefined}
           onClick={() => {
             setInvoiceId(null)
             setSearch('')

@@ -69,6 +69,11 @@ export async function anonymizeUser(userId, now = new Date()) {
       where: { OR: [{ submittedById: userId }, { invoice: { contract: asRepresentative } }] },
       data: { note: null },
     })
+    // Nội dung chuyển khoản ngân hàng thường có họ tên người chuyển: xóa ở giao dịch gắn với hóa đơn của hợp đồng này
+    await tx.bankTransaction.updateMany({
+      where: { invoice: { contract: asRepresentative } },
+      data: { content: '', referenceCode: null },
+    })
     // Ảnh / video người đó đã tải lên (phiếu hỗ trợ, thông báo) và nội dung họ viết ở phiếu hỗ trợ
     const files = await tx.mediaFile.findMany({ where: { uploadedById: userId }, select: { storageKey: true } })
     mediaKeys.push(...files.map((f) => f.storageKey))

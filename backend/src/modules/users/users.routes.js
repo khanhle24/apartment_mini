@@ -9,7 +9,7 @@ const router = Router()
 router.use(requireOnboarded)
 
 const profileBody = z
-  .object({ fullName: fullName.optional(), email: optionalEmail })
+  .object({ fullName: fullName.optional(), email: optionalEmail, currentPassword: z.string().max(200).optional() })
   .refine((body) => body.fullName !== undefined || body.email !== undefined, 'Không có gì để cập nhật')
 
 // Tự sửa hồ sơ (mọi vai trò, kể cả người đã chuyển đi — để còn nhận email đặt lại mật khẩu)

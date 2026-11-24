@@ -863,6 +863,7 @@ model BankTransaction {
   occurredAt    DateTime
   status        BankTxnStatus
   reason        String? // Vì sao chưa khớp
+  wrongAccount  Boolean       @default(false) // Tiền không vào đúng tài khoản đã khai của tòa → không cho gán tay
   invoiceId     Int?
   paymentId     Int?          @unique
   handledById   Int?
