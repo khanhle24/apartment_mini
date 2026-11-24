@@ -190,4 +190,41 @@ describe('Ẩn danh người đã chuyển đi sau 2 tháng', () => {
     assert.equal(await anonymizeUser(back.user.id), false)
     assert.equal((await reload(back.user.id)).anonymizedAt, null)
   })
+
+  test('xóa ghi chú gõ tay ở hợp đồng, cọc, thanh toán; giữ lý do khấu trừ cọc; không đụng ghi chú của người khác', async () => {
+    const old = await tenantWhoLeft(monthsAgo(3))
+    const other = await tenantWhoLeft(monthsAgo(1))
+    for (const t of [old, other]) {
+      await prisma.contract.update({ where: { id: t.contract.id }, data: { note: 'Gọi anh Ba 0912345678' } })
+    }
+    const deposit = await prisma.deposit.create({
+      data: {
+        contractId: old.contract.id,
+        amount: 3_000_000,
+        receivedOn: START,
+        status: 'REFUNDED',
+        refundedAmount: 2_500_000,
+        note: 'Cọc do mẹ chuyển',
+        deductions: { create: { reason: 'Hỏng cửa', amount: 500_000 } },
+      },
+    })
+    const inv = await invoiceFor(old, { status: 'PAID', total: 1_000_000, paidAmount: 1_000_000 })
+    await prisma.payment.create({
+      data: { invoiceId: inv.id, amount: 1_000_000, status: 'CONFIRMED', method: 'CASH', note: 'Chị Lan nộp hộ' },
+    })
+
+    await anonymizeFormerResidents()
+
+    assert.equal((await prisma.contract.findUniqueOrThrow({ where: { id: old.contract.id } })).note, null)
+    assert.equal((await prisma.deposit.findUniqueOrThrow({ where: { id: deposit.id } })).note, null)
+    assert.equal((await prisma.payment.findFirstOrThrow({ where: { invoiceId: inv.id } })).note, null)
+    const deduction = await prisma.depositDeduction.findFirstOrThrow({ where: { depositId: deposit.id } })
+    assert.equal(deduction.reason, 'Hỏng cửa')
+    assert.equal(deduction.amount, 500_000)
+    // Người chưa đủ hạn: ghi chú còn nguyên
+    assert.equal(
+      (await prisma.contract.findUniqueOrThrow({ where: { id: other.contract.id } })).note,
+      'Gọi anh Ba 0912345678',
+    )
+  })
 })

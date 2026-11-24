@@ -59,7 +59,7 @@ Quy tắc:
 5. Người cuối cùng rời đi → hợp đồng kết thúc, phòng về *Trống*.
 
 ### 2.7 Lưu trữ dữ liệu người đã chuyển đi
-- Sau khi chuyển đi **2 tháng** (và không còn ở tòa nào), hệ thống tự **ẩn danh** tài khoản: xóa họ tên, SĐT, email, mật khẩu, biển số xe; đăng xuất mọi thiết bị. Hóa đơn, thanh toán, quyết toán cọc chỉ giữ số liệu tiền để đối soát.
+- Sau khi chuyển đi **2 tháng** (và không còn ở tòa nào), hệ thống tự **ẩn danh** tài khoản: xóa họ tên, SĐT, email, mật khẩu, biển số xe, ghi chú gõ tay (hợp đồng, cọc, thanh toán); đăng xuất mọi thiết bị. Hóa đơn, thanh toán, quyết toán cọc chỉ giữ số liệu tiền để đối soát.
 - Nếu hợp đồng do người đó đại diện còn hóa đơn chưa thu đủ (kể cả nháp) hoặc cọc chưa quyết toán thì **hoãn** ẩn danh cho đến khi xong việc tiền, để quản lý còn liên lạc được.
 - Nếu người đó thuê lại (tòa cũ hoặc tòa khác) sau khi bị ẩn danh: quản lý tạo **tài khoản mới** như người mới.
 - Trong 2 tháng đó, chỉ quản lý của **tòa ở gần nhất** mới đặt lại mật khẩu được cho người đó.

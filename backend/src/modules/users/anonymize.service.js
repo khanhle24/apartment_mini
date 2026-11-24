@@ -58,6 +58,15 @@ export async function anonymizeUser(userId, now = new Date()) {
         anonymizedAt: now,
       },
     })
+    // Ghi chú gõ tay có thể chứa tên, SĐT: xóa ở hợp đồng do người đó đại diện, tiền cọc, và các khoản thanh toán
+    // liên quan. Số tiền và lý do khấu trừ cọc được giữ lại để đối soát.
+    const asRepresentative = { representativeId: userId }
+    await tx.contract.updateMany({ where: asRepresentative, data: { note: null } })
+    await tx.deposit.updateMany({ where: { contract: asRepresentative }, data: { note: null } })
+    await tx.payment.updateMany({
+      where: { OR: [{ submittedById: userId }, { invoice: { contract: asRepresentative } }] },
+      data: { note: null },
+    })
     // Địa chỉ IP và trình duyệt trong nhật ký đăng nhập cũng là dữ liệu cá nhân; giữ lại hành động, bỏ dấu vết thiết bị
     await tx.auditLog.updateMany({ where: { actorId: userId }, data: { ip: null, userAgent: null } })
     await tx.refreshToken.deleteMany({ where: { userId } })
