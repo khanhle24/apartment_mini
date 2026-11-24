@@ -1,28 +1,20 @@
 import { useState } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { App, Button, Card, Flex, Form, Input, List, Modal, Popconfirm, Space, Switch, Typography } from 'antd'
 import {
-  App,
-  Button,
-  Card,
-  Empty,
-  Flex,
-  Form,
-  Input,
-  List,
-  Modal,
-  Popconfirm,
-  Space,
-  Switch,
-  Tag,
-  Typography,
-} from 'antd'
-import { DeleteOutlined, EditOutlined, PlusOutlined, PushpinFilled, PushpinOutlined } from '@ant-design/icons'
+  DeleteOutlined,
+  EditOutlined,
+  NotificationOutlined,
+  PlusOutlined,
+  PushpinFilled,
+  PushpinOutlined,
+} from '@ant-design/icons'
 import { api, errorMessage } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
 import { useCurrentBuilding } from '../building/CurrentBuilding'
 import MediaGallery from '../components/MediaGallery'
 import MediaUploader from '../components/MediaUploader'
-import { PageHeader } from '../components/ui'
+import { EmptyState, PageHeader, ToneBadge } from '../components/ui'
 import type { Announcement, Paged } from '../types'
 import { formatDateTime } from '../utils/format'
 
@@ -104,7 +96,7 @@ export default function AnnouncementsPage() {
   }
 
   return (
-    <div className="page" style={{ maxWidth: 760 }}>
+    <div className="page page--narrow">
       <PageHeader
         title="Thông báo tòa"
         description={
@@ -125,10 +117,13 @@ export default function AnnouncementsPage() {
         dataSource={data?.items}
         locale={{
           emptyText: (
-            <Empty
-              image={Empty.PRESENTED_IMAGE_SIMPLE}
+            <EmptyState
+              icon={<NotificationOutlined />}
+              title="Chưa có thông báo nào"
               description={
-                isStaff ? 'Chưa có thông báo nào. Bấm "Đăng thông báo" để bắt đầu.' : 'Chưa có thông báo nào từ quản lý'
+                isStaff
+                  ? 'Bấm "Đăng thông báo" để gửi tin cho cả tòa.'
+                  : 'Thông báo của quản lý tòa (cắt điện, bảo trì, nhắc phí…) sẽ hiện ở đây.'
               }
             />
           ),
@@ -145,9 +140,9 @@ export default function AnnouncementsPage() {
                 <div style={{ minWidth: 0 }}>
                   <Space size={8} wrap>
                     {a.pinned && (
-                      <Tag color="blue" icon={<PushpinFilled />}>
+                      <ToneBadge tone="accent" icon={<PushpinFilled />}>
                         Ghim
-                      </Tag>
+                      </ToneBadge>
                     )}
                     <Typography.Text strong style={{ fontSize: 16 }}>
                       {a.title}

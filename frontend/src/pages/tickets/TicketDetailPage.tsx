@@ -18,23 +18,16 @@ import {
   Result,
   Skeleton,
   Space,
-  Tag,
   Typography,
 } from 'antd'
-import {
-  ArrowLeftOutlined,
-  CalendarOutlined,
-  CheckOutlined,
-  CloseOutlined,
-  PlayCircleOutlined,
-  UserOutlined,
-} from '@ant-design/icons'
+import { CalendarOutlined, CheckOutlined, CloseOutlined, PlayCircleOutlined, UserOutlined } from '@ant-design/icons'
 import dayjs, { type Dayjs } from 'dayjs'
 import { api, errorMessage } from '../../api/client'
 import { useAuth } from '../../auth/AuthContext'
 import MediaGallery from '../../components/MediaGallery'
-import { TICKET_CATEGORY, TICKET_STATUS, type TicketDetail } from '../../types'
+import { TICKET_CATEGORY, type TicketDetail } from '../../types'
 import { formatDateTime } from '../../utils/format'
+import { PageHeader, StatusBadge, ToneBadge, UrgentBadge } from '../../components/ui'
 
 type Action = 'start' | 'done' | 'reject'
 
@@ -140,29 +133,24 @@ export default function TicketDetailPage() {
     )
   }
 
-  const status = TICKET_STATUS[ticket.status]
   const open = ticket.status === 'NEW' || ticket.status === 'IN_PROGRESS'
   const isCreator = ticket.createdBy.id === profile?.user.id
 
   return (
-    <div className="page" style={{ maxWidth: 760 }}>
-      <Button
-        type="link"
-        icon={<ArrowLeftOutlined />}
-        style={{ paddingInline: 0, display: 'flex' }}
-        onClick={() => navigate('/tickets')}
-      >
-        Danh sách yêu cầu
-      </Button>
-
-      <Space size={6} wrap style={{ margin: '4px 0' }}>
-        {ticket.priority === 'URGENT' && <Tag color="red">Gấp</Tag>}
-        <Tag color={status.color}>{status.label}</Tag>
-        <Tag>{TICKET_CATEGORY[ticket.category]}</Tag>
-      </Space>
-      <Typography.Title level={3} style={{ margin: '0 0 16px' }}>
-        {ticket.title}
-      </Typography.Title>
+    <div className="page page--narrow">
+      <PageHeader
+        back={{ to: '/tickets', label: 'Yêu cầu hỗ trợ' }}
+        title={ticket.title}
+        description={
+          <Flex wrap gap={6} style={{ marginTop: 4 }}>
+            {ticket.priority === 'URGENT' && <UrgentBadge size="md" />}
+            <StatusBadge kind="ticket" status={ticket.status} size="md" />
+            <ToneBadge tone="neutral" variant="outline" size="md">
+              {TICKET_CATEGORY[ticket.category]}
+            </ToneBadge>
+          </Flex>
+        }
+      />
 
       {ticket.status === 'REJECTED' && (
         <Alert
@@ -270,13 +258,17 @@ export default function TicketDetailPage() {
                   <Avatar
                     size={32}
                     icon={<UserOutlined />}
-                    style={{ background: c.author.role === 'TENANT' ? '#94a3b8' : '#0ea5e9' }}
+                    style={
+                      c.author.role === 'TENANT'
+                        ? { background: 'var(--color-neutral-soft)', color: 'var(--color-neutral-soft-text)' }
+                        : { background: 'var(--color-primary-soft)', color: 'var(--color-primary-soft-text)' }
+                    }
                   />
                 }
                 title={
                   <Space size={6} wrap>
                     <Typography.Text strong>{c.author.fullName}</Typography.Text>
-                    {c.author.role !== 'TENANT' && <Tag color="blue">Quản lý</Tag>}
+                    {c.author.role !== 'TENANT' && <ToneBadge tone="primary">Quản lý</ToneBadge>}
                     <Typography.Text type="secondary" style={{ fontSize: 12, fontWeight: 400 }}>
                       {formatDateTime(c.createdAt)}
                     </Typography.Text>

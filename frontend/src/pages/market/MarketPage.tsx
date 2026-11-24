@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Badge, Button, Checkbox, Col, Empty, Flex, Input, Pagination, Row, Select, Skeleton, Tabs } from 'antd'
-import { PlusOutlined } from '@ant-design/icons'
+import { Badge, Button, Checkbox, Col, Flex, Input, Pagination, Row, Select, Skeleton, Tabs } from 'antd'
+import { PlusOutlined, ShopOutlined } from '@ant-design/icons'
 import { api } from '../../api/client'
 import { useAuth } from '../../auth/AuthContext'
 import { useCurrentBuilding } from '../../building/CurrentBuilding'
-import { PageHeader } from '../../components/ui'
+import { EmptyState, PageHeader } from '../../components/ui'
 import {
   LISTING_CATEGORY,
   LISTING_STATUS,
@@ -210,22 +210,32 @@ export default function MarketPage() {
               )}
             </>
           ) : (
-            <Empty
-              image={Empty.PRESENTED_IMAGE_SIMPLE}
-              description={
+            <EmptyState
+              icon={<ShopOutlined />}
+              title={
                 tab === 'moveout'
-                  ? 'Chưa có bài Pass đồ nào'
+                  ? 'Chưa có ai pass đồ'
                   : q || category || free
                     ? 'Không có bài nào khớp bộ lọc'
-                    : 'Chưa có bài đăng nào trong tòa'
+                    : 'Chợ đang trống'
               }
-            >
-              {isTenant && (
-                <Button type="primary" onClick={() => navigate('/market/new')}>
-                  Đăng bài đầu tiên
-                </Button>
-              )}
-            </Empty>
+              description={
+                tab === 'moveout'
+                  ? 'Đồ của người sắp chuyển đi sẽ hiện ở đây.'
+                  : q || category || free
+                    ? 'Thử bỏ bớt bộ lọc hoặc tìm từ khác.'
+                    : 'Đồ không dùng nữa? Đăng bán hoặc pass lại cho hàng xóm.'
+              }
+              action={
+                isTenant &&
+                tab !== 'moveout' &&
+                !(q || category || free) && (
+                  <Button type="primary" onClick={() => navigate('/market/new')}>
+                    Đăng bán
+                  </Button>
+                )
+              }
+            />
           )}
         </>
       )}

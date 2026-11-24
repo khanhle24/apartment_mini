@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Badge, Card, Empty, Flex, List, Segmented, Tag, Typography, theme } from 'antd'
+import { Badge, Card, Flex, List, Segmented, Typography, theme } from 'antd'
 import { PictureOutlined } from '@ant-design/icons'
 import { api } from '../../api/client'
-import { LISTING_STATUS, RESERVATION_STATUS, type ListingRow, type MyReservationRow, type Paged } from '../../types'
+import { type ListingRow, type MyReservationRow, type Paged } from '../../types'
 import { formatDate, formatDateTime, priceLabel } from '../../utils/format'
+import { EmptyState, StatusBadge } from '../../components/ui'
 
 const PAGE_SIZE = 10
 
@@ -64,7 +65,7 @@ export default function MyMarketTab() {
         <List
           loading={listings.isLoading}
           dataSource={listings.data?.items}
-          locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Bạn chưa đăng bài nào" /> }}
+          locale={{ emptyText: <EmptyState compact title="Bạn chưa đăng bài nào" /> }}
           pagination={
             listings.data && listings.data.total > PAGE_SIZE
               ? {
@@ -89,9 +90,7 @@ export default function MyMarketTab() {
                   </Typography.Text>
                 </div>
                 <Flex vertical align="flex-end" gap={4}>
-                  <Tag color={LISTING_STATUS[l.status].color} style={{ margin: 0 }}>
-                    {LISTING_STATUS[l.status].label}
-                  </Tag>
+                  <StatusBadge kind="listing" status={l.status} />
                   {!!l.pendingCount && <Badge count={l.pendingCount} title="Đặt giữ chờ xác nhận" color="orange" />}
                 </Flex>
               </Flex>
@@ -102,7 +101,7 @@ export default function MyMarketTab() {
         <List
           loading={reservations.isLoading}
           dataSource={reservations.data?.items}
-          locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Bạn chưa đặt giữ món nào" /> }}
+          locale={{ emptyText: <EmptyState compact title="Bạn chưa đặt giữ món nào" /> }}
           pagination={
             reservations.data && reservations.data.total > PAGE_SIZE
               ? {
@@ -126,9 +125,7 @@ export default function MyMarketTab() {
                     Số lượng {r.quantity} · {r.listing.seller.fullName} · {formatDateTime(r.createdAt)}
                   </Typography.Text>
                 </div>
-                <Tag color={RESERVATION_STATUS[r.status].color} style={{ margin: 0 }}>
-                  {RESERVATION_STATUS[r.status].label}
-                </Tag>
+                <StatusBadge kind="reservation" status={r.status} />
               </Flex>
             </List.Item>
           )}

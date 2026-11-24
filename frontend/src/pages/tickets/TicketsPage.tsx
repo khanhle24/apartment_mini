@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Button, Card, Empty, Flex, Input, List, Segmented, Select, Space, Tag, Typography } from 'antd'
-import { CommentOutlined, PaperClipOutlined, PlusOutlined, StarFilled } from '@ant-design/icons'
+import { Button, Card, Flex, Input, List, Segmented, Select, Space, Typography } from 'antd'
+import { CommentOutlined, PaperClipOutlined, PlusOutlined, StarFilled, ToolOutlined } from '@ant-design/icons'
 import { api } from '../../api/client'
 import { useAuth } from '../../auth/AuthContext'
 import { useCurrentBuilding } from '../../building/CurrentBuilding'
-import { PageHeader } from '../../components/ui'
+import { EmptyState, PageHeader, StatusBadge, ToneBadge, UrgentBadge } from '../../components/ui'
 import {
   TICKET_CATEGORY,
   TICKET_STATUS,
@@ -53,7 +53,7 @@ export default function TicketsPage() {
   const open = (t: TicketRow) => navigate(`/tickets/${t.id}`)
 
   return (
-    <div className="page" style={{ maxWidth: 860 }}>
+    <div className="page">
       <PageHeader
         title="Yêu cầu hỗ trợ"
         description={
@@ -121,9 +121,14 @@ export default function TicketsPage() {
         dataSource={data?.items}
         locale={{
           emptyText: (
-            <Empty
-              image={Empty.PRESENTED_IMAGE_SIMPLE}
-              description={isStaff ? 'Chưa có yêu cầu nào' : 'Phòng bạn chưa có yêu cầu hỗ trợ nào'}
+            <EmptyState
+              icon={<ToolOutlined />}
+              title={isStaff ? 'Chưa có yêu cầu nào' : 'Bạn chưa gửi yêu cầu nào'}
+              description={
+                isStaff
+                  ? 'Yêu cầu người thuê gửi sẽ hiện ở đây.'
+                  : 'Hỏng điện, nước, thiết bị trong phòng? Gửi yêu cầu kèm ảnh để quản lý xử lý.'
+              }
             />
           ),
         }}
@@ -138,9 +143,11 @@ export default function TicketsPage() {
               <Flex justify="space-between" align="flex-start" gap={12}>
                 <div style={{ minWidth: 0 }}>
                   <Space size={6} wrap style={{ marginBottom: 4 }}>
-                    {t.priority === 'URGENT' && <Tag color="red">Gấp</Tag>}
-                    <Tag color={TICKET_STATUS[t.status].color}>{TICKET_STATUS[t.status].label}</Tag>
-                    <Tag>{TICKET_CATEGORY[t.category]}</Tag>
+                    {t.priority === 'URGENT' && <UrgentBadge />}
+                    <StatusBadge kind="ticket" status={t.status} />
+                    <ToneBadge tone="neutral" variant="outline">
+                      {TICKET_CATEGORY[t.category]}
+                    </ToneBadge>
                   </Space>
                   <div>
                     <Typography.Text strong style={{ fontSize: 16 }}>
@@ -152,7 +159,7 @@ export default function TicketsPage() {
                     {formatDateTime(t.createdAt)}
                   </Typography.Text>
                 </div>
-                <Space size={12} style={{ flex: 'none', color: '#64748b' }}>
+                <Space size={12} style={{ flex: 'none', color: 'var(--color-text-secondary)' }}>
                   {t.mediaCount > 0 && (
                     <span>
                       <PaperClipOutlined /> {t.mediaCount}
@@ -165,7 +172,7 @@ export default function TicketsPage() {
                   )}
                   {t.rating && (
                     <span>
-                      <StarFilled style={{ color: '#f59e0b' }} /> {t.rating}
+                      <StarFilled style={{ color: 'var(--color-warning)' }} aria-label="Đánh giá" /> {t.rating}
                     </span>
                   )}
                 </Space>

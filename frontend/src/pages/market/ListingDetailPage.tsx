@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Alert,
@@ -8,7 +8,6 @@ import {
   Card,
   Col,
   Dropdown,
-  Empty,
   Flex,
   Form,
   Image,
@@ -23,21 +22,15 @@ import {
   Select,
   Skeleton,
   Space,
-  Tag,
   Typography,
   theme,
 } from 'antd'
-import { ArrowLeftOutlined, FlagOutlined, MessageOutlined, PictureOutlined, ShoppingOutlined } from '@ant-design/icons'
+import { FlagOutlined, LeftOutlined, MessageOutlined, PictureOutlined, ShoppingOutlined } from '@ant-design/icons'
 import { api, errorMessage } from '../../api/client'
 import { useAuth } from '../../auth/AuthContext'
-import {
-  LISTING_CATEGORY,
-  LISTING_STATUS,
-  RESERVATION_STATUS,
-  type ListingCategory,
-  type ListingDetail,
-} from '../../types'
+import { LISTING_CATEGORY, RESERVATION_STATUS, type ListingCategory, type ListingDetail } from '../../types'
 import { formatDateTime, priceLabel } from '../../utils/format'
+import { EmptyState, LeavingBadge, StatusBadge, ToneBadge } from '../../components/ui'
 
 const RENEW_DAYS = [3, 7, 14, 30]
 
@@ -131,21 +124,16 @@ export default function ListingDetailPage() {
     )
   }
 
-  const status = LISTING_STATUS[data.status]
   const forSale = data.status === 'ACTIVE'
   const mine = data.mine
   const live = data.myReservation && ['PENDING', 'CONFIRMED'].includes(data.myReservation.status)
 
   return (
-    <div className="page" style={{ maxWidth: 960 }}>
-      <Button
-        type="link"
-        icon={<ArrowLeftOutlined />}
-        style={{ paddingInline: 0, display: 'flex' }}
-        onClick={() => navigate('/market')}
-      >
-        Quay lại chợ
-      </Button>
+    <div className="page">
+      <Link to="/market" className="ui-page-header__back">
+        <LeftOutlined aria-hidden="true" />
+        Chợ chung cư
+      </Link>
 
       <Row gutter={[16, 16]}>
         <Col xs={24} md={12}>
@@ -177,9 +165,9 @@ export default function ListingDetailPage() {
               justify="center"
               style={{
                 height: 240,
-                borderRadius: 12,
-                background: token.colorPrimaryBg,
-                color: token.colorPrimary,
+                borderRadius: 14,
+                background: token.colorFillTertiary,
+                color: token.colorTextDescription,
                 fontSize: 48,
               }}
             >
@@ -191,12 +179,16 @@ export default function ListingDetailPage() {
         <Col xs={24} md={12}>
           <Card>
             <Space size={4} wrap style={{ marginBottom: 8 }}>
-              <Tag color={status.color}>{status.label}</Tag>
-              {data.isMoveOutSale && <Tag color="purple">Pass đồ</Tag>}
-              <Tag>{data.condition === 'NEW' ? 'Mới' : 'Đã dùng'}</Tag>
-              <Tag>{LISTING_CATEGORY[data.category as ListingCategory]}</Tag>
+              <StatusBadge kind="listing" status={data.status} />
+              {data.isMoveOutSale && <LeavingBadge />}
+              <ToneBadge tone="neutral" variant="outline">
+                {data.condition === 'NEW' ? 'Mới' : 'Đã dùng'}
+              </ToneBadge>
+              <ToneBadge tone="neutral" variant="outline">
+                {LISTING_CATEGORY[data.category as ListingCategory]}
+              </ToneBadge>
             </Space>
-            <Typography.Title level={3} style={{ margin: 0 }}>
+            <Typography.Title level={1} style={{ margin: 0, fontSize: 22, lineHeight: '30px' }}>
               {data.title}
             </Typography.Title>
             <Typography.Title
@@ -359,7 +351,7 @@ export default function ListingDetailPage() {
         <Card title="Lượt đặt giữ" style={{ marginTop: 16 }}>
           <List
             dataSource={data.reservations}
-            locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Chưa có ai đặt giữ" /> }}
+            locale={{ emptyText: <EmptyState compact title="Chưa có ai đặt giữ" /> }}
             renderItem={(r) => (
               <List.Item
                 actions={
@@ -417,7 +409,7 @@ export default function ListingDetailPage() {
                         {r.buyer.fullName}
                         {r.buyer.roomCode ? ` · Phòng ${r.buyer.roomCode}` : ''}
                       </span>
-                      <Tag color={RESERVATION_STATUS[r.status].color}>{RESERVATION_STATUS[r.status].label}</Tag>
+                      <StatusBadge kind="reservation" status={r.status} />
                     </Space>
                   }
                   description={`Số lượng ${r.quantity} · đặt lúc ${formatDateTime(r.createdAt)}`}

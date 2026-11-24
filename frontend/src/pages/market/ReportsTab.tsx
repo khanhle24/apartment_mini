@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { App, Button, Card, Empty, Flex, Input, List, Modal, Popconfirm, Segmented, Tag, Typography } from 'antd'
+import { App, Button, Card, Flex, Input, List, Modal, Popconfirm, Segmented, Typography } from 'antd'
 import { api, errorMessage } from '../../api/client'
-import { LISTING_STATUS, type ListingReportRow, type Paged } from '../../types'
+import { type ListingReportRow, type Paged } from '../../types'
 import { formatDateTime } from '../../utils/format'
+import { EmptyState, StatusBadge } from '../../components/ui'
 
 const PAGE_SIZE = 10
 const STATE = {
@@ -63,7 +64,7 @@ export default function ReportsTab({ buildingId }: { buildingId?: number }) {
       <List
         loading={isLoading}
         dataSource={data?.items}
-        locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Không có báo cáo nào" /> }}
+        locale={{ emptyText: <EmptyState compact title="Không có báo cáo nào" /> }}
         pagination={
           data && data.total > PAGE_SIZE
             ? { current: page, pageSize: PAGE_SIZE, total: data.total, onChange: setPage, showSizeChanger: false }
@@ -96,7 +97,7 @@ export default function ReportsTab({ buildingId }: { buildingId?: number }) {
                   <Typography.Link onClick={() => navigate(`/market/${r.listing.id}`)}>
                     {r.listing.title}
                   </Typography.Link>
-                  <Tag color={LISTING_STATUS[r.listing.status].color}>{LISTING_STATUS[r.listing.status].label}</Tag>
+                  <StatusBadge kind="listing" status={r.listing.status} />
                 </Flex>
               }
               description={

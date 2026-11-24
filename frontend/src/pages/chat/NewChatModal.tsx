@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { App, Empty, Input, List, Modal, Space, Tag, Typography } from 'antd'
+import { App, Input, List, Modal, Space, Typography } from 'antd'
 import { UserOutlined } from '@ant-design/icons'
 import { api, errorMessage } from '../../api/client'
 import type { ChatPerson } from '../../types'
+import { EmptyState, ToneBadge } from '../../components/ui'
 
 interface Props {
   open: boolean
@@ -52,7 +53,9 @@ export default function NewChatModal({ open, buildingId, onClose, onOpenConversa
         loading={isLoading}
         dataSource={data}
         style={{ maxHeight: '50vh', overflowY: 'auto' }}
-        locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Không tìm thấy ai" /> }}
+        locale={{
+          emptyText: <EmptyState compact title="Không tìm thấy ai" description="Thử tìm theo tên hoặc mã phòng." />,
+        }}
         renderItem={(p) => (
           <List.Item
             role="button"
@@ -64,7 +67,11 @@ export default function NewChatModal({ open, buildingId, onClose, onOpenConversa
             <Space>
               <UserOutlined />
               <Typography.Text strong>{p.fullName}</Typography.Text>
-              {p.role === 'MANAGER' ? <Tag color="blue">Quản lý</Tag> : p.roomCode && <Tag>Phòng {p.roomCode}</Tag>}
+              {p.role === 'MANAGER' ? (
+                <ToneBadge tone="primary">Quản lý</ToneBadge>
+              ) : (
+                p.roomCode && <ToneBadge tone="neutral">Phòng {p.roomCode}</ToneBadge>
+              )}
             </Space>
           </List.Item>
         )}

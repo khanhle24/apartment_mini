@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, App, Button, Dropdown, Flex, Grid, Input, Popconfirm, Skeleton, Tag, Typography, theme } from 'antd'
+import { Alert, App, Button, Dropdown, Flex, Grid, Input, Popconfirm, Skeleton, Typography, theme } from 'antd'
 import {
   ArrowLeftOutlined,
   CloseOutlined,
@@ -18,6 +18,7 @@ import { useCurrentBuilding } from '../../building/CurrentBuilding'
 import type { ChatConversation, ChatMessage, ListingDetail } from '../../types'
 import { priceLabel } from '../../utils/format'
 import { addMessageToCache, scheduleChatListRefresh } from './chatCache'
+import { ToneBadge } from '../../components/ui'
 
 interface Props {
   conversation: ChatConversation
@@ -296,27 +297,15 @@ export default function ChatThread({ conversation, onBack, showBack }: Props) {
                         {m.senderRole === 'MANAGER' ? ' · Quản lý' : m.senderRoom ? ` · Phòng ${m.senderRoom}` : ''}
                       </Typography.Text>
                     )}
+                    {/* Tin là văn bản thuần: giữ xuống dòng (pre-wrap trong ui.css), không bao giờ hiểu là HTML */}
                     <div
-                      style={{
-                        maxWidth: 'min(85%, 520px)',
-                        padding: '8px 12px',
-                        borderRadius: 14,
-                        background: placeholder ? 'transparent' : mine ? token.colorPrimary : token.colorBgContainer,
-                        color: placeholder
-                          ? token.colorTextSecondary
-                          : mine
-                            ? token.colorTextLightSolid
-                            : token.colorText,
-                        border: placeholder
-                          ? `1px dashed ${token.colorBorder}`
-                          : mine
-                            ? 'none'
-                            : `1px solid ${token.colorBorderSecondary}`,
-                        fontStyle: placeholder ? 'italic' : 'normal',
-                        // Tin là văn bản thuần: giữ xuống dòng, không bao giờ hiểu là HTML
-                        whiteSpace: 'pre-wrap',
-                        overflowWrap: 'anywhere',
-                      }}
+                      className={[
+                        'ui-bubble',
+                        mine ? 'ui-bubble--mine' : 'ui-bubble--theirs',
+                        placeholder && 'ui-bubble--hidden',
+                      ]
+                        .filter(Boolean)
+                        .join(' ')}
                     >
                       {placeholder ?? m.body}
                     </div>
@@ -366,7 +355,11 @@ export default function ChatThread({ conversation, onBack, showBack }: Props) {
                       <Typography.Text type="secondary" style={{ fontSize: 11 }}>
                         {dayjs(m.createdAt).format('HH:mm')}
                       </Typography.Text>
-                      {isStaff && m.hidden && <Tag color="orange">Đã ẩn với người thuê</Tag>}
+                      {isStaff && m.hidden && (
+                        <ToneBadge tone="warning" icon={<EyeInvisibleOutlined />}>
+                          Đã ẩn với người thuê
+                        </ToneBadge>
+                      )}
                       {isStaff && isGroup && !mine && !m.removed && (
                         <Popconfirm
                           title={m.hidden ? 'Hiện lại tin nhắn này?' : 'Ẩn tin nhắn này với người thuê?'}

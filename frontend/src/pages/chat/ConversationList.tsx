@@ -1,7 +1,8 @@
-import { Badge, Button, Empty, Flex, List, Skeleton, Typography, theme } from 'antd'
+import { Badge, Button, Flex, List, Skeleton, Typography, theme } from 'antd'
 import { EditOutlined, MessageOutlined, TeamOutlined, UserOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import type { ChatConversation } from '../../types'
+import { EmptyState } from '../../components/ui'
 
 interface Props {
   items: ChatConversation[] | undefined
@@ -39,7 +40,15 @@ export default function ConversationList({ items, loading, selectedId, onSelect,
         ) : (
           <List
             dataSource={items}
-            locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Chưa có cuộc trò chuyện" /> }}
+            locale={{
+              emptyText: (
+                <EmptyState
+                  compact
+                  title="Chưa có cuộc trò chuyện"
+                  description="Nhắn riêng cho hàng xóm hoặc quản lý bằng nút Nhắn riêng."
+                />
+              ),
+            }}
             renderItem={(c) => {
               const active = c.id === selectedId
               return (

@@ -463,3 +463,73 @@ a.ui-row-card:focus-visible {
   background: #fff;
   line-height: 0;
 }
+
+/* ---------- Thẻ bài chợ ---------- */
+.listing-card {
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+}
+.listing-card__media {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  background: var(--color-bg-subtle);
+}
+.listing-card__media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.listing-card__media--inactive img {
+  filter: grayscale(1);
+}
+.listing-card__placeholder {
+  height: 100%;
+  color: var(--color-text-caption);
+  font-size: 36px;
+}
+.listing-card__badges {
+  position: absolute;
+  top: var(--space-xs);
+  left: var(--space-xs);
+  right: var(--space-xs);
+}
+.listing-card__badges .ui-badge[data-variant='outline'],
+.listing-card__badges .ui-badge[data-variant='dashed'] {
+  background: var(--color-bg-surface);
+}
+.listing-card__body {
+  padding: var(--space-sm);
+}
+
+/* Segmented dạng block trên màn hẹp: cuộn ngang thay vì cắt chữ "Mới …" (nhãn luôn đọc được đủ) */
+@media (max-width: 767px) {
+  .ant-segmented.ant-segmented-block {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .ant-segmented.ant-segmented-block::-webkit-scrollbar {
+    display: none;
+  }
+  .ant-segmented.ant-segmented-block .ant-segmented-group {
+    width: max-content;
+    min-width: 100%;
+  }
+  .ant-segmented.ant-segmented-block .ant-segmented-item {
+    flex: 1 0 auto;
+    min-width: max-content;
+  }
+  .ant-segmented .ant-segmented-item-label {
+    min-height: 40px;
+    line-height: 40px;
+  }
+}
+
+/* Video đính kèm: nền đen cố định cho phần viền khi tỉ lệ video khác khung */
+.ui-video {
+  width: 100%;
+  max-width: 480px;
+  border-radius: var(--radius-md);
+  background: #000;
+}

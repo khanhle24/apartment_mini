@@ -1,9 +1,9 @@
 import { useNavigate } from 'react-router-dom'
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Button, Card, Empty, Flex, List, Typography, theme } from 'antd'
-import { CheckOutlined } from '@ant-design/icons'
+import { Button, Card, Flex, List, Typography, theme } from 'antd'
+import { BellOutlined, CheckOutlined } from '@ant-design/icons'
 import { api } from '../api/client'
-import { PageHeader } from '../components/ui'
+import { EmptyState, PageHeader } from '../components/ui'
 import PushCard from '../components/PushCard'
 import type { AppNotification, Paged } from '../types'
 import { formatDateTime } from '../utils/format'
@@ -44,7 +44,7 @@ export default function NotificationsPage() {
   }
 
   return (
-    <div className="page" style={{ maxWidth: 720 }}>
+    <div className="page page--narrow">
       <PageHeader
         title="Thông báo"
         description="Hóa đơn, thanh toán và thông báo chung của tòa."
@@ -61,7 +61,15 @@ export default function NotificationsPage() {
         <List
           loading={isLoading}
           dataSource={items}
-          locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Chưa có thông báo nào" /> }}
+          locale={{
+            emptyText: (
+              <EmptyState
+                icon={<BellOutlined />}
+                title="Chưa có thông báo nào"
+                description="Hóa đơn, thanh toán và thông báo chung của tòa sẽ hiện ở đây."
+              />
+            ),
+          }}
           loadMore={
             hasNextPage && (
               <Flex justify="center" style={{ padding: 12 }}>

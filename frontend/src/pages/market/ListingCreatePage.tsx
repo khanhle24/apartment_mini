@@ -48,7 +48,7 @@ export default function ListingCreatePage() {
   const dayOptions = moving ? [7, 14] : [3, 7, 14, 30]
 
   return (
-    <div className="page" style={{ maxWidth: 640 }}>
+    <div className="page page--narrow">
       <Button
         type="link"
         icon={<ArrowLeftOutlined />}

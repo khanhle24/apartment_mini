@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Alert, Empty, Grid, Skeleton, theme } from 'antd'
+import { Alert, Grid, Skeleton, theme } from 'antd'
+import { MessageOutlined } from '@ant-design/icons'
 import { api } from '../../api/client'
 import { useAuth } from '../../auth/AuthContext'
 import { useCurrentBuilding } from '../../building/CurrentBuilding'
@@ -9,6 +10,7 @@ import type { ChatConversation } from '../../types'
 import ChatThread from './ChatThread'
 import ConversationList from './ConversationList'
 import NewChatModal from './NewChatModal'
+import { EmptyState } from '../../components/ui'
 
 /**
  * Tin nhắn: nhóm chung của tòa và chat 1-1.
@@ -74,11 +76,13 @@ export default function ChatPage() {
   ) : isLoading ? (
     <Skeleton active style={{ padding: 16 }} />
   ) : (
-    <Empty
-      style={{ margin: 'auto' }}
-      image={Empty.PRESENTED_IMAGE_SIMPLE}
-      description={selectedId && data ? 'Không tìm thấy cuộc trò chuyện này' : 'Chọn một cuộc trò chuyện'}
-    />
+    <div style={{ margin: 'auto' }}>
+      <EmptyState
+        compact
+        icon={<MessageOutlined />}
+        title={selectedId && data ? 'Không tìm thấy cuộc trò chuyện này' : 'Chọn một cuộc trò chuyện'}
+      />
+    </div>
   )
 
   return (
@@ -86,10 +90,10 @@ export default function ChatPage() {
       <div
         style={{
           // Trừ chiều cao thanh trên; dvh để thanh địa chỉ điện thoại không che ô nhập
-          height: 'calc(100dvh - 64px)',
+          height: `calc(100dvh - ${isDesktop ? 64 : 56}px)`,
           display: 'flex',
           maxWidth: 1120,
-          margin: '0 auto',
+          margin: 0,
           borderInline: isDesktop ? `1px solid ${token.colorBorderSecondary}` : undefined,
         }}
       >

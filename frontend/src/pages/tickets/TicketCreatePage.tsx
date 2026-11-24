@@ -48,7 +48,7 @@ export default function TicketCreatePage() {
   if (profile?.user.role !== 'TENANT') return <Navigate to="/tickets" replace />
 
   return (
-    <div className="page" style={{ maxWidth: 640 }}>
+    <div className="page page--narrow">
       <Button
         type="link"
         icon={<ArrowLeftOutlined />}

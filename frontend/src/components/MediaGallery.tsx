@@ -25,14 +25,7 @@ export default function MediaGallery({ items }: { items: MediaItem[] }) {
         </Image.PreviewGroup>
       )}
       {videos.map((m) => (
-        <video
-          key={m.id}
-          src={m.url}
-          controls
-          preload="metadata"
-          playsInline
-          style={{ width: '100%', maxWidth: 480, borderRadius: 8, background: '#000' }}
-        />
+        <video key={m.id} src={m.url} controls preload="metadata" playsInline className="ui-video" />
       ))}
     </Space>
   )
