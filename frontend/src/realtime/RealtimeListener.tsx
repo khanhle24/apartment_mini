@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { App } from 'antd'
 import { io, type Socket } from 'socket.io-client'
 import { getAccessToken, refreshAccessToken } from '../api/client'
+import { useAuth } from '../auth/AuthContext'
 import type { AppNotification } from '../types'
 
 /** Sau khi nhận thông báo mới, làm mới các dữ liệu có thể đã đổi (hóa đơn, thanh toán, bảng thông báo...). */
@@ -29,6 +30,7 @@ export default function RealtimeListener() {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const { notification } = App.useApp()
+  const { reloadProfile } = useAuth()
 
   useEffect(() => {
     let closed = false
@@ -51,6 +53,8 @@ export default function RealtimeListener() {
     }
 
     socket.on('notification', (item: AppNotification) => {
+      // Xe được duyệt / hủy đổi việc người thuê có thấy mục Lịch lấy xe hay không
+      if (item.type.startsWith('VEHICLE_')) reloadProfile().catch(() => undefined)
       for (const queryKey of REFRESH_KEYS) queryClient.invalidateQueries({ queryKey })
       notification.info({
         message: item.title,
@@ -74,7 +78,7 @@ export default function RealtimeListener() {
       socket.removeAllListeners()
       socket.disconnect()
     }
-  }, [navigate, notification, queryClient])
+  }, [navigate, notification, queryClient, reloadProfile])
 
   return null
 }

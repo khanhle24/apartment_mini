@@ -5,6 +5,7 @@ import { isValidPlate, normalizePlate } from '../../lib/phone.js'
 import { paginate } from '../../lib/pagination.js'
 import { prisma } from '../../lib/prisma.js'
 import { assertBuildingAccess } from '../../middleware/auth.js'
+import { notify } from '../../lib/notify.js'
 import { dropFutureRegistrations } from '../pickups/pickups.service.js'
 
 export const VEHICLE_SELECT = {
@@ -149,6 +150,13 @@ const TRANSITIONS = {
   deactivate: { from: ['PENDING', 'APPROVED'], to: 'INACTIVE', action: 'VEHICLE_DEACTIVATED' },
 }
 
+const NOTIFY_TYPE = { approve: 'VEHICLE_APPROVED', reject: 'VEHICLE_REJECTED', deactivate: 'VEHICLE_DEACTIVATED' }
+const NOTIFY_TITLE = {
+  approve: 'Xe của bạn đã được duyệt. Bạn có thể đăng ký giờ lấy xe.',
+  reject: 'Đăng ký xe của bạn chưa được duyệt',
+  deactivate: 'Quản lý đã hủy đăng ký một xe của bạn',
+}
+
 /** Duyệt / từ chối / hủy đăng ký xe. */
 export async function changeVehicleStatus(req, id, kind, reason) {
   const t = TRANSITIONS[kind]
@@ -176,6 +184,13 @@ export async function changeVehicleStatus(req, id, kind, reason) {
     entityId: id,
     buildingId: vehicle.buildingId,
     meta: { plate: vehicle.plate, ...(reason && { reason }) },
+  })
+  // Báo chủ xe (không nêu biển số). Được duyệt thì họ bắt đầu thấy mục Lịch lấy xe.
+  await notify(prisma, [vehicle.ownerId], {
+    type: NOTIFY_TYPE[kind],
+    title: NOTIFY_TITLE[kind],
+    body: kind === 'reject' ? (reason ?? null) : null,
+    link: kind === 'approve' ? '/pickups' : '/my-room',
   })
   return shape(updated)
 }

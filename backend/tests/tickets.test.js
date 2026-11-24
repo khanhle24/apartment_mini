@@ -342,3 +342,17 @@ describe('Ẩn danh người đã chuyển đi', () => {
     assert.ok(!comment.body.includes('0912345678'))
   })
 })
+
+describe('Thứ tự danh sách', () => {
+  test('phiếu còn mở lên trước; phiếu gấp đã hoàn thành không chiếm đầu danh sách', async () => {
+    const urgentOld = (await create('tenantA', { title: 'Gấp đã xong', priority: 'URGENT' })).body
+    await call('managerA', 'post', `/api/tickets/${urgentOld.id}/status`, { action: 'done' })
+    await create('other', { title: 'Phiếu thường mới' })
+    await create('mate', { title: 'Phiếu gấp mới', priority: 'URGENT' })
+    const res = await call('managerA', 'get', `/api/tickets?buildingId=${A.id}`)
+    assert.deepEqual(
+      res.body.items.map((t) => t.title),
+      ['Phiếu gấp mới', 'Phiếu thường mới', 'Gấp đã xong'],
+    )
+  })
+})

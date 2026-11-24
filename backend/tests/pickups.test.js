@@ -321,3 +321,27 @@ describe('Hồ sơ: chỉ người có xe đã duyệt mới thấy chức năng
     assert.equal((await call('managerA', 'get', '/api/auth/me')).body.hasApprovedVehicle, false)
   })
 })
+
+describe('Báo chủ xe khi quản lý duyệt / từ chối / hủy', () => {
+  test('chỉ báo đúng chủ xe, không nêu biển số; duyệt thì dẫn tới Lịch lấy xe', async () => {
+    const pending = await vehicleOf(users.tenantA, { status: 'PENDING' })
+    const other = await vehicleOf(users.other, { status: 'PENDING' })
+    assert.equal((await call('managerA', 'post', `/api/vehicles/${pending.id}/approve`)).status, 200)
+    const approved = await prisma.notification.findMany({
+      where: { userId: users.tenantA.id, type: 'VEHICLE_APPROVED' },
+    })
+    assert.equal(approved.length, 1)
+    assert.equal(approved[0].link, '/pickups')
+    assert.ok(!JSON.stringify(approved[0]).includes(pending.plate))
+
+    assert.equal(
+      (await call('managerA', 'post', `/api/vehicles/${other.id}/reject`, { reason: 'Biển số mờ' })).status,
+      200,
+    )
+    const rejected = await prisma.notification.findFirstOrThrow({
+      where: { userId: users.other.id, type: 'VEHICLE_REJECTED' },
+    })
+    assert.equal(rejected.body, 'Biển số mờ')
+    assert.equal(await prisma.notification.count({ where: { userId: users.tenantA.id, type: 'VEHICLE_REJECTED' } }), 0)
+  })
+})

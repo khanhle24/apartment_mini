@@ -96,8 +96,9 @@ export async function list(access, { buildingId, status, category, priority, q, 
       {
         where,
         select: LIST_SELECT,
-        // Gấp lên trước, rồi phiếu mới nhất
-        orderBy: [{ priority: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+        // Phiếu còn mở lên trước (thứ tự trạng thái: Mới, Đang xử lý, Hoàn thành, Từ chối), trong đó phiếu gấp trước, rồi mới nhất.
+        // Phiếu gấp đã xong không được chiếm đầu danh sách.
+        orderBy: [{ status: 'asc' }, { priority: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
       },
       pagination,
     ),
