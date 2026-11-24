@@ -266,12 +266,42 @@ export const statusStyles = {
 export function badgeColors(style: Pick<StatusStyle, 'tone' | 'variant'>, mode: ThemeMode = 'light') {
   const c = semantic[mode]
   const map: Record<Tone, { solid: string; onSolid: string; soft: string; softText: string; line: string }> = {
-    neutral: { solid: c.textSecondary, onSolid: c.bgSurface, soft: c.neutralSoft, softText: c.neutralSoftText, line: c.borderStrong },
-    primary: { solid: c.primary, onSolid: c.onPrimary, soft: c.primarySoft, softText: c.primarySoftText, line: c.primary },
+    neutral: {
+      solid: c.textSecondary,
+      onSolid: c.bgSurface,
+      soft: c.neutralSoft,
+      softText: c.neutralSoftText,
+      line: c.borderStrong,
+    },
+    primary: {
+      solid: c.primary,
+      onSolid: c.onPrimary,
+      soft: c.primarySoft,
+      softText: c.primarySoftText,
+      line: c.primary,
+    },
     accent: { solid: c.accent, onSolid: c.onAccent, soft: c.accentSoft, softText: c.accentSoftText, line: c.accent },
-    success: { solid: c.success, onSolid: c.bgSurface, soft: c.successSoft, softText: c.successSoftText, line: c.success },
-    warning: { solid: c.warning, onSolid: c.bgSurface, soft: c.warningSoft, softText: c.warningSoftText, line: c.warning },
-    danger: { solid: c.dangerSolid, onSolid: palette.white, soft: c.dangerSoft, softText: c.dangerSoftText, line: c.danger },
+    success: {
+      solid: c.success,
+      onSolid: c.bgSurface,
+      soft: c.successSoft,
+      softText: c.successSoftText,
+      line: c.success,
+    },
+    warning: {
+      solid: c.warning,
+      onSolid: c.bgSurface,
+      soft: c.warningSoft,
+      softText: c.warningSoftText,
+      line: c.warning,
+    },
+    danger: {
+      solid: c.dangerSolid,
+      onSolid: palette.white,
+      soft: c.dangerSoft,
+      softText: c.dangerSoftText,
+      line: c.danger,
+    },
   }
   const t = map[style.tone]
   switch (style.variant) {
@@ -297,6 +327,14 @@ export function buildTheme(mode: ThemeMode): ThemeConfig {
       colorSuccess: c.success,
       colorWarning: c.warning,
       colorError: c.danger,
+      colorInfoBg: c.primarySoft,
+      colorInfoBorder: c.primarySoft,
+      colorSuccessBg: c.successSoft,
+      colorSuccessBorder: c.successSoft,
+      colorWarningBg: c.warningSoft,
+      colorWarningBorder: c.warningSoft,
+      colorErrorBg: c.dangerSoft,
+      colorErrorBorder: c.dangerSoft,
       colorLink: c.primary,
       colorLinkHover: c.primaryHover,
       colorTextLightSolid: c.onPrimary,
