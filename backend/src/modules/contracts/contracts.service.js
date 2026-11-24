@@ -5,6 +5,12 @@ import { paginate } from '../../lib/pagination.js'
 import { prisma } from '../../lib/prisma.js'
 import { vnToday } from '../../lib/time.js'
 import { assertBuildingAccess } from '../../middleware/auth.js'
+import {
+  applyMoveOutLimit,
+  cancelBuyerReservations,
+  liftMoveOutLimit,
+  withdrawSellerListings,
+} from '../market/market.service.js'
 import { dropFutureRegistrations } from '../pickups/pickups.service.js'
 import { createAccount } from '../users/users.service.js'
 
@@ -216,6 +222,8 @@ async function applyMoveOutNotice(req, tx, contract, member, plannedLeaveOn) {
   const lateNotice = daysNotice < contract.noticeDays
 
   await tx.contractMember.update({ where: { id: member.id }, data: { status: 'LEAVING', plannedLeaveOn } })
+  // Bài đang bán thành "Pass đồ" và không được quá ngày chuyển đi (SPEC 5.2)
+  await applyMoveOutLimit(tx, { userId: member.user.id, buildingId: contract.buildingId, plannedLeaveOn })
   await audit(req, 'MOVE_OUT_NOTICE', {
     entity: 'ContractMember',
     entityId: member.id,
@@ -240,6 +248,7 @@ export async function cancelMoveOutNotice(req, contractId, memberId) {
     const member = findMember(contract, memberId)
     if (member.status !== 'LEAVING') throw badRequest('Người này chưa báo chuyển đi')
     await tx.contractMember.update({ where: { id: memberId }, data: { status: 'ACTIVE', plannedLeaveOn: null } })
+    await liftMoveOutLimit(tx, { userId: member.user.id, buildingId: contract.buildingId })
     await audit(req, 'MOVE_OUT_NOTICE_CANCELLED', {
       entity: 'ContractMember',
       entityId: memberId,
@@ -285,10 +294,9 @@ export async function handover(req, contractId, memberId, { leftOn, newRepresent
       data: { status: 'INACTIVE', deactivatedAt: now },
     })
     await dropFutureRegistrations(tx, { userId })
-    const listings = await tx.listing.updateMany({
-      where: { sellerId: userId, buildingId: contract.buildingId, status: 'ACTIVE' },
-      data: { status: 'WITHDRAWN' },
-    })
+    // Hạ bài đang bán (hủy đặt giữ trên đó) và giải phóng số lượng người này đang giữ của người khác
+    const listings = { count: await withdrawSellerListings(tx, { userId, buildingId: contract.buildingId }) }
+    await cancelBuyerReservations(tx, { userId })
     await tx.conversationMember.updateMany({
       // Rút khỏi nhóm chung và mọi cuộc chat 1-1 trong tòa
       where: { userId, leftAt: null, conversation: { buildingId: contract.buildingId } },
@@ -445,14 +453,18 @@ export async function myMoveOutNotice(req, plannedLeaveOn) {
 export async function myCancelMoveOut(req) {
   const residency = req.access.residency
   if (!residency || residency.status !== 'LEAVING') throw badRequest('Bạn chưa báo chuyển đi')
-  await prisma.contractMember.update({
-    where: { id: residency.memberId },
-    data: { status: 'ACTIVE', plannedLeaveOn: null },
-  })
-  await audit(req, 'MOVE_OUT_NOTICE_CANCELLED', {
-    entity: 'ContractMember',
-    entityId: residency.memberId,
-    buildingId: residency.buildingId,
+  await prisma.$transaction(async (tx) => {
+    await tx.contractMember.update({
+      where: { id: residency.memberId },
+      data: { status: 'ACTIVE', plannedLeaveOn: null },
+    })
+    await liftMoveOutLimit(tx, { userId: req.access.userId, buildingId: residency.buildingId })
+    await audit(req, 'MOVE_OUT_NOTICE_CANCELLED', {
+      entity: 'ContractMember',
+      entityId: residency.memberId,
+      buildingId: residency.buildingId,
+      tx,
+    })
   })
 }
 

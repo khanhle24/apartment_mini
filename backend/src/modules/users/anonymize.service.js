@@ -78,6 +78,9 @@ export async function anonymizeUser(userId, now = new Date()) {
     // Tin nhắn chat đã gửi: xóa nội dung (giữ dòng để thứ tự hội thoại của người khác không bị lệch)
     await tx.message.updateMany({ where: { senderId: userId }, data: { body: '' } })
     await tx.chatBlock.deleteMany({ where: { OR: [{ blockerId: userId }, { blockedId: userId }] } })
+    // Mô tả bài chợ và lý do báo cáo là văn bản tự do có thể chứa tên, SĐT: xóa (tiêu đề món đồ giữ lại)
+    await tx.listing.updateMany({ where: { sellerId: userId }, data: { description: '' } })
+    await tx.listingReport.updateMany({ where: { reporterId: userId }, data: { reason: 'Nội dung đã được xóa' } })
     // Địa chỉ IP và trình duyệt trong nhật ký đăng nhập cũng là dữ liệu cá nhân; giữ lại hành động, bỏ dấu vết thiết bị
     await tx.auditLog.updateMany({ where: { actorId: userId }, data: { ip: null, userAgent: null } })
     await tx.refreshToken.deleteMany({ where: { userId } })

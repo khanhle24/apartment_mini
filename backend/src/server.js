@@ -8,6 +8,7 @@ import { anonymizeFormerResidents } from './modules/users/anonymize.service.js'
 import { initRealtime, closeRealtime } from './lib/realtime.js'
 import { startDispatcher } from './modules/notifications/dispatcher.js'
 import { cleanupOrphans } from './modules/media/media.service.js'
+import { runMarketMaintenance } from './modules/market/market.jobs.js'
 import { announceLockedLists } from './modules/pickups/pickups.service.js'
 import { ensureStorage } from './lib/storage.js'
 
@@ -48,6 +49,15 @@ const runMediaCleanup = () =>
     .catch((error) => logger.error({ err: error }, 'Dọn tệp bỏ dở thất bại'))
 cron.schedule('30 3 * * *', runMediaCleanup, { timezone: 'Asia/Ho_Chi_Minh' })
 runMediaCleanup()
+// Mỗi 10 phút: bài chợ hết hạn, đặt giữ quá 48 giờ tự hủy; dọn ảnh bài đã kết thúc từ lâu.
+const runMarket = () =>
+  runMarketMaintenance()
+    .then(
+      (r) => (r.expiredListings || r.expiredReservations || r.removedMedia) && logger.info(r, 'Bảo trì chợ chung cư'),
+    )
+    .catch((error) => logger.error({ err: error }, 'Bảo trì chợ chung cư thất bại'))
+cron.schedule('*/10 * * * *', runMarket, { timezone: 'Asia/Ho_Chi_Minh' })
+runMarket()
 ensureStorage().catch((error) => logger.error({ err: error }, 'Không tạo được thư mục lưu tệp'))
 
 // Realtime + bộ gửi thông báo (app và Web Push)

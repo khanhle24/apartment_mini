@@ -111,8 +111,33 @@ async function main() {
       data: {
         buildingId: building.id,
         type: 'BUILDING',
+        key: `B:${building.id}`,
         members: { create: [manager, tenantA, tenantB].map((u) => ({ userId: u.id })) },
       },
+    })
+  }
+
+  // Vài bài chợ mẫu (chỉ tạo khi tòa chưa có bài nào)
+  if (!(await prisma.listing.count({ where: { buildingId: building.id } }))) {
+    const day = 86_400_000
+    await prisma.listing.createMany({
+      data: [
+        {
+          sellerId: tenantA.id,
+          category: 'HOUSEHOLD',
+          title: 'Quạt đứng Senko còn mới 90%',
+          price: 150000,
+          quantity: 1,
+        },
+        { sellerId: tenantA.id, category: 'BOOKS', title: 'Sách luyện thi THPT (trọn bộ)', price: 0, quantity: 3 },
+        { sellerId: tenantB.id, category: 'FURNITURE', title: 'Bàn học gỗ 1m2', price: 300000, quantity: 1 },
+      ].map((l) => ({
+        ...l,
+        buildingId: building.id,
+        condition: 'USED',
+        description: 'Hàng mẫu để thử chức năng chợ. Nhắn tin để hẹn xem hàng.',
+        expiresAt: new Date(Date.now() + 14 * day),
+      })),
     })
   }
 

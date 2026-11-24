@@ -518,6 +518,8 @@ export interface ChatMessage {
   hidden: boolean
   /** Tài khoản người gửi đã ẩn danh nên nội dung bị xóa */
   removed: boolean
+  /** Thẻ bài đăng chợ đính kèm */
+  listing: { id: number; title: string; price: number; status: ListingStatus; cover: MediaItem | null } | null
   createdAt: string
 }
 
@@ -526,4 +528,99 @@ export interface ChatPerson {
   fullName: string
   role: Role
   roomCode: string | null
+}
+
+// ───────────── Chợ chung cư ─────────────
+
+export type ListingCategory = 'ELECTRONICS' | 'BOOKS' | 'HOUSEHOLD' | 'CLOTHES' | 'FURNITURE' | 'OTHER'
+export type ListingStatus = 'ACTIVE' | 'SOLD_OUT' | 'EXPIRED' | 'WITHDRAWN' | 'REMOVED'
+export type ReservationStatus = 'PENDING' | 'CONFIRMED' | 'REJECTED' | 'COMPLETED' | 'CANCELLED' | 'EXPIRED'
+
+export const LISTING_CATEGORY: Record<ListingCategory, string> = {
+  ELECTRONICS: 'Đồ công nghệ',
+  BOOKS: 'Sách',
+  HOUSEHOLD: 'Đồ gia dụng',
+  CLOTHES: 'Quần áo',
+  FURNITURE: 'Nội thất',
+  OTHER: 'Khác',
+}
+
+export const LISTING_STATUS: Record<ListingStatus, { label: string; color: string }> = {
+  ACTIVE: { label: 'Đang bán', color: 'green' },
+  SOLD_OUT: { label: 'Hết hàng', color: 'default' },
+  EXPIRED: { label: 'Hết hạn', color: 'default' },
+  WITHDRAWN: { label: 'Đã gỡ', color: 'default' },
+  REMOVED: { label: 'Bị gỡ', color: 'red' },
+}
+
+export const RESERVATION_STATUS: Record<ReservationStatus, { label: string; color: string }> = {
+  PENDING: { label: 'Chờ xác nhận', color: 'orange' },
+  CONFIRMED: { label: 'Đã xác nhận', color: 'blue' },
+  REJECTED: { label: 'Bị từ chối', color: 'red' },
+  COMPLETED: { label: 'Đã giao', color: 'green' },
+  CANCELLED: { label: 'Đã hủy', color: 'default' },
+  EXPIRED: { label: 'Quá hạn', color: 'default' },
+}
+
+export interface ListingRow {
+  id: number
+  buildingId: number
+  title: string
+  category: ListingCategory
+  condition: 'NEW' | 'USED'
+  /** 0 = Miễn phí */
+  price: number
+  quantity: number
+  /** Số còn có thể đặt giữ (đã trừ phần đang được giữ) */
+  available: number
+  isMoveOutSale: boolean
+  expiresAt: string
+  status: ListingStatus
+  createdAt: string
+  seller: { id: number; fullName: string; roomCode: string | null }
+  cover: MediaItem | null
+  imageCount: number
+  mine: boolean
+  /** Chỉ ở "Bài của tôi" */
+  pendingCount?: number
+}
+
+export interface ListingReservation {
+  id: number
+  quantity: number
+  status: ReservationStatus
+  expiresAt: string
+  createdAt: string
+}
+
+export interface ListingDetail extends ListingRow {
+  description: string
+  images: MediaItem[]
+  removedReason: string | null
+  /** Số báo cáo đang chờ (chỉ quản lý) */
+  openReports?: number
+  myReservation: ListingReservation | null
+  /** Người bán và quản lý thấy ai đang đặt giữ */
+  reservations: (ListingReservation & { buyer: { id: number; fullName: string; roomCode: string | null } })[]
+}
+
+export interface MyReservationRow extends ListingReservation {
+  listing: {
+    id: number
+    title: string
+    price: number
+    status: ListingStatus
+    seller: { id: number; fullName: string }
+    cover: MediaItem | null
+  }
+}
+
+export interface ListingReportRow {
+  id: number
+  reason: string
+  status: 'OPEN' | 'RESOLVED' | 'DISMISSED'
+  createdAt: string
+  handledAt: string | null
+  reporter: { id: number; fullName: string }
+  listing: { id: number; title: string; status: ListingStatus; seller: { id: number; fullName: string } }
 }

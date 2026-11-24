@@ -21,6 +21,10 @@ const REFRESH_KEYS = [
   ['tickets'],
   ['ticket'],
   ['pickups'],
+  ['market-listings'],
+  ['market-listing'],
+  ['market-my'],
+  ['market-reports'],
 ]
 
 /**

@@ -65,6 +65,18 @@ Tài liệu này không phải tư vấn pháp lý. Quy định về dữ liệu
 - ✅ Realtime không gây bão yêu cầu: tin đến được đưa thẳng vào màn hình, danh sách và số chưa đọc được làm mới gộp (một lần mỗi 1,5 giây), tránh chạm giới hạn 300 yêu cầu/phút.
 - ⬜ Chưa có báo cáo tin nhắn riêng cho quản lý (chat riêng không ai khác đọc được, đây là chủ ý); chưa có thông báo đẩy cho tin nhắn (chỉ số chưa đọc và realtime khi đang mở app).
 
+### Chợ chung cư (GĐ6)
+
+- ✅ Chợ chỉ hiển thị trong tòa của người xem: người thuê chỉ thấy bài đang bán và còn hạn của tòa mình; tòa khác, quản lý tòa khác, người đã chuyển đi không xem được (có test ma trận quyền cho mọi route).
+- ✅ Người bán, người mua và tòa luôn lấy từ token / lượt ở, không nhận từ body. Người bán không đặt giữ món của chính mình; chỉ người bán xử lý lượt đặt giữ của bài mình (người khác nhận 404).
+- ✅ **Không giữ vượt số lượng:** đặt giữ, xác nhận, giao, hủy đều khóa dòng bài đăng (`SELECT … FOR UPDATE`); mỗi người chỉ có một lượt đang hiệu lực cho một bài (index duy nhất một phần). Có test hai người đặt đơn vị cuối cùng cùng lúc.
+- ✅ Đặt giữ chờ quá 48 giờ không còn giữ hàng ngay (lọc theo thời gian) và tự hủy bằng tác vụ định kỳ 10 phút; bài hết hạn ẩn ngay và đổi trạng thái cùng tác vụ đó.
+- ✅ Thời hạn đúng SPEC 5.2; báo chuyển đi chuyển bài đang bán thành Pass đồ và rút hạn về ngày chuyển đi; bàn giao hạ bài và hủy đặt giữ của người đi.
+- ✅ Quản lý / admin gỡ bài phải ghi lý do, có audit (`LISTING_REMOVED`, không ghi lý do); người bán nhận thông báo kèm lý do. Báo cáo: mỗi người một báo cáo mỗi bài, tối đa 10 báo cáo/24 giờ.
+- ✅ Ảnh bài đăng: chỉ ảnh (JPEG/PNG/WebP, ≤ 10MB, tối đa 6), chỉ tệp của chính người đăng, cùng tòa, chưa dùng; tải về bằng đường dẫn ký ngắn hạn. Ảnh của bài đã kết thúc quá 60 ngày bị xóa. Ẩn danh xóa mô tả bài và lý do báo cáo.
+- ✅ Thẻ bài đăng trong chat chỉ gắn vào chat riêng và là bài đang bán của chính tòa.
+- ⬜ Chưa có đánh giá người bán / người mua; hệ thống không giữ tiền nên tranh chấp giao nhận do hai bên tự giải quyết (có thể báo cáo bài).
+
 ### Hóa đơn & thanh toán (GĐ2)
 
 - ✅ Người thuê chỉ xem được hóa đơn của hợp đồng mình từng ở, và chỉ các kỳ mình có mặt; nháp và hóa đơn đã hủy không hiện. Hóa đơn không được phép xem trả 404 giống hóa đơn không tồn tại (không lộ sự tồn tại).

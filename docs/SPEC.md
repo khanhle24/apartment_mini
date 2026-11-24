@@ -148,6 +148,13 @@ Bài hết hạn tự ẩn ngay (lọc theo `expires_at`), một tác vụ đị
 3. Giao nhận và trả tiền trực tiếp giữa hai bên. **Hệ thống không giữ tiền.**
 4. Người bán bấm **Đã giao** → số lượng giảm; về 0 thì *Hết hàng*. Đặt giữ quá 48 giờ không xác nhận thì tự hủy.
 
+### 5.4a Quyết định khi làm (GĐ6)
+- Ảnh bài đăng lưu trên ổ đĩa server như phiếu hỗ trợ; chỉ ảnh, không video.
+- "Nhắn người bán" mở chat 1-1 và đính kèm **thẻ bài đăng** vào tin nhắn đầu tiên (thẻ gắn trong tin nhắn, bấm để xem bài).
+- Số lượng đang giữ = lượt đã xác nhận + lượt chờ xác nhận còn hạn. Mỗi người một lượt đặt giữ đang hiệu lực cho một bài; người bán xác nhận rồi mới bấm Đã giao. Hủy được: người mua (chờ hoặc đã xác nhận), người bán (đã xác nhận).
+- Người sắp chuyển đi chọn 7 hoặc 14 ngày, hạn bị rút về cuối ngày chuyển đi nếu vượt; khi báo chuyển đi, bài đang bán tự thành Pass đồ; hủy báo thì về bài thường. Gia hạn kéo dài thêm từ hạn hiện tại.
+- Mỗi người bán tối đa 20 bài đang bán. Báo cáo tối đa 10 mỗi ngày. Báo lại bài đã bị bỏ qua thì mở lại báo cáo.
+
 ### 5.5 Khác
 - Tab riêng **Pass đồ** cho bài của người sắp chuyển đi.
 - Nút **Báo cáo** bài vi phạm → vào hàng chờ của quản lý.

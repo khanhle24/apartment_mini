@@ -37,3 +37,6 @@ export const formatPeriod = (value: string | Date) => {
   const d = dayjs(value)
   return `${d.format('MM')}/${d.year()}`
 }
+
+/** Giá bán trong chợ: 0đ hiển thị "Miễn phí" */
+export const priceLabel = (price: number) => (price === 0 ? 'Miễn phí' : formatMoney(price))

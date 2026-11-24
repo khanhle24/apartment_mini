@@ -69,9 +69,14 @@ export function createChatRouter(limiters) {
   router.post(
     '/conversations/:id/messages',
     limiters.chatSend,
-    validate({ params: idParam, body: z.object({ body: z.string().max(chat.MAX_BODY * 2) }) }),
+    validate({
+      params: idParam,
+      body: z.object({ body: z.string().max(chat.MAX_BODY * 2), listingId: z.number().int().positive().optional() }),
+    }),
     async (req, res) => {
-      res.status(201).json(await chat.sendMessage(req, req.valid.params.id, req.valid.body.body))
+      res
+        .status(201)
+        .json(await chat.sendMessage(req, req.valid.params.id, req.valid.body.body, req.valid.body.listingId))
     },
   )
 

@@ -33,6 +33,9 @@ import TicketsPage from '../pages/tickets/TicketsPage'
 import TicketCreatePage from '../pages/tickets/TicketCreatePage'
 import TicketDetailPage from '../pages/tickets/TicketDetailPage'
 import ChatPage from '../pages/chat/ChatPage'
+import MarketPage from '../pages/market/MarketPage'
+import ListingCreatePage from '../pages/market/ListingCreatePage'
+import ListingDetailPage from '../pages/market/ListingDetailPage'
 
 /** Trang đã làm, theo đường dẫn menu. Đường dẫn chưa có ở đây hiển thị "Đang xây dựng". */
 const PAGES: Record<string, ComponentType> = {
@@ -50,6 +53,7 @@ const PAGES: Record<string, ComponentType> = {
   '/pickups': PickupsPage,
   '/tickets': TicketsPage,
   '/chat': ChatPage,
+  '/market': MarketPage,
 }
 
 function FullScreenSpin() {
@@ -121,6 +125,12 @@ export default function AppRoutes() {
             <Route path="tickets/new" element={<TicketCreatePage />} />
             <Route path="tickets/:id" element={<TicketDetailPage />} />
             <Route path="chat/:id" element={<ChatPage />} />
+          </>
+        )}
+        {profile && !profile.readOnly && (
+          <>
+            {profile.user.role === 'TENANT' && <Route path="market/new" element={<ListingCreatePage />} />}
+            <Route path="market/:id" element={<ListingDetailPage />} />
           </>
         )}
         <Route path="invoices/:id" element={<InvoiceDetailPage />} />

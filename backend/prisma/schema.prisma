@@ -617,13 +617,16 @@ model MediaFile {
   storageKey     String    @unique // Đường dẫn tương đối trong thư mục lưu trữ, do server tự đặt
   ticketId       Int?
   announcementId Int?
+  listingId      Int?
   createdAt      DateTime  @default(now())
 
   building     Building      @relation(fields: [buildingId], references: [id])
   uploadedBy   User          @relation("MediaUploader", fields: [uploadedById], references: [id])
   ticket       Ticket?       @relation(fields: [ticketId], references: [id], onDelete: Cascade)
   announcement Announcement? @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  listing      Listing?      @relation(fields: [listingId], references: [id], onDelete: Cascade)
 
+  @@index([listingId])
   @@index([ticketId])
   @@index([announcementId])
   @@index([uploadedById, createdAt])
@@ -665,23 +668,14 @@ model Listing {
   building      Building        @relation(fields: [buildingId], references: [id])
   seller        User            @relation("ListingSeller", fields: [sellerId], references: [id])
   removedBy     User?           @relation("ListingRemover", fields: [removedById], references: [id])
-  images        ListingImage[]
+  media         MediaFile[]
+  messages      Message[]
   reservations  Reservation[]
   reports       ListingReport[]
   conversations Conversation[]
 
   @@index([buildingId, status, expiresAt])
   @@index([sellerId])
-}
-
-model ListingImage {
-  id        Int     @id @default(autoincrement())
-  listingId Int
-  url       String
-  publicId  String?
-  position  Int     @default(0)
-
-  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
 }
 
 model Reservation {
@@ -761,8 +755,10 @@ model Message {
   body           String
   hiddenAt       DateTime?
   hiddenById     Int?
+  listingId      Int? // Thẻ bài đăng chợ đính kèm tin nhắn
   createdAt      DateTime  @default(now())
 
+  listing      Listing?     @relation(fields: [listingId], references: [id], onDelete: SetNull)
   conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   sender       User         @relation("MessageSender", fields: [senderId], references: [id])
   hiddenBy     User?        @relation("MessageHider", fields: [hiddenById], references: [id])

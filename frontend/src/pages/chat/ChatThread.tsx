@@ -1,12 +1,22 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Alert, App, Button, Dropdown, Flex, Grid, Input, Popconfirm, Skeleton, Tag, Typography, theme } from 'antd'
-import { ArrowLeftOutlined, EyeInvisibleOutlined, MoreOutlined, SendOutlined, StopOutlined } from '@ant-design/icons'
+import {
+  ArrowLeftOutlined,
+  CloseOutlined,
+  EyeInvisibleOutlined,
+  MoreOutlined,
+  PictureOutlined,
+  SendOutlined,
+  StopOutlined,
+} from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { api, errorMessage } from '../../api/client'
 import { useAuth } from '../../auth/AuthContext'
 import { useCurrentBuilding } from '../../building/CurrentBuilding'
-import type { ChatConversation, ChatMessage } from '../../types'
+import type { ChatConversation, ChatMessage, ListingDetail } from '../../types'
+import { priceLabel } from '../../utils/format'
 import { addMessageToCache, scheduleChatListRefresh } from './chatCache'
 
 interface Props {
@@ -35,6 +45,30 @@ export default function ChatThread({ conversation, onBack, showBack }: Props) {
   const isStaff = profile?.user.role === 'MANAGER'
   const buildingId = isStaff ? (currentBuildingId ?? undefined) : undefined
   const [text, setText] = useState('')
+  const navigate = useNavigate()
+
+  // Đến từ nút "Nhắn người bán" trong chợ: đính kèm thẻ bài đăng vào tin nhắn đầu tiên
+  const [searchParams, setSearchParams] = useSearchParams()
+  const listingParam = Number(searchParams.get('listing')) || null
+  const [dismissedListing, setDismissedListing] = useState(false)
+  const attachedListing = useQuery({
+    queryKey: ['market-listing', listingParam],
+    enabled: Boolean(listingParam) && !dismissedListing && conversation.type === 'DIRECT',
+    retry: false,
+    queryFn: async () => (await api.get<ListingDetail>(`/market/listings/${listingParam}`)).data,
+  })
+  const attach = attachedListing.data?.status === 'ACTIVE' && !dismissedListing ? attachedListing.data : null
+  useEffect(() => {
+    if (attach && text === '') setText('Mình quan tâm món này, còn không bạn?')
+    // chỉ gợi ý một lần khi bài đính kèm vừa tải xong
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [attach?.id])
+  const dropAttachment = () => {
+    setDismissedListing(true)
+    const next = new URLSearchParams(searchParams)
+    next.delete('listing')
+    setSearchParams(next, { replace: true })
+  }
 
   const listRef = useRef<HTMLDivElement>(null)
   const stickToBottom = useRef(true)
@@ -55,9 +89,10 @@ export default function ChatThread({ conversation, onBack, showBack }: Props) {
 
   const send = useMutation({
     mutationFn: async (body: string) =>
-      (await api.post<ChatMessage>(`/chat/conversations/${id}/messages`, { body })).data,
+      (await api.post<ChatMessage>(`/chat/conversations/${id}/messages`, { body, listingId: attach?.id })).data,
     onSuccess: (sent) => {
       setText('')
+      if (attach) dropAttachment()
       stickToBottom.current = true
       addMessageToCache(queryClient, sent) // không gọi lại máy chủ
       scheduleChatListRefresh(queryClient)
@@ -285,6 +320,48 @@ export default function ChatThread({ conversation, onBack, showBack }: Props) {
                     >
                       {placeholder ?? m.body}
                     </div>
+                    {m.listing && !placeholder && (
+                      <Flex
+                        role="link"
+                        tabIndex={0}
+                        aria-label={`Bài đăng ${m.listing.title}`}
+                        gap={10}
+                        align="center"
+                        onClick={() => navigate(`/market/${m.listing?.id}`)}
+                        onKeyDown={(e) => e.key === 'Enter' && navigate(`/market/${m.listing?.id}`)}
+                        style={{
+                          cursor: 'pointer',
+                          marginTop: 4,
+                          padding: 8,
+                          maxWidth: 'min(85%, 320px)',
+                          borderRadius: 12,
+                          background: token.colorBgContainer,
+                          border: `1px solid ${token.colorBorderSecondary}`,
+                        }}
+                      >
+                        {m.listing.cover ? (
+                          <img
+                            src={m.listing.cover.url}
+                            alt=""
+                            style={{ width: 48, height: 48, borderRadius: 8, objectFit: 'cover' }}
+                          />
+                        ) : (
+                          <Flex
+                            align="center"
+                            justify="center"
+                            style={{ width: 48, height: 48, borderRadius: 8, background: token.colorPrimaryBg }}
+                          >
+                            <PictureOutlined />
+                          </Flex>
+                        )}
+                        <div style={{ minWidth: 0 }}>
+                          <Typography.Text strong ellipsis style={{ display: 'block' }}>
+                            {m.listing.title}
+                          </Typography.Text>
+                          <Typography.Text type="secondary">{priceLabel(m.listing.price)}</Typography.Text>
+                        </div>
+                      </Flex>
+                    )}
                     <Flex gap={8} align="center" style={{ marginInline: 8 }}>
                       <Typography.Text type="secondary" style={{ fontSize: 11 }}>
                         {dayjs(m.createdAt).format('HH:mm')}
@@ -316,6 +393,28 @@ export default function ChatThread({ conversation, onBack, showBack }: Props) {
         )}
       </div>
 
+      {attach && !conversation.blockedByMe && (
+        <Flex
+          align="center"
+          gap={8}
+          style={{
+            padding: '6px 12px',
+            background: token.colorPrimaryBg,
+            borderTop: `1px solid ${token.colorBorderSecondary}`,
+          }}
+        >
+          <Typography.Text ellipsis style={{ flex: 1 }}>
+            Đính kèm bài: <strong>{attach.title}</strong> · {priceLabel(attach.price)}
+          </Typography.Text>
+          <Button
+            type="text"
+            size="small"
+            icon={<CloseOutlined />}
+            aria-label="Bỏ đính kèm bài đăng"
+            onClick={dropAttachment}
+          />
+        </Flex>
+      )}
       {conversation.blockedByMe ? (
         <Alert
           type="warning"

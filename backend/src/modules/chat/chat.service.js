@@ -7,6 +7,7 @@ import { logger } from '../../lib/logger.js'
 import { prisma } from '../../lib/prisma.js'
 import { emitToUsers } from '../../lib/realtime.js'
 import { assertBuildingAccess, canAccessBuilding } from '../../middleware/auth.js'
+import { MEDIA_SELECT, mediaView } from '../media/media.service.js'
 
 export const MAX_BODY = 2000
 export const PAGE_SIZE = 30
@@ -16,6 +17,26 @@ export const MAX_NEW_DIRECT_PER_DAY = 10
 const MAX_BLOCKS = 200
 
 const USER_BRIEF = { id: true, fullName: true, role: true }
+/** Thẻ bài đăng chợ đính kèm tin nhắn. */
+const LISTING_CARD = {
+  select: {
+    id: true,
+    title: true,
+    price: true,
+    status: true,
+    media: { where: { kind: 'IMAGE' }, orderBy: { id: 'asc' }, take: 1, select: MEDIA_SELECT },
+  },
+}
+const cardOf = (listing) =>
+  listing
+    ? {
+        id: listing.id,
+        title: listing.title,
+        price: listing.price,
+        status: listing.status,
+        cover: listing.media[0] ? mediaView(listing.media[0]) : null,
+      }
+    : null
 
 // ───────────────────────── Tiện ích ─────────────────────────
 
@@ -164,6 +185,7 @@ const messageView = (m, { staff, rooms }) => {
     body: hidden && !staff ? null : m.body,
     hidden,
     removed: m.body === '', // tài khoản đã ẩn danh
+    listing: hidden && !staff ? null : cardOf(m.listing),
     createdAt: m.createdAt,
   }
 }
@@ -381,7 +403,7 @@ export async function listMessages(access, conversationId, { before, limit = PAG
     where: { conversationId, ...(before && { id: { lt: before } }) },
     orderBy: { id: 'desc' },
     take: limit + 1,
-    include: { sender: { select: USER_BRIEF } },
+    include: { sender: { select: USER_BRIEF }, listing: LISTING_CARD },
   })
   const hasMore = rows.length > limit
   const page = rows.slice(0, limit)
@@ -395,13 +417,21 @@ export async function listMessages(access, conversationId, { before, limit = PAG
   return { items: page.map((m) => messageView(m, { staff, rooms })), hasMore }
 }
 
-export async function sendMessage(req, conversationId, rawBody) {
+export async function sendMessage(req, conversationId, rawBody, listingId) {
   const { access } = req
   const body = cleanBody(rawBody)
   if (!body) throw badRequest('Nhập nội dung tin nhắn')
   if (body.length > MAX_BODY) throw badRequest(`Tin nhắn tối đa ${MAX_BODY} ký tự`)
 
   const conversation = await loadConversation(access, conversationId)
+  if (listingId != null) {
+    // Thẻ bài đăng chỉ gắn vào chat riêng, và là bài đang bán của chính tòa này
+    const listing = await prisma.listing.findFirst({
+      where: { id: listingId, buildingId: conversation.buildingId, status: 'ACTIVE' },
+      select: { id: true },
+    })
+    if (conversation.type !== 'DIRECT' || !listing) throw badRequest('Bài đăng không hợp lệ hoặc đã ngừng bán')
+  }
   let recipients
   if (conversation.type === 'DIRECT') {
     const members = await prisma.conversationMember.findMany({
@@ -423,8 +453,8 @@ export async function sendMessage(req, conversationId, rawBody) {
 
   const message = await prisma.$transaction(async (tx) => {
     const created = await tx.message.create({
-      data: { conversationId, senderId: access.userId, body },
-      include: { sender: { select: USER_BRIEF } },
+      data: { conversationId, senderId: access.userId, body, listingId: listingId ?? null },
+      include: { sender: { select: USER_BRIEF }, listing: LISTING_CARD },
     })
     await tx.conversation.update({ where: { id: conversationId }, data: { lastMessageAt: created.createdAt } })
     // Tin của chính mình không tính là chưa đọc

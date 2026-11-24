@@ -78,7 +78,7 @@ Làm đúng "Tiêu chuẩn xong" trong [docs/ROADMAP.md](docs/ROADMAP.md):
 | MVP | Triển khai, chạy thử ở tòa thật | ⬜ |
 | 4 | Phiếu hỗ trợ + lịch lấy xe | ✅ Xong |
 | 5 | Chat | ✅ Xong |
-| 6 | Chợ chung cư | ⬜ |
+| 6 | Chợ chung cư | ✅ Xong |
 | 7 | Dashboard, webhook ngân hàng | ⬜ |
 
 ## Không được làm

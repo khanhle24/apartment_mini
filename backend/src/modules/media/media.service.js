@@ -34,7 +34,7 @@ export async function upload(access, { tempPath, size, buildingId }) {
     if (!id) throw badRequest('Chức năng chỉ dành cho người đang thuê phòng')
 
     const pending = await prisma.mediaFile.count({
-      where: { uploadedById: access.userId, ticketId: null, announcementId: null },
+      where: { uploadedById: access.userId, ticketId: null, announcementId: null, listingId: null },
     })
     if (pending >= MAX_PENDING) {
       throw badRequest('Bạn đang có quá nhiều tệp chưa dùng. Hãy gửi hoặc xóa bớt rồi tải tiếp.')
@@ -69,7 +69,7 @@ export async function upload(access, { tempPath, size, buildingId }) {
 /** Người dùng bỏ một tệp đã tải lên mà chưa gửi. Chỉ xóa được tệp của chính mình và chưa gắn vào đâu. */
 export async function deletePending(access, id) {
   const file = await prisma.mediaFile.findFirst({
-    where: { id, uploadedById: access.userId, ticketId: null, announcementId: null },
+    where: { id, uploadedById: access.userId, ticketId: null, announcementId: null, listingId: null },
   })
   if (!file) throw notFound('Không tìm thấy tệp')
   await prisma.mediaFile.delete({ where: { id } })
@@ -80,11 +80,19 @@ export async function deletePending(access, id) {
  * Gắn các tệp đã tải lên vào phiếu / thông báo. Chỉ nhận tệp do chính người này tải, cùng tòa, chưa gắn vào đâu.
  * Gọi trong transaction tạo phiếu / thông báo.
  */
-export async function attach(tx, { ids, userId, buildingId, target }) {
+export async function attach(tx, { ids, userId, buildingId, target, kind }) {
   const unique = [...new Set(ids)]
   if (!unique.length) return
   const { count } = await tx.mediaFile.updateMany({
-    where: { id: { in: unique }, uploadedById: userId, buildingId, ticketId: null, announcementId: null },
+    where: {
+      id: { in: unique },
+      uploadedById: userId,
+      buildingId,
+      ticketId: null,
+      announcementId: null,
+      listingId: null,
+      ...(kind && { kind }),
+    },
     data: target,
   })
   if (count !== unique.length) throw badRequest('Có tệp đính kèm không hợp lệ hoặc đã được dùng. Hãy tải lại tệp.')
@@ -106,7 +114,7 @@ export async function cleanupOrphans(now = new Date()) {
   const cutoff = new Date(now.getTime() - ORPHAN_HOURS * 3_600_000)
   await sweepTemp(60 * 60 * 1000, now.getTime())
   const stale = await prisma.mediaFile.findMany({
-    where: { ticketId: null, announcementId: null, createdAt: { lt: cutoff } },
+    where: { ticketId: null, announcementId: null, listingId: null, createdAt: { lt: cutoff } },
     select: { id: true, storageKey: true },
   })
   if (!stale.length) return 0
