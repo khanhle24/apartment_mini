@@ -1,44 +1,33 @@
 import { useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import {
-  Avatar,
-  Badge,
-  Button,
-  Drawer,
-  Dropdown,
-  Flex,
-  Grid,
-  Layout,
-  Menu,
-  Select,
-  Space,
-  Typography,
-  theme,
-} from 'antd'
+import { Avatar, Badge, Button, Drawer, Dropdown, Flex, Grid, Layout, Menu, Select } from 'antd'
+import type { ItemType } from 'antd/es/menu/interface'
 import {
   HomeFilled,
+  IdcardOutlined,
   LockOutlined,
   LogoutOutlined,
   MenuOutlined,
   SafetyCertificateOutlined,
-  IdcardOutlined,
-  UserOutlined,
 } from '@ant-design/icons'
 import { api } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
 import NotificationBell from '../components/NotificationBell'
+import { OfflineBar } from '../components/ui'
 import RealtimeListener from '../realtime/RealtimeListener'
 import { useCurrentBuilding } from '../building/CurrentBuilding'
-import { menuFor } from '../navigation'
+import { activePath, bottomNavFor, menuFor } from '../navigation'
 import { ROLE_LABEL } from '../types'
+import BottomNav from './BottomNav'
+import './layout.css'
 
 const { Header, Sider, Content } = Layout
 
 function Brand() {
   return (
     <div className="brand">
-      <span className="brand-logo">
+      <span className="brand-logo" aria-hidden="true">
         <HomeFilled />
       </span>
       Chung Cư Mini
@@ -46,8 +35,22 @@ function Brand() {
   )
 }
 
+/** Chữ cái đầu của tên gọi (từ cuối cùng của họ tên), vd "Nguyễn Thu Hà" → "H" */
+function initialOf(fullName: string) {
+  const last = fullName.trim().split(/\s+/).pop() ?? ''
+  return last.charAt(0).toUpperCase()
+}
+
+/** Mục tài khoản dùng chung cho menu avatar và sheet "Thêm" */
+const accountItems: ItemType[] = [
+  { key: 'profile', icon: <IdcardOutlined />, label: 'Hồ sơ của bạn' },
+  { key: 'password', icon: <LockOutlined />, label: 'Đổi mật khẩu' },
+  { key: 'privacy', icon: <SafetyCertificateOutlined />, label: 'Quyền riêng tư' },
+  { type: 'divider' },
+  { key: 'logout', icon: <LogoutOutlined />, label: 'Đăng xuất', danger: true },
+]
+
 export default function AppLayout() {
-  const { token } = theme.useToken()
   const { profile, logout } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
@@ -67,35 +70,63 @@ export default function AppLayout() {
 
   if (!profile) return null
   const items = menuFor(profile)
-  const selected = items
-    .map((item) => item.path)
-    .filter((path) => (path === '/' ? location.pathname === '/' : location.pathname.startsWith(path)))
-    .slice(-1)
+  const selected = activePath(
+    items.map((item) => item.path),
+    location.pathname,
+  )
+
+  const onAccountClick = async (key: string) => {
+    if (key === 'profile') navigate('/profile')
+    if (key === 'password') navigate('/change-password')
+    if (key === 'privacy') navigate('/privacy')
+    if (key === 'logout') {
+      await logout()
+      navigate('/login', { replace: true })
+    }
+  }
+
+  // Thanh dưới: chỉ người thuê đang ở, màn nhỏ hơn máy tính; ẩn khi đang mở một cuộc chat (ô soạn tin chiếm đáy)
+  const bottomItems = isDesktop ? null : bottomNavFor(profile)
+  const inChatThread = /^\/chat\/[^/]+/.test(location.pathname)
+  const showBottomNav = Boolean(bottomItems) && !inChatThread
+  const useDrawer = !isDesktop && !bottomItems
 
   const menu = (
-    <Menu
-      mode="inline"
-      selectedKeys={selected}
-      style={{ borderInlineEnd: 'none', padding: '8px' }}
-      items={items.map((item) => ({
-        key: item.path,
-        icon: item.icon,
-        label:
-          item.path === '/chat' && chatUnread > 0 ? (
-            <Flex justify="space-between" align="center">
-              {item.label}
-              <Badge count={chatUnread} overflowCount={99} />
-            </Flex>
-          ) : (
-            item.label
-          ),
-      }))}
-      onClick={({ key }) => {
-        navigate(key)
-        setDrawerOpen(false)
-      }}
-    />
+    <nav aria-label="Menu chính">
+      <Menu
+        mode="inline"
+        selectedKeys={selected ? [selected] : []}
+        style={{ borderInlineEnd: 'none', padding: 8 }}
+        items={items.map((item) => ({
+          key: item.path,
+          icon: item.icon,
+          label:
+            item.path === '/chat' && chatUnread > 0 ? (
+              <Flex justify="space-between" align="center">
+                {item.label}
+                <Badge count={chatUnread} overflowCount={99} />
+              </Flex>
+            ) : (
+              item.label
+            ),
+        }))}
+        onClick={({ key }) => {
+          navigate(key)
+          setDrawerOpen(false)
+        }}
+      />
+    </nav>
   )
+
+  // Sheet "Thêm": các mục không nằm trên thanh dưới + tài khoản
+  const bottomPaths = new Set(bottomItems?.map((i) => i.path) ?? [])
+  const moreItems: ItemType[] = [
+    ...items
+      .filter((item) => !bottomPaths.has(item.path))
+      .map((item) => ({ key: `nav:${item.path}`, icon: item.icon, label: item.label })),
+    { type: 'divider' },
+    ...accountItems,
+  ]
 
   const subtitle =
     profile.user.role === 'TENANT'
@@ -105,18 +136,14 @@ export default function AppLayout() {
       : ROLE_LABEL[profile.user.role]
 
   return (
-    <Layout style={{ minHeight: '100vh' }}>
+    <Layout style={{ minHeight: '100dvh' }}>
+      <a href="#main" className="skip-link">
+        Bỏ qua tới nội dung chính
+      </a>
+
       {isDesktop && (
-        <Sider
-          width={248}
-          style={{
-            borderInlineEnd: `1px solid ${token.colorBorderSecondary}`,
-            position: 'sticky',
-            top: 0,
-            height: '100vh',
-          }}
-        >
-          <div style={{ height: 64, display: 'flex', alignItems: 'center', padding: '0 20px' }}>
+        <Sider width={248} className="app-sider no-print">
+          <div className="app-sider__brand">
             <Brand />
           </div>
           {menu}
@@ -124,25 +151,18 @@ export default function AppLayout() {
       )}
 
       <Layout>
-        <Header
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            borderBottom: `1px solid ${token.colorBorderSecondary}`,
-            position: 'sticky',
-            top: 0,
-            zIndex: 10,
-          }}
-        >
-          <Space>
-            {!isDesktop && (
-              <Badge dot={chatUnread > 0} offset={[-6, 6]}>
+        <Header className="app-header" style={{ height: isDesktop ? 64 : 56, lineHeight: 'normal' }}>
+          <div className="app-header__left">
+            {useDrawer && (
+              <Badge dot={chatUnread > 0} offset={[-8, 8]}>
                 <Button
                   type="text"
+                  size="large"
                   icon={<MenuOutlined />}
                   aria-label={chatUnread > 0 ? 'Mở menu, có tin nhắn chưa đọc' : 'Mở menu'}
+                  aria-expanded={drawerOpen}
                   onClick={() => setDrawerOpen(true)}
+                  style={{ width: 44, height: 44 }}
                 />
               </Badge>
             )}
@@ -158,67 +178,62 @@ export default function AppLayout() {
             ) : (
               isDesktop &&
               profile.user.role !== 'ADMIN' && (
-                <Typography.Text type="secondary">{profile.buildings.map((b) => b.name).join(', ')}</Typography.Text>
+                <span className="app-header__building">{profile.buildings.map((b) => b.name).join(', ')}</span>
               )
             )}
-          </Space>
+          </div>
 
-          <Space size={4}>
+          <div className="app-header__right">
             <NotificationBell />
-            <Dropdown
-              trigger={['click']}
-              menu={{
-                items: [
-                  { key: 'profile', icon: <IdcardOutlined />, label: 'Hồ sơ của bạn' },
-                  { key: 'password', icon: <LockOutlined />, label: 'Đổi mật khẩu' },
-                  { key: 'privacy', icon: <SafetyCertificateOutlined />, label: 'Quyền riêng tư' },
-                  { type: 'divider' },
-                  { key: 'logout', icon: <LogoutOutlined />, label: 'Đăng xuất', danger: true },
-                ],
-                onClick: async ({ key }) => {
-                  if (key === 'profile') navigate('/profile')
-                  if (key === 'password') navigate('/change-password')
-                  if (key === 'privacy') navigate('/privacy')
-                  if (key === 'logout') {
-                    await logout()
-                    navigate('/login', { replace: true })
-                  }
-                },
-              }}
-            >
-              <Button type="text" style={{ height: 48, paddingInline: 8 }}>
-                <Space>
-                  <Avatar
-                    style={{ background: token.colorPrimary }}
-                    src={profile.user.avatarUrl}
-                    icon={<UserOutlined />}
-                  />
-                  {screens.sm && (
-                    <span
-                      style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', lineHeight: 1.25 }}
-                    >
-                      <Typography.Text strong>{profile.user.fullName}</Typography.Text>
-                      <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                        {subtitle}
-                      </Typography.Text>
-                    </span>
-                  )}
-                </Space>
+            <Dropdown trigger={['click']} menu={{ items: accountItems, onClick: ({ key }) => onAccountClick(key) }}>
+              <Button
+                type="text"
+                aria-label={`Tài khoản: ${profile.user.fullName}`}
+                style={{ height: 48, paddingInline: 6, display: 'flex', alignItems: 'center', gap: 8 }}
+              >
+                <Avatar
+                  size={36}
+                  src={profile.user.avatarUrl}
+                  style={{ background: 'var(--color-primary-soft)', color: 'var(--color-primary-soft-text)' }}
+                >
+                  {initialOf(profile.user.fullName)}
+                </Avatar>
+                {screens.sm && (
+                  <span className="app-account">
+                    <span className="app-account__name">{profile.user.fullName}</span>
+                    <span className="app-account__sub">{subtitle}</span>
+                  </span>
+                )}
               </Button>
             </Dropdown>
-          </Space>
+          </div>
         </Header>
+        <OfflineBar />
 
-        <Content>
+        <Content
+          id="main"
+          tabIndex={-1}
+          role="main"
+          className={showBottomNav ? 'app-main app-main--bottom-nav' : 'app-main'}
+        >
           <Outlet />
         </Content>
         <RealtimeListener />
       </Layout>
 
+      {showBottomNav && bottomItems && (
+        <BottomNav
+          items={bottomItems}
+          moreItems={moreItems}
+          chatUnread={chatUnread}
+          onMoreClick={(key) => (key.startsWith('nav:') ? navigate(key.slice(4)) : onAccountClick(key))}
+        />
+      )}
+
       <Drawer
         placement="left"
         width={280}
-        open={!isDesktop && drawerOpen}
+        open={useDrawer && drawerOpen}
         onClose={() => setDrawerOpen(false)}
         title={<Brand />}
         styles={{ body: { padding: 0 } }}

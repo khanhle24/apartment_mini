@@ -1,16 +1,21 @@
 import type { ReactNode } from 'react'
 import {
+  ApartmentOutlined,
   AppstoreOutlined,
   BankOutlined,
+  CarFilled,
   CarOutlined,
-  ClockCircleOutlined,
   DollarOutlined,
+  FileTextFilled,
   FileTextOutlined,
+  HomeFilled,
   HomeOutlined,
-  KeyOutlined,
+  MessageFilled,
   MessageOutlined,
   NotificationOutlined,
+  ScheduleOutlined,
   SettingOutlined,
+  ShopFilled,
   ShopOutlined,
   TeamOutlined,
   ToolOutlined,
@@ -31,7 +36,7 @@ const tenantMenu: NavItem[] = [
   {
     path: '/my-room',
     label: 'Phòng của tôi',
-    icon: <KeyOutlined />,
+    icon: <ApartmentOutlined />,
     description: 'Thông tin thuê, người ở cùng, báo chuyển đi và tiền cọc.',
   },
   {
@@ -43,7 +48,7 @@ const tenantMenu: NavItem[] = [
   {
     path: '/pickups',
     label: 'Lịch lấy xe',
-    icon: <ClockCircleOutlined />,
+    icon: <CarOutlined />,
     description: 'Đăng ký giờ lấy xe sáng mai trước 21:30. Chỉ dành cho người có xe đã được duyệt.',
   },
   {
@@ -80,12 +85,12 @@ const managerMenu: NavItem[] = [
   {
     path: '/rooms',
     label: 'Phòng',
-    icon: <HomeOutlined />,
+    icon: <ApartmentOutlined />,
     description: 'Danh sách phòng, trạng thái trống / đang thuê / đang sửa.',
   },
   {
     path: '/tenants',
-    label: 'Người thuê & hợp đồng',
+    label: 'Người thuê',
     icon: <TeamOutlined />,
     description: 'Tạo tài khoản người thuê, hợp đồng, tiền cọc, bàn giao khi chuyển đi.',
   },
@@ -104,7 +109,7 @@ const managerMenu: NavItem[] = [
   {
     path: '/pickups',
     label: 'Lịch lấy xe',
-    icon: <ClockCircleOutlined />,
+    icon: <ScheduleOutlined />,
     description: 'Danh sách xe sáng mai sắp theo giờ, duyệt biển số xe.',
   },
   {
@@ -168,4 +173,37 @@ export function menuFor(profile: Profile): NavItem[] {
   if (profile.readOnly) return formerTenantMenu
   // Lịch lấy xe chỉ hiện cho người có ít nhất một xe đã được duyệt (SPEC mục 4)
   return profile.hasApprovedVehicle ? tenantMenu : tenantMenu.filter((item) => item.path !== '/pickups')
+}
+
+/** Một mục trên thanh điều hướng dưới (người thuê, điện thoại) */
+export interface BottomNavItem {
+  path: string
+  label: string
+  icon: ReactNode
+  /** Icon khi đang chọn (kiểu Filled) */
+  activeIcon: ReactNode
+}
+
+/**
+ * 4 mục chính của thanh dưới (mục thứ 5 "Thêm" do BottomNav tự thêm).
+ * Chỉ người thuê đang ở mới có thanh dưới. Không có xe đã duyệt thì "Lấy xe" đổi thành "Chợ" (SPEC mục 4).
+ */
+export function bottomNavFor(profile: Profile): BottomNavItem[] | null {
+  if (profile.user.role !== 'TENANT' || profile.readOnly) return null
+  const third: BottomNavItem = profile.hasApprovedVehicle
+    ? { path: '/pickups', label: 'Lấy xe', icon: <CarOutlined />, activeIcon: <CarFilled /> }
+    : { path: '/market', label: 'Chợ', icon: <ShopOutlined />, activeIcon: <ShopFilled /> }
+  return [
+    { path: '/', label: 'Trang chủ', icon: <HomeOutlined />, activeIcon: <HomeFilled /> },
+    { path: '/invoices', label: 'Hóa đơn', icon: <FileTextOutlined />, activeIcon: <FileTextFilled /> },
+    third,
+    { path: '/chat', label: 'Tin nhắn', icon: <MessageOutlined />, activeIcon: <MessageFilled /> },
+  ]
+}
+
+/** Mục đang chọn theo đường dẫn (mục dài nhất khớp; "/" chỉ khớp đúng trang chủ) */
+export function activePath(paths: string[], pathname: string) {
+  return paths
+    .filter((p) => (p === '/' ? pathname === '/' : pathname === p || pathname.startsWith(`${p}/`)))
+    .sort((a, b) => b.length - a.length)[0]
 }
