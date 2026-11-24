@@ -624,3 +624,67 @@ export interface ListingReportRow {
   reporter: { id: number; fullName: string }
   listing: { id: number; title: string; status: ListingStatus; seller: { id: number; fullName: string } }
 }
+
+// ── Bảng điều khiển & ngân hàng (giai đoạn 7) ──
+export interface DashboardData {
+  period: string
+  rooms: { total: number; occupied: number; vacant: number; maintenance: number }
+  month: {
+    draftCount: number
+    invoiceCount: number
+    invoiced: number
+    collected: number
+    outstanding: number
+    paidCount: number
+    partialCount: number
+    unpaidCount: number
+    overdueCount: number
+  }
+  trend: { period: string; invoiced: number; collected: number }[]
+  overdue: {
+    count: number
+    amount: number
+    top: {
+      invoiceId: number
+      code: string
+      roomCode: string
+      recipientName: string
+      period: string
+      remaining: number
+      daysOverdue: number
+    }[]
+  }
+  todo: {
+    pendingPayments: number
+    pendingVehicles: number
+    openTickets: number
+    unmatchedBank: number
+    leavingResidents: number
+  }
+}
+
+export type BankTxnStatus = 'MATCHED' | 'UNMATCHED' | 'DISMISSED'
+
+export const BANK_TXN_STATUS: Record<BankTxnStatus, { label: string; color: string }> = {
+  MATCHED: { label: 'Đã khớp', color: 'green' },
+  UNMATCHED: { label: 'Chưa khớp', color: 'orange' },
+  DISMISSED: { label: 'Đã bỏ qua', color: 'default' },
+}
+
+export interface BankTransactionRow {
+  id: number
+  amount: number
+  content: string
+  occurredAt: string
+  status: BankTxnStatus
+  reason: string | null
+  handledAt: string | null
+  createdAt: string
+  invoice: { id: number; code: string; room: { code: string } } | null
+}
+
+export interface BankWebhookInfo {
+  configured: boolean
+  createdAt: string | null
+  lastUsedAt: string | null
+}

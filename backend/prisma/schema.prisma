@@ -184,6 +184,7 @@ model User {
   issuedInvoices       Invoice[]            @relation("InvoiceIssuer")
   submittedPayments    Payment[]            @relation("PaymentSubmitter")
   confirmedPayments    Payment[]            @relation("PaymentConfirmer")
+  handledBankTxns      BankTransaction[]    @relation("BankTxnHandler")
   pickupRegistrations  PickupRegistration[]
   announcements        Announcement[]
   tickets              Ticket[]             @relation("TicketCreator")
@@ -271,6 +272,8 @@ model Building {
   mediaFiles    MediaFile[]
   listings      Listing[]
   conversations Conversation[]
+  bankWebhook   BankWebhook?
+  bankTxns      BankTransaction[]
 }
 
 model BuildingManager {
@@ -479,14 +482,15 @@ model Invoice {
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
 
-  building     Building      @relation(fields: [buildingId], references: [id])
-  room         Room          @relation(fields: [roomId], references: [id])
-  contract     Contract      @relation(fields: [contractId], references: [id])
-  meterReading MeterReading? @relation(fields: [meterReadingId], references: [id])
-  recipient    User          @relation("InvoiceRecipient", fields: [recipientId], references: [id])
-  issuedBy     User?         @relation("InvoiceIssuer", fields: [issuedById], references: [id])
-  items        InvoiceItem[]
-  payments     Payment[]
+  building         Building          @relation(fields: [buildingId], references: [id])
+  room             Room              @relation(fields: [roomId], references: [id])
+  contract         Contract          @relation(fields: [contractId], references: [id])
+  meterReading     MeterReading?     @relation(fields: [meterReadingId], references: [id])
+  recipient        User              @relation("InvoiceRecipient", fields: [recipientId], references: [id])
+  issuedBy         User?             @relation("InvoiceIssuer", fields: [issuedById], references: [id])
+  items            InvoiceItem[]
+  payments         Payment[]
+  bankTransactions BankTransaction[]
 
   // Mỗi hợp đồng/kỳ tối đa 1 hóa đơn chưa hủy — kiểm tra trong service.
   @@index([buildingId, period])
@@ -525,9 +529,10 @@ model Payment {
   confirmedAt   DateTime?
   createdAt     DateTime      @default(now())
 
-  invoice     Invoice @relation(fields: [invoiceId], references: [id])
-  submittedBy User?   @relation("PaymentSubmitter", fields: [submittedById], references: [id])
-  confirmedBy User?   @relation("PaymentConfirmer", fields: [confirmedById], references: [id])
+  invoice     Invoice          @relation(fields: [invoiceId], references: [id])
+  submittedBy User?            @relation("PaymentSubmitter", fields: [submittedById], references: [id])
+  confirmedBy User?            @relation("PaymentConfirmer", fields: [confirmedById], references: [id])
+  bankTxn     BankTransaction?
 
   @@unique([bankTxnRef])
   @@index([invoiceId])
@@ -826,4 +831,49 @@ model PasswordResetToken {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+// ───────────────────────── NGÂN HÀNG (GĐ7) ─────────────────────────
+
+enum BankTxnStatus {
+  MATCHED // Đã khớp hóa đơn và ghi nhận thanh toán
+  UNMATCHED // Chưa khớp, chờ quản lý xử lý
+  DISMISSED // Quản lý đã xử lý ngoài hệ thống / bỏ qua
+}
+
+/// Khóa xác thực webhook ngân hàng của một tòa. Chỉ lưu bản băm SHA-256; khóa gốc chỉ hiện một lần khi tạo.
+model BankWebhook {
+  buildingId Int       @id
+  keyHash    String    @unique
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime?
+
+  building Building @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+}
+
+/// Giao dịch tiền VÀO tài khoản của tòa do nhà cung cấp (SePay...) báo về. Duy nhất theo mã giao dịch của họ.
+model BankTransaction {
+  id            Int           @id @default(autoincrement())
+  buildingId    Int
+  provider      String // SEPAY
+  externalId    String // Mã giao dịch phía nhà cung cấp
+  amount        Int
+  content       String // Nội dung chuyển khoản (cắt tối đa 300 ký tự)
+  referenceCode String?
+  occurredAt    DateTime
+  status        BankTxnStatus
+  reason        String? // Vì sao chưa khớp
+  invoiceId     Int?
+  paymentId     Int?          @unique
+  handledById   Int?
+  handledAt     DateTime?
+  createdAt     DateTime      @default(now())
+
+  building  Building @relation(fields: [buildingId], references: [id])
+  invoice   Invoice? @relation(fields: [invoiceId], references: [id])
+  payment   Payment? @relation(fields: [paymentId], references: [id])
+  handledBy User?    @relation("BankTxnHandler", fields: [handledById], references: [id], onDelete: SetNull)
+
+  @@unique([buildingId, provider, externalId])
+  @@index([buildingId, status, id])
 }

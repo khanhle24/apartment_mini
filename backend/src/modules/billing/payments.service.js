@@ -111,7 +111,7 @@ export async function recordPayment(req, invoiceId, { amount, method, note }) {
 }
 
 /** Cộng tiền đã thu vào hóa đơn và cập nhật trạng thái (đủ → Đã thanh toán, quá hạn → Quá hạn, ...). */
-async function applyConfirmedAmount(tx, invoice, amount) {
+export async function applyConfirmedAmount(tx, invoice, amount) {
   const paid = invoice.paidAmount + amount
   await tx.invoice.update({
     where: { id: invoice.id },

@@ -6,6 +6,7 @@ import { useCurrentBuilding } from '../../building/CurrentBuilding'
 import BuildingForm from '../../components/BuildingForm'
 import { toFormValues, toPayload, type BuildingFormValues } from '../../components/buildingFormValues'
 import PageHeader from '../../components/PageHeader'
+import BankWebhookCard from './BankWebhookCard'
 import type { Building } from '../../types'
 
 /** Quản lý: thông tin và cài đặt của tòa đang chọn. Đơn giá dịch vụ nằm ở trang Bảng giá. */
@@ -53,6 +54,7 @@ export default function SettingsPage() {
           </>
         )}
       </Card>
+      {buildingId && <BankWebhookCard buildingId={buildingId} hasAccount={Boolean(data?.bankAccountNo)} />}
     </div>
   )
 }

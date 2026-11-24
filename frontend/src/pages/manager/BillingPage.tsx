@@ -9,8 +9,9 @@ import type { Paged, PendingPayment } from '../../types'
 import BoardTab from './billing/BoardTab'
 import InvoicesTab from './billing/InvoicesTab'
 import PaymentsTab from './billing/PaymentsTab'
+import BankTab from './billing/BankTab'
 
-const TABS = ['board', 'invoices', 'payments'] as const
+const TABS = ['board', 'invoices', 'payments', 'bank'] as const
 
 /** Đầu tháng (≤ ngày 10) thường là chốt số tháng trước; từ giữa tháng là tháng này. */
 const defaultPeriod = () => (dayjs().date() <= 10 ? dayjs().subtract(1, 'month') : dayjs())
@@ -40,6 +41,18 @@ export default function BillingPage() {
     queryFn: async () =>
       (await api.get<Paged<PendingPayment>>('/payments', { params: { buildingId, status: 'PENDING', pageSize: 1 } }))
         .data.total,
+  })
+
+  const bankUnmatched = useQuery({
+    queryKey: ['bank-unmatched-count', buildingId],
+    enabled: Boolean(buildingId),
+    refetchInterval: 60_000,
+    queryFn: async () =>
+      (
+        await api.get<Paged<unknown>>('/bank/transactions', {
+          params: { buildingId, status: 'UNMATCHED', pageSize: 1 },
+        })
+      ).data.total,
   })
 
   return (
@@ -77,6 +90,15 @@ export default function BillingPage() {
               </Badge>
             ),
             children: <PaymentsTab />,
+          },
+          {
+            key: 'bank',
+            label: (
+              <Badge count={bankUnmatched.data ?? 0} size="small" offset={[10, -2]}>
+                Ngân hàng
+              </Badge>
+            ),
+            children: <BankTab />,
           },
         ]}
       />

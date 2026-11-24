@@ -87,6 +87,16 @@ Tài liệu này không phải tư vấn pháp lý. Quy định về dữ liệu
 - ⚠️ **Mã QR dùng dịch vụ công khai `img.vietqr.io`**: trình duyệt người xem gửi số tài khoản của tòa, số tiền còn nợ và mã hóa đơn tới bên thứ ba này (không có thông tin cá nhân của người thuê). Khi triển khai, CSP của trang web phải cho phép `img-src https://img.vietqr.io`. Muốn bỏ phụ thuộc: tự sinh QR ở phía server (chuỗi VietQR EMV) — để dành, làm cùng webhook ngân hàng ở GĐ7.
 - ⬜ Ảnh chụp chứng từ chuyển khoản của người thuê: chưa có (hạ tầng upload đã có từ GĐ4; gắn vào thanh toán làm ở lần sau).
 
+### Dashboard & webhook ngân hàng (GĐ7)
+
+- ✅ Webhook `POST /api/webhooks/sepay/:buildingId` công khai nhưng bắt buộc `Authorization: Apikey <khóa>`. Mỗi tòa một khóa ngẫu nhiên 256 bit, DB chỉ lưu SHA-256, so sánh bằng `timingSafeEqual`; thiếu khóa, sai khóa, khóa của tòa khác, tòa không tồn tại đều trả cùng một lỗi 401 (không lộ tòa nào tồn tại). Đổi khóa làm khóa cũ hết hiệu lực ngay; có giới hạn 120 yêu cầu/phút cho mỗi IP + tòa.
+- ✅ Chống ghi trùng bằng ràng buộc duy nhất (tòa, nhà cung cấp, mã giao dịch): SePay gửi lại hay gửi đồng thời đều chỉ ghi tiền một lần (có test gửi 3 lần song song). `Payment.bankTxnRef` cũng duy nhất.
+- ✅ Tự ghi nhận chỉ khi khớp một hóa đơn của **đúng tòa**, còn nợ, số tiền không vượt số còn nợ, đúng số tài khoản đã khai; khóa dòng hóa đơn như các thao tác tiền khác. Còn lại vào hàng chờ cho quản lý; gán tay cũng kiểm tra đúng tòa và không vượt số nợ. Có audit `PAYMENT_AUTO_CONFIRMED`, `BANK_TXN_ASSIGNED`, `BANK_TXN_DISMISSED`, `BANK_WEBHOOK_KEY_ROTATED`, `BANK_WEBHOOK_DISABLED`.
+- ✅ Dữ liệu SePay gửi qua schema zod (bỏ trường lạ, giới hạn độ dài, số tiền nguyên dương ≤ 2 tỷ); nội dung chuyển khoản cắt tối đa 300 ký tự và chỉ hiển thị dạng văn bản.
+- ✅ `/api/dashboard` và `/api/bank/*` chỉ admin và quản lý của tòa (có test ma trận quyền); người thuê nhận 403.
+- ⚠️ Nội dung chuyển khoản lưu trong `BankTransaction.content` có thể chứa tên người chuyển. Chưa có tác vụ xóa/ẩn danh bảng này khi người thuê chuyển đi; nếu cần theo chính sách dữ liệu cá nhân thì thêm vào `anonymize.service.js`.
+- ⚠️ Chưa kiểm tra với SePay thật (định dạng dữ liệu theo tài liệu công khai của SePay). Khi triển khai: tạo webhook trên SePay trỏ tới địa chỉ công khai, thử chuyển khoản nhỏ rồi đối chiếu.
+
 ## 4. Upload tệp
 
 **Nhập Excel (GĐ1):**

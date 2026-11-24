@@ -103,7 +103,11 @@ Quản lý chỉnh trong **Cài đặt tòa**. Đơn giá có ngày hiệu lực
 - Hóa đơn hiển thị **QR VietQR** chứa số tài khoản của tòa, số tiền còn nợ và nội dung là mã hóa đơn.
 - Người thuê bấm **Tôi đã chuyển khoản**, có thể đính kèm ảnh màn hình → quản lý **xác nhận** và nhập số tiền thực nhận.
 - Mỗi lần trả là một bản ghi thanh toán. Toàn bộ lịch sử thanh toán được lưu.
-- **Giai đoạn 2:** thêm webhook ngân hàng (SePay/Casso) đối chiếu theo mã hóa đơn để tự xác nhận. Không đổi cấu trúc dữ liệu.
+- **Webhook ngân hàng (giai đoạn 7, SePay):** khi tiền vào tài khoản của tòa, hệ thống đối chiếu nội dung chuyển khoản với mã hóa đơn.
+  - **Tự ghi nhận** khi: đúng số tài khoản đã khai trong Cài đặt tòa, nội dung khớp **một** hóa đơn còn nợ (bỏ khoảng trắng/dấu, không phân biệt hoa thường; mã dài nhất thắng) và số tiền **không vượt số còn nợ**. Trả thiếu thì ghi như trả một phần. Thanh toán tạo ra có `confirmedById` rỗng (tự động), người đại diện được báo.
+  - **Mọi trường hợp khác** (không có mã, khớp nhiều hóa đơn, vượt số nợ, hóa đơn đã trả đủ/đã hủy, sai tài khoản) vào hàng chờ "Ngân hàng" cho quản lý: **gán vào hóa đơn** (vẫn kiểm tra không vượt số nợ) hoặc **bỏ qua**. Không bao giờ tự ý ghi tiền thừa.
+  - Chống ghi trùng theo mã giao dịch của nhà cung cấp; chỉ nhận giao dịch tiền VÀO.
+  - Mỗi tòa có một khóa riêng do quản lý tạo trong Cài đặt tòa (hiện một lần, lưu dạng băm). Mới hỗ trợ SePay; Casso để sau.
 
 ### 3.5 Ví dụ kiểm tra
 Phòng 3.500.000đ, 2 người, 2 người gửi xe, điện 120 số, nước 4 khối:

@@ -57,6 +57,14 @@ export function createRateLimiters() {
       message: 'Bạn gửi tin quá nhanh. Vui lòng chờ một chút.',
       keyGenerator: (req) => `chat:${req.access.userId}`,
     }),
+    // Webhook ngân hàng (công khai, nhà cung cấp gọi): theo IP + tòa. Ngưỡng rộng cho nhà cung cấp gửi lại,
+    // vẫn đủ chặn kẻ dò khóa.
+    bankWebhook: limiter({
+      windowMinutes: 1,
+      limit: 120,
+      message: 'Quá nhiều yêu cầu.',
+      keyGenerator: (req) => `bank:${ipKeyGenerator(req.ip)}|${Number(req.params.buildingId)}`,
+    }),
     // API sau khi đăng nhập: theo tài khoản. Phải đặt SAU requireAuth.
     perUser: limiter({
       windowMinutes: 1,

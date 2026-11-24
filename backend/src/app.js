@@ -26,6 +26,8 @@ import { mediaDeliveryRouter, mediaRouter } from './modules/media/media.routes.j
 import ticketRoutes from './modules/tickets/tickets.routes.js'
 import marketRoutes from './modules/market/market.routes.js'
 import { createChatRouter } from './modules/chat/chat.routes.js'
+import bankRoutes, { createBankWebhookRouter } from './modules/bank/bank.routes.js'
+import dashboardRoutes from './modules/dashboard/dashboard.routes.js'
 import { myRouter as myPickupRoutes, staffRouter as pickupRoutes } from './modules/pickups/pickups.routes.js'
 
 export function createApp() {
@@ -64,6 +66,9 @@ export function createApp() {
   // Công khai (có giới hạn tần suất riêng)
   app.use('/api/auth', createAuthRouter(limiters))
 
+  // Webhook ngân hàng: nhà cung cấp gọi, không có đăng nhập; xác thực bằng khóa riêng của từng tòa
+  app.use('/api/webhooks', createBankWebhookRouter(limiters))
+
   // Tải ảnh/video: không cần đăng nhập nhưng bắt buộc có chữ ký còn hạn (thẻ <img>/<video> không gửi được token)
   app.use('/api/media', mediaDeliveryRouter)
 
@@ -93,6 +98,8 @@ export function createApp() {
   app.use('/api/pickups', pickupRoutes)
   app.use('/api/chat', createChatRouter(limiters))
   app.use('/api/market', marketRoutes)
+  app.use('/api/bank', bankRoutes)
+  app.use('/api/dashboard', dashboardRoutes)
 
   app.use('/api', notFoundHandler)
   app.use(errorHandler)

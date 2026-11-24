@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { Alert, Card, Col, Row, Space, Tag, Typography } from 'antd'
 import { useAuth } from '../auth/AuthContext'
+import DashboardPanel from '../components/DashboardPanel'
 import { menuFor } from '../navigation'
 import { RESIDENCY_LABEL, ROLE_LABEL } from '../types'
 
@@ -44,6 +45,8 @@ export default function HomePage() {
           description="Tài khoản chỉ còn xem lại hóa đơn cũ và kết quả hoàn cọc."
         />
       )}
+
+      {user.role !== 'TENANT' && buildings.length > 0 && <DashboardPanel />}
 
       <Row gutter={[16, 16]}>
         {shortcuts.map((item) => (

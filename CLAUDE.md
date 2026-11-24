@@ -79,7 +79,7 @@ Làm đúng "Tiêu chuẩn xong" trong [docs/ROADMAP.md](docs/ROADMAP.md):
 | 4 | Phiếu hỗ trợ + lịch lấy xe | ✅ Xong |
 | 5 | Chat | ✅ Xong |
 | 6 | Chợ chung cư | ✅ Xong |
-| 7 | Dashboard, webhook ngân hàng | ⬜ |
+| 7 | Dashboard, webhook ngân hàng (SePay) | ✅ Xong |
 
 ## Không được làm
 - Không sửa migration đã áp dụng. Muốn đổi thì tạo migration mới.
