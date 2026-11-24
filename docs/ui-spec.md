@@ -561,7 +561,7 @@ Có Select "Chọn tòa" ở đầu trang. Phần còn lại giống 5.10.
 
 | Component | Trạng thái | Props chính | Ghi chú |
 |---|---|---|---|
-| `StatusBadge` | 🆕 | `kind: 'invoice'\|'room'\|'ticket'\|'listing'\|'vehicle'\|'deposit'`, `status`, `size?: 'sm'\|'md'` | Lấy nhãn, tông màu, kiểu nền từ `statusStyles` và icon theo design-system mục 1.5. Thay mọi `Tag` trạng thái. Cần thêm `vehicle` (PENDING/APPROVED/REJECTED) và `deposit` (Đang giữ / Đã hoàn / Hoàn một phần / Mất cọc) vào `statusStyles` |
+| `StatusBadge` | 🆕 | `kind: keyof typeof statusStyles` (trừ `urgent`, `leavingListing`), `status`, `size?: 'sm'\|'md'` | Tông màu, kiểu nền, icon từ `statusStyles`; nhãn từ `types.ts`. Thay mọi `Tag` trạng thái |
 | `MoneyInput` | 🆕 | `value: number`, `onChange`, `min?`, `allowNegative?` | `InputNumber` có dấu chấm ngăn nghìn, hậu tố `đ`, `inputMode="numeric"`, căn phải, `tabular-nums`. Dán chuỗi "3.500.000đ" vẫn hiểu đúng |
 | `MeterInput` | 🆕 | `previous: number`, `unit: 'kWh'\|'m³'`, `value`, `onChange`, `avgUsage?` | Dòng dưới ô: "Số cũ: 12.210 · Dùng: 135 kWh". Số mới < số cũ → lỗi. Mức dùng > 3 lần trung bình → cảnh báo |
 | `TimeSlotGrid` | 🆕 | `slots: string[]`, `value?`, `onChange`, `disabled?` | Xem 4.5 |

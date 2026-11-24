@@ -229,7 +229,7 @@ export type PaymentStatus = 'PENDING' | 'CONFIRMED' | 'REJECTED'
 export const INVOICE_STATUS: Record<InvoiceStatus, { label: string; color: string }> = {
   DRAFT: { label: 'Nháp', color: 'default' },
   UNPAID: { label: 'Chưa thanh toán', color: 'blue' },
-  PARTIAL: { label: 'Trả một phần', color: 'orange' },
+  PARTIAL: { label: 'Thanh toán một phần', color: 'orange' },
   PAID: { label: 'Đã thanh toán', color: 'green' },
   OVERDUE: { label: 'Quá hạn', color: 'red' },
   CANCELLED: { label: 'Đã hủy', color: 'default' },

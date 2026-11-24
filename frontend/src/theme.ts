@@ -1,9 +1,46 @@
 import { theme as antdTheme, type ThemeConfig } from 'antd'
+import {
+  BellOutlined,
+  CheckCircleOutlined,
+  CheckOutlined,
+  ClockCircleOutlined,
+  CloseCircleOutlined,
+  EditOutlined,
+  ExclamationCircleOutlined,
+  EyeInvisibleOutlined,
+  FieldTimeOutlined,
+  GiftOutlined,
+  HomeOutlined,
+  InboxOutlined,
+  LockOutlined,
+  LogoutOutlined,
+  PieChartOutlined,
+  ShopOutlined,
+  StopOutlined,
+  SyncOutlined,
+  ThunderboltOutlined,
+  ToolOutlined,
+  UserDeleteOutlined,
+  UserOutlined,
+  WarningOutlined,
+} from '@ant-design/icons'
+import type {
+  BankTxnStatus,
+  DepositStatus,
+  InvoiceStatus,
+  ListingStatus,
+  PaymentStatus,
+  ReservationStatus,
+  ResidencyStatus,
+  RoomStatus,
+  TicketStatus,
+  VehicleStatus,
+} from './types'
 
 /**
  * Design tokens của Chung Cư Mini — tài liệu: docs/design-system.md
  * Ba lớp: palette (giá trị thô) → semantic (theo mục đích, có sáng/tối) → theme Ant Design.
- * Component chỉ dùng lớp semantic (qua theme.useToken() hoặc CSS variables trong tokens.css),
+ * Component chỉ dùng lớp semantic (qua theme.useToken() hoặc CSS variables do applyCssVariables gắn lên <html>),
  * không dùng palette hay mã hex trực tiếp.
  * Mọi cặp chữ/nền dưới đây đã kiểm tra đạt WCAG AA (≥ 4,5:1), xem bảng trong tài liệu.
  */
@@ -222,45 +259,101 @@ export const shadow = {
 
 export const motion = { fast: '120ms', base: '200ms', slow: '300ms', ease: 'cubic-bezier(0.2, 0, 0, 1)' } as const
 
-/** Badge trạng thái: tông màu + kiểu nền. Icon đi kèm quy định trong components/StatusBadge (xem tài liệu). */
+/**
+ * Badge trạng thái: tông màu + kiểu nền + icon (design-system mục 1.5).
+ * Nhãn chữ KHÔNG nằm ở đây: lấy từ các bảng *_STATUS / RESIDENCY_LABEL trong types.ts (một nguồn duy nhất).
+ * Kiểu Record<Enum, StatusStyle> bắt buộc khai đủ mọi giá trị enum.
+ */
 export type Tone = 'neutral' | 'primary' | 'accent' | 'success' | 'warning' | 'danger'
 export type BadgeVariant = 'soft' | 'solid' | 'outline' | 'dashed'
 export interface StatusStyle {
   tone: Tone
   variant: BadgeVariant
-  label: string
+  icon: typeof ClockCircleOutlined
 }
 
-export const statusStyles = {
+const s = (tone: Tone, variant: BadgeVariant, icon: StatusStyle['icon']): StatusStyle => ({ tone, variant, icon })
+
+export const statusStyles: {
+  invoice: Record<InvoiceStatus, StatusStyle>
+  payment: Record<PaymentStatus, StatusStyle>
+  room: Record<RoomStatus, StatusStyle>
+  residency: Record<ResidencyStatus, StatusStyle>
+  deposit: Record<DepositStatus, StatusStyle>
+  vehicle: Record<VehicleStatus, StatusStyle>
+  ticket: Record<TicketStatus, StatusStyle>
+  listing: Record<ListingStatus, StatusStyle>
+  reservation: Record<ReservationStatus, StatusStyle>
+  bankTxn: Record<BankTxnStatus, StatusStyle>
+  /** Phiếu hỗ trợ mức Gấp, đặt trước badge trạng thái */
+  urgent: StatusStyle
+  /** Nhãn "Pass đồ": bài của người sắp chuyển đi (SPEC 5.5) */
+  leavingListing: StatusStyle
+} = {
   invoice: {
-    DRAFT: { tone: 'neutral', variant: 'dashed', label: 'Nháp' },
-    UNPAID: { tone: 'primary', variant: 'soft', label: 'Chưa thanh toán' },
-    PARTIAL: { tone: 'warning', variant: 'soft', label: 'Thanh toán một phần' },
-    PAID: { tone: 'success', variant: 'soft', label: 'Đã thanh toán' },
-    OVERDUE: { tone: 'danger', variant: 'solid', label: 'Quá hạn' },
-    CANCELLED: { tone: 'neutral', variant: 'soft', label: 'Đã hủy' },
+    DRAFT: s('neutral', 'dashed', EditOutlined),
+    UNPAID: s('primary', 'soft', ClockCircleOutlined),
+    PARTIAL: s('warning', 'soft', PieChartOutlined),
+    PAID: s('success', 'soft', CheckCircleOutlined),
+    OVERDUE: s('danger', 'solid', ExclamationCircleOutlined),
+    CANCELLED: s('neutral', 'soft', StopOutlined),
+  },
+  payment: {
+    PENDING: s('warning', 'soft', ClockCircleOutlined),
+    CONFIRMED: s('success', 'soft', CheckCircleOutlined),
+    REJECTED: s('danger', 'soft', CloseCircleOutlined),
   },
   room: {
-    VACANT: { tone: 'success', variant: 'soft', label: 'Trống' },
-    OCCUPIED: { tone: 'primary', variant: 'soft', label: 'Đang thuê' },
-    MAINTENANCE: { tone: 'warning', variant: 'soft', label: 'Đang sửa chữa' },
+    VACANT: s('success', 'soft', CheckOutlined),
+    OCCUPIED: s('primary', 'soft', UserOutlined),
+    MAINTENANCE: s('warning', 'soft', ToolOutlined),
+  },
+  residency: {
+    ACTIVE: s('success', 'soft', HomeOutlined),
+    LEAVING: s('warning', 'soft', LogoutOutlined),
+    LEFT: s('neutral', 'outline', UserDeleteOutlined),
+  },
+  deposit: {
+    HOLDING: s('primary', 'soft', LockOutlined),
+    REFUNDED: s('success', 'soft', CheckCircleOutlined),
+    PARTIAL_REFUNDED: s('warning', 'soft', PieChartOutlined),
+    FORFEITED: s('danger', 'soft', CloseCircleOutlined),
+  },
+  vehicle: {
+    PENDING: s('warning', 'soft', ClockCircleOutlined),
+    APPROVED: s('success', 'soft', CheckCircleOutlined),
+    REJECTED: s('neutral', 'outline', CloseCircleOutlined),
+    INACTIVE: s('neutral', 'soft', StopOutlined),
   },
   ticket: {
-    NEW: { tone: 'primary', variant: 'solid', label: 'Mới' },
-    IN_PROGRESS: { tone: 'warning', variant: 'soft', label: 'Đang xử lý' },
-    DONE: { tone: 'success', variant: 'soft', label: 'Hoàn thành' },
-    REJECTED: { tone: 'neutral', variant: 'outline', label: 'Từ chối' },
+    NEW: s('primary', 'solid', BellOutlined),
+    IN_PROGRESS: s('warning', 'soft', SyncOutlined),
+    DONE: s('success', 'soft', CheckCircleOutlined),
+    REJECTED: s('neutral', 'outline', CloseCircleOutlined),
   },
   listing: {
-    ACTIVE: { tone: 'success', variant: 'soft', label: 'Đang bán' },
-    SOLD_OUT: { tone: 'neutral', variant: 'soft', label: 'Hết hàng' },
-    EXPIRED: { tone: 'warning', variant: 'outline', label: 'Hết hạn' },
-    WITHDRAWN: { tone: 'neutral', variant: 'outline', label: 'Đã gỡ' },
-    REMOVED: { tone: 'danger', variant: 'soft', label: 'Bị gỡ' },
+    ACTIVE: s('success', 'soft', ShopOutlined),
+    SOLD_OUT: s('neutral', 'soft', InboxOutlined),
+    EXPIRED: s('warning', 'outline', FieldTimeOutlined),
+    WITHDRAWN: s('neutral', 'outline', EyeInvisibleOutlined),
+    REMOVED: s('danger', 'soft', WarningOutlined),
   },
-  /** Nhãn bài cho tặng miễn phí */
-  giveaway: { tone: 'accent', variant: 'soft', label: 'Pass đồ' },
-} satisfies Record<string, Record<string, StatusStyle> | StatusStyle>
+  reservation: {
+    PENDING: s('warning', 'soft', ClockCircleOutlined),
+    CONFIRMED: s('primary', 'soft', CheckOutlined),
+    REJECTED: s('neutral', 'outline', CloseCircleOutlined),
+    COMPLETED: s('success', 'soft', CheckCircleOutlined),
+    CANCELLED: s('neutral', 'soft', StopOutlined),
+    EXPIRED: s('neutral', 'outline', FieldTimeOutlined),
+  },
+  bankTxn: {
+    MATCHED: s('success', 'soft', CheckCircleOutlined),
+    UNMATCHED: s('warning', 'soft', ExclamationCircleOutlined),
+    DISMISSED: s('neutral', 'soft', StopOutlined),
+  },
+  urgent: s('danger', 'soft', ThunderboltOutlined),
+  leavingListing: s('accent', 'soft', GiftOutlined),
+}
 
 /** Lấy màu nền/chữ/viền cho một badge theo chế độ */
 export function badgeColors(style: Pick<StatusStyle, 'tone' | 'variant'>, mode: ThemeMode = 'light') {
@@ -417,17 +510,4 @@ export function applyCssVariables(mode: ThemeMode) {
   for (const [k, v] of Object.entries(cssVariables(mode))) root.style.setProperty(k, v)
   root.dataset.theme = mode
   root.style.colorScheme = mode
-}
-
-/** Giữ tương thích: main.tsx đang dùng `theme` (chế độ sáng) */
-export const theme = lightTheme
-
-/** @deprecated Dùng semantic[mode] hoặc theme.useToken(). Giữ lại cho mã cũ. */
-export const colors = {
-  primary: semantic.light.primary,
-  primaryDark: semantic.light.primaryHover,
-  primarySoft: semantic.light.primarySoft,
-  background: semantic.light.bgPage,
-  text: semantic.light.text,
-  muted: semantic.light.textSecondary,
 }

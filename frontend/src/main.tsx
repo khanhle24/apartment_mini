@@ -9,7 +9,7 @@ import 'dayjs/locale/vi'
 import { AuthProvider } from './auth/AuthContext'
 import { CurrentBuildingProvider } from './building/CurrentBuilding'
 import AppRoutes from './routes/AppRoutes'
-import { applyCssVariables, theme } from './theme'
+import { applyCssVariables, lightTheme } from './theme'
 import './styles.css'
 
 dayjs.locale('vi')
@@ -29,7 +29,7 @@ const queryClient = new QueryClient({
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <ConfigProvider theme={theme} locale={viVN}>
+    <ConfigProvider theme={lightTheme} locale={viVN}>
       <AntApp>
         <QueryClientProvider client={queryClient}>
           <BrowserRouter>

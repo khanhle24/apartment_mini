@@ -77,7 +77,7 @@ Component **chỉ dùng semantic**: `theme.useToken()` trong TSX, `var(--color-�
 
 Mỗi trạng thái được phân biệt bằng **4 yếu tố cùng lúc**: màu, kiểu nền (đặc / nhạt / viền / viền đứt), icon và chữ. Nhờ vậy người mù màu vẫn nhận ra mà không cần dựa vào màu. Quy tắc: badge **luôn có chữ**, không bao giờ chỉ có chấm màu.
 
-Token nằm trong `statusStyles` của `theme.ts`, màu lấy bằng `badgeColors(style, mode)`.
+Tông màu, kiểu nền và icon nằm trong `statusStyles` của `theme.ts` (đủ cho hóa đơn, thanh toán, phòng, cư trú, cọc, xe, phiếu, bài chợ, đặt giữ, giao dịch ngân hàng, nhãn Gấp và Pass đồ). **Nhãn chữ** lấy từ các bảng `*_STATUS` trong `types.ts`. Màu lấy bằng `badgeColors(style, mode)`.
 
 **Hóa đơn**
 
@@ -94,7 +94,7 @@ Token nằm trong `statusStyles` của `theme.ts`, màu lấy bằng `badgeColor
 
 **Phiếu hỗ trợ:** Mới (xanh **đặc**, `BellOutlined`) · Đang xử lý (vàng nhạt, `SyncOutlined`, không xoay) · Hoàn thành (xanh lá nhạt, `CheckCircleOutlined`) · Từ chối (trung tính viền, `CloseCircleOutlined`). Phiếu **Khẩn** thêm badge đỏ nhạt `ThunderboltOutlined` "Khẩn" đứng trước.
 
-**Bài chợ:** Đang bán (xanh lá nhạt, `ShopOutlined`) · Hết hàng (trung tính nhạt, `InboxOutlined`) · Hết hạn (vàng viền, `FieldTimeOutlined`) · Đã gỡ (người bán tự gỡ, trung tính viền, `EyeInvisibleOutlined`) · Bị gỡ (quản lý gỡ, đỏ nhạt, `WarningOutlined`) · nhãn **Pass đồ** (tím nhạt, `GiftOutlined`).
+**Bài chợ:** Đang bán (xanh lá nhạt, `ShopOutlined`) · Hết hàng (trung tính nhạt, `InboxOutlined`) · Hết hạn (vàng viền, `FieldTimeOutlined`) · Đã gỡ (người bán tự gỡ, trung tính viền, `EyeInvisibleOutlined`) · Bị gỡ (quản lý gỡ, đỏ nhạt, `WarningOutlined`) · nhãn **Pass đồ** cho bài của người sắp chuyển đi (tím nhạt, `GiftOutlined`).
 
 Kích thước badge: cao 22px, chữ 12px/500, padding ngang 8px, bo góc 6px, icon 12px cách chữ 4px.
 
@@ -416,8 +416,11 @@ const { token } = theme.useToken()
 
 ```tsx
 import { statusStyles, badgeColors } from '../theme'
+import { INVOICE_STATUS } from '../types'
 const s = statusStyles.invoice[invoice.status]
-<Tag icon={<ClockCircleOutlined />} style={badgeColors(s, mode)}>{s.label}</Tag>
+const Icon = s.icon
+<Tag icon={<Icon aria-hidden />} style={badgeColors(s, mode)}>{INVOICE_STATUS[invoice.status].label}</Tag>
+// Từ S2 dùng component <StatusBadge kind="invoice" status={invoice.status} /> thay cho đoạn trên
 ```
 
 ### Chế độ tối (cách bật, làm ở bước sau)
