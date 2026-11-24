@@ -4,8 +4,8 @@ import { App, Badge, Button, Flex, Input, Segmented, Space, Tag, Typography } fr
 import { CheckOutlined, CloseOutlined, StopOutlined } from '@ant-design/icons'
 import { api, errorMessage } from '../../api/client'
 import { useCurrentBuilding } from '../../building/CurrentBuilding'
-import PageHeader from '../../components/PageHeader'
-import ResponsiveTable from '../../components/ResponsiveTable'
+import { PageHeader } from '../../components/ui'
+import { ResponsiveTable } from '../../components/ui'
 import { VEHICLE_STATUS, type Vehicle, type VehicleList } from '../../types'
 import { formatDate, formatPlate } from '../../utils/format'
 

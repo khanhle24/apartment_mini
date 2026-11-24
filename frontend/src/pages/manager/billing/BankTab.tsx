@@ -3,7 +3,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { App, Button, Flex, Modal, Popconfirm, Segmented, Select, Space, Tag, Typography } from 'antd'
 import { api, errorMessage } from '../../../api/client'
 import { useCurrentBuilding } from '../../../building/CurrentBuilding'
-import ResponsiveTable from '../../../components/ResponsiveTable'
+import { ResponsiveTable } from '../../../components/ui'
 import {
   BANK_TXN_STATUS,
   type BankTransactionRow,

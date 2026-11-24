@@ -141,6 +141,8 @@ export interface SemanticColors {
   danger: string
   /** Nền đặc cho badge/nút nguy hiểm (chữ trắng) */
   dangerSolid: string
+  /** Chữ trên nền dangerSolid (trắng ở cả hai chế độ) */
+  onDanger: string
   dangerSoft: string
   dangerSoftText: string
   neutralSoft: string
@@ -178,6 +180,7 @@ export const semantic: Record<ThemeMode, SemanticColors> = {
     warningSoftText: palette.amber800,
     danger: palette.red700,
     dangerSolid: palette.red700,
+    onDanger: palette.white,
     dangerSoft: palette.red100,
     dangerSoftText: palette.red800,
     neutralSoft: palette.slate100,
@@ -213,6 +216,7 @@ export const semantic: Record<ThemeMode, SemanticColors> = {
     warningSoftText: palette.amber300,
     danger: palette.red400,
     dangerSolid: palette.red700,
+    onDanger: palette.white,
     dangerSoft: palette.red950,
     dangerSoftText: palette.red300,
     neutralSoft: palette.slate800,
@@ -390,7 +394,7 @@ export function badgeColors(style: Pick<StatusStyle, 'tone' | 'variant'>, mode: 
     },
     danger: {
       solid: c.dangerSolid,
-      onSolid: palette.white,
+      onSolid: c.onDanger,
       soft: c.dangerSoft,
       softText: c.dangerSoftText,
       line: c.danger,
@@ -499,6 +503,7 @@ export function cssVariables(mode: ThemeMode): Record<string, string> {
   for (const [k, v] of Object.entries(space)) vars[`--space-${k}`] = `${v}px`
   for (const [k, v] of Object.entries(radius)) vars[`--radius-${k}`] = `${v}px`
   for (const [k, v] of Object.entries(shadow[mode])) vars[`--shadow-${k}`] = v
+  for (const [k, v] of Object.entries(motion)) vars[`--motion-${k}`] = v
   vars['--font-family'] = typography.fontFamily
   vars['--touch-target'] = `${touchTarget}px`
   return vars

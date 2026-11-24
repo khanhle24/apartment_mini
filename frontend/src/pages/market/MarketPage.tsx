@@ -6,7 +6,7 @@ import { PlusOutlined } from '@ant-design/icons'
 import { api } from '../../api/client'
 import { useAuth } from '../../auth/AuthContext'
 import { useCurrentBuilding } from '../../building/CurrentBuilding'
-import PageHeader from '../../components/PageHeader'
+import { PageHeader } from '../../components/ui'
 import {
   LISTING_CATEGORY,
   LISTING_STATUS,

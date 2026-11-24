@@ -23,8 +23,8 @@ import {
 import { DeleteOutlined, EditOutlined, MoreOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons'
 import { api, errorMessage } from '../../api/client'
 import { useCurrentBuilding } from '../../building/CurrentBuilding'
-import PageHeader from '../../components/PageHeader'
-import ResponsiveTable from '../../components/ResponsiveTable'
+import { PageHeader } from '../../components/ui'
+import { ResponsiveTable } from '../../components/ui'
 import { ROOM_STATUS, type Room, type RoomList, type RoomStatus } from '../../types'
 import { formatMoney, moneyInputProps } from '../../utils/format'
 

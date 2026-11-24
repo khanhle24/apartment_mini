@@ -6,7 +6,7 @@ import { CommentOutlined, PaperClipOutlined, PlusOutlined, StarFilled } from '@a
 import { api } from '../../api/client'
 import { useAuth } from '../../auth/AuthContext'
 import { useCurrentBuilding } from '../../building/CurrentBuilding'
-import PageHeader from '../../components/PageHeader'
+import { PageHeader } from '../../components/ui'
 import {
   TICKET_CATEGORY,
   TICKET_STATUS,

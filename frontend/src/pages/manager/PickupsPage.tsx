@@ -6,7 +6,7 @@ import dayjs, { type Dayjs } from 'dayjs'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../../api/client'
 import { useCurrentBuilding } from '../../building/CurrentBuilding'
-import PageHeader from '../../components/PageHeader'
+import { PageHeader } from '../../components/ui'
 import type { PickupDay, PickupEntry } from '../../types'
 import { formatPlate } from '../../utils/format'
 

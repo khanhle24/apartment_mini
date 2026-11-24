@@ -5,7 +5,7 @@ import { Alert, Card, Empty, Flex, List, Space, Tag, Typography } from 'antd'
 import { RightOutlined } from '@ant-design/icons'
 import { api } from '../../api/client'
 import { useAuth } from '../../auth/AuthContext'
-import PageHeader from '../../components/PageHeader'
+import { PageHeader } from '../../components/ui'
 import { INVOICE_STATUS, type InvoiceList, type InvoiceRow } from '../../types'
 import { formatDate, formatMoney, formatPeriod } from '../../utils/format'
 

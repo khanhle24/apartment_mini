@@ -5,7 +5,7 @@ import { api, errorMessage } from '../../api/client'
 import { useCurrentBuilding } from '../../building/CurrentBuilding'
 import BuildingForm from '../../components/BuildingForm'
 import { toFormValues, toPayload, type BuildingFormValues } from '../../components/buildingFormValues'
-import PageHeader from '../../components/PageHeader'
+import { PageHeader } from '../../components/ui'
 import BankWebhookCard from './BankWebhookCard'
 import type { Building } from '../../types'
 

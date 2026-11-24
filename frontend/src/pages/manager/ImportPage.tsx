@@ -20,7 +20,7 @@ import {
 import { DownloadOutlined, FileExcelOutlined, InboxOutlined } from '@ant-design/icons'
 import { api, errorMessage } from '../../api/client'
 import { useCurrentBuilding } from '../../building/CurrentBuilding'
-import PageHeader from '../../components/PageHeader'
+import { PageHeader } from '../../components/ui'
 import type { Credential } from '../../components/TempPasswordModal'
 import { formatPhone } from '../../utils/format'
 

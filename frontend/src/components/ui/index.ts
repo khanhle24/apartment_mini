@@ -1,0 +1,15 @@
+// Bộ component dùng chung theo docs/design-system.md và docs/ui-spec.md mục 7.
+import './ui.css'
+
+export { default as CopyButton } from './CopyButton'
+export { default as EmptyState } from './EmptyState'
+export { default as LoadError } from './LoadError'
+export { default as MeterInput } from './MeterInput'
+export { default as MoneyInput } from './MoneyInput'
+export { default as OfflineBar } from './OfflineBar'
+export { default as PageHeader } from './PageHeader'
+export { default as ResponsiveModal } from './ResponsiveModal'
+export { default as ResponsiveTable } from './ResponsiveTable'
+export { default as StatCard } from './StatCard'
+export { default as StatusBadge, LeavingBadge, ToneBadge, UrgentBadge, type StatusKind } from './StatusBadge'
+export { default as TimeSlotGrid } from './TimeSlotGrid'

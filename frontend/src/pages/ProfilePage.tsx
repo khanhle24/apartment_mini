@@ -3,7 +3,7 @@ import { App, Button, Card, Descriptions, Form, Input, Typography } from 'antd'
 import { useNavigate } from 'react-router-dom'
 import { api, errorMessage } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
-import PageHeader from '../components/PageHeader'
+import { PageHeader } from '../components/ui'
 import { ROLE_LABEL } from '../types'
 import { formatPhone } from '../utils/format'
 

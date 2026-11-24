@@ -18,7 +18,7 @@ import {
 import dayjs, { type Dayjs } from 'dayjs'
 import { api, errorMessage } from '../../api/client'
 import { useCurrentBuilding } from '../../building/CurrentBuilding'
-import PageHeader from '../../components/PageHeader'
+import { PageHeader } from '../../components/ui'
 import { PRICE_FIELDS, type PriceCode, type PriceTable } from '../../types'
 import { formatMoney, formatPeriod, moneyInputProps } from '../../utils/format'
 

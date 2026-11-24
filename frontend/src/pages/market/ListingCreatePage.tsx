@@ -7,7 +7,7 @@ import dayjs from 'dayjs'
 import { api, errorMessage } from '../../api/client'
 import { useAuth } from '../../auth/AuthContext'
 import MediaUploader from '../../components/MediaUploader'
-import PageHeader from '../../components/PageHeader'
+import { PageHeader } from '../../components/ui'
 import { LISTING_CATEGORY, type ListingCategory, type ListingDetail } from '../../types'
 import { moneyInputProps } from '../../utils/format'
 

@@ -5,7 +5,7 @@ import { App, Button, Flex, Form, Input, InputNumber, Modal, Space, Typography, 
 import { CheckOutlined, CloseOutlined } from '@ant-design/icons'
 import { api, errorMessage } from '../../../api/client'
 import { useCurrentBuilding } from '../../../building/CurrentBuilding'
-import ResponsiveTable from '../../../components/ResponsiveTable'
+import { ResponsiveTable } from '../../../components/ui'
 import type { Paged, PendingPayment } from '../../../types'
 import { formatDateTime, formatMoney, moneyInputProps } from '../../../utils/format'
 

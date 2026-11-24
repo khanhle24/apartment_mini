@@ -5,7 +5,7 @@ import { Badge, Button, Card, Col, Flex, Input, Row, Select, Space, Statistic, T
 import { SearchOutlined } from '@ant-design/icons'
 import { api } from '../../../api/client'
 import { useCurrentBuilding } from '../../../building/CurrentBuilding'
-import ResponsiveTable from '../../../components/ResponsiveTable'
+import { ResponsiveTable } from '../../../components/ui'
 import { INVOICE_STATUS, type InvoiceList, type InvoiceRow, type InvoiceStatus } from '../../../types'
 import { formatDate, formatMoney } from '../../../utils/format'
 

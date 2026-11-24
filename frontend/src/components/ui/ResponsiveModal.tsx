@@ -1,0 +1,95 @@
+import type { ReactNode } from 'react'
+import { Button, Drawer, Flex, Grid, Modal } from 'antd'
+
+/**
+ * Modal trên máy tính, bottom sheet (Drawer dưới) trên điện thoại.
+ * API rút gọn của Modal: open, title, onCancel, onOk, okText, cancelText, confirmLoading, okDanger, footer.
+ * Nội dung form giữ nguyên; chỉ khung hiển thị đổi theo màn hình.
+ */
+export default function ResponsiveModal({
+  open,
+  title,
+  onCancel,
+  onOk,
+  okText = 'Lưu',
+  cancelText = 'Hủy',
+  confirmLoading,
+  okDanger,
+  okDisabled,
+  footer,
+  width = 520,
+  destroyOnHidden = true,
+  children,
+}: {
+  open: boolean
+  title: ReactNode
+  onCancel: () => void
+  onOk?: () => void
+  okText?: ReactNode
+  cancelText?: ReactNode
+  confirmLoading?: boolean
+  okDanger?: boolean
+  okDisabled?: boolean
+  /** null = không có chân; undefined = nút Hủy + nút chính mặc định */
+  footer?: ReactNode | null
+  width?: number
+  destroyOnHidden?: boolean
+  children: ReactNode
+}) {
+  const screens = Grid.useBreakpoint()
+
+  if (screens.md) {
+    return (
+      <Modal
+        open={open}
+        title={title}
+        onCancel={onCancel}
+        onOk={onOk}
+        okText={okText}
+        cancelText={cancelText}
+        confirmLoading={confirmLoading}
+        okButtonProps={{ danger: okDanger, disabled: okDisabled }}
+        footer={footer === undefined ? undefined : footer}
+        width={width}
+        destroyOnHidden={destroyOnHidden}
+      >
+        {children}
+      </Modal>
+    )
+  }
+
+  const defaultFooter = (
+    <Flex vertical gap={8}>
+      <Button
+        type="primary"
+        size="large"
+        block
+        danger={okDanger}
+        loading={confirmLoading}
+        disabled={okDisabled}
+        onClick={onOk}
+      >
+        {okText}
+      </Button>
+      <Button size="large" block onClick={onCancel}>
+        {cancelText}
+      </Button>
+    </Flex>
+  )
+
+  return (
+    <Drawer
+      open={open}
+      placement="bottom"
+      height="auto"
+      title={title}
+      onClose={onCancel}
+      rootClassName="ui-sheet"
+      destroyOnHidden={destroyOnHidden}
+      styles={{ wrapper: { maxHeight: '90vh' }, body: { paddingTop: 8 } }}
+      footer={footer === undefined ? defaultFooter : footer}
+    >
+      {children}
+    </Drawer>
+  )
+}

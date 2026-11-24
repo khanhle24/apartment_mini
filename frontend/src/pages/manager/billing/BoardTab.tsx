@@ -5,7 +5,7 @@ import { Alert, App, Button, Card, Col, Row, Space, Statistic, Tag, Typography }
 import { FileDoneOutlined, FileAddOutlined } from '@ant-design/icons'
 import { api, errorMessage } from '../../../api/client'
 import { useCurrentBuilding } from '../../../building/CurrentBuilding'
-import ResponsiveTable from '../../../components/ResponsiveTable'
+import { ResponsiveTable } from '../../../components/ui'
 import { INVOICE_STATUS, type Board, type BoardRow } from '../../../types'
 import { formatMoney } from '../../../utils/format'
 import ReadingModal from './ReadingModal'

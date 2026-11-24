@@ -3,7 +3,7 @@ import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-q
 import { Button, Card, Empty, Flex, List, Typography, theme } from 'antd'
 import { CheckOutlined } from '@ant-design/icons'
 import { api } from '../api/client'
-import PageHeader from '../components/PageHeader'
+import { PageHeader } from '../components/ui'
 import PushCard from '../components/PushCard'
 import type { AppNotification, Paged } from '../types'
 import { formatDateTime } from '../utils/format'

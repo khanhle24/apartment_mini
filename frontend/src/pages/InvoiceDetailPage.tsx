@@ -34,7 +34,7 @@ import {
 } from '@ant-design/icons'
 import { api, errorMessage } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
-import PageHeader from '../components/PageHeader'
+import { PageHeader } from '../components/ui'
 import { INVOICE_STATUS, PAYMENT_METHOD, PAYMENT_STATUS, type InvoiceDetail, type InvoiceItem } from '../types'
 import { formatDate, formatDateTime, formatMoney, formatPeriod, moneyInputProps } from '../utils/format'
 

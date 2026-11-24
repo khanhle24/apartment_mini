@@ -5,8 +5,8 @@ import { EditOutlined, PlusOutlined } from '@ant-design/icons'
 import { api, errorMessage } from '../../api/client'
 import BuildingForm from '../../components/BuildingForm'
 import { toFormValues, toPayload, type BuildingFormValues } from '../../components/buildingFormValues'
-import PageHeader from '../../components/PageHeader'
-import ResponsiveTable from '../../components/ResponsiveTable'
+import { PageHeader } from '../../components/ui'
+import { ResponsiveTable } from '../../components/ui'
 import type { Building } from '../../types'
 
 /** Admin: danh sách tòa, thêm và sửa tòa. */

@@ -41,7 +41,7 @@ import {
 } from '@ant-design/icons'
 import dayjs, { type Dayjs } from 'dayjs'
 import { api, errorMessage } from '../../api/client'
-import PageHeader from '../../components/PageHeader'
+import { PageHeader } from '../../components/ui'
 import TempPasswordModal, { type Credential } from '../../components/TempPasswordModal'
 import {
   DEPOSIT_STATUS,

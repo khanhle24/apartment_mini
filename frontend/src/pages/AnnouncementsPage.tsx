@@ -22,7 +22,7 @@ import { useAuth } from '../auth/AuthContext'
 import { useCurrentBuilding } from '../building/CurrentBuilding'
 import MediaGallery from '../components/MediaGallery'
 import MediaUploader from '../components/MediaUploader'
-import PageHeader from '../components/PageHeader'
+import { PageHeader } from '../components/ui'
 import type { Announcement, Paged } from '../types'
 import { formatDateTime } from '../utils/format'
 

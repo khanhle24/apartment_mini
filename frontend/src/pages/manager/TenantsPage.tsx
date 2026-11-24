@@ -5,8 +5,8 @@ import { Button, Card, Empty, Flex, Input, Segmented, Space, Tag, Typography } f
 import { FileExcelOutlined, PlusOutlined, RightOutlined, SearchOutlined } from '@ant-design/icons'
 import { api } from '../../api/client'
 import { useCurrentBuilding } from '../../building/CurrentBuilding'
-import PageHeader from '../../components/PageHeader'
-import ResponsiveTable from '../../components/ResponsiveTable'
+import { PageHeader } from '../../components/ui'
+import { ResponsiveTable } from '../../components/ui'
 import { DEPOSIT_STATUS, type Contract, type Paged } from '../../types'
 import { formatDate, formatMoney } from '../../utils/format'
 

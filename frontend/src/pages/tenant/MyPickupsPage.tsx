@@ -4,7 +4,7 @@ import { Alert, App, Button, Card, Empty, Flex, Select, Skeleton, Space, Tag, Ty
 import { CarOutlined, ClockCircleOutlined, DeleteOutlined, LockOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { api, errorMessage } from '../../api/client'
-import PageHeader from '../../components/PageHeader'
+import { PageHeader } from '../../components/ui'
 import type { MyPickups } from '../../types'
 import { formatPlate } from '../../utils/format'
 
