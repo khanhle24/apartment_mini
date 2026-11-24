@@ -34,8 +34,15 @@ async function hasOpenMoney(db, userId) {
  * SĐT và email được giải phóng nên người đó thuê lại sẽ có tài khoản mới.
  */
 export async function anonymizeUser(userId, now = new Date()) {
+  const cutoff = subtractMonths(vnToday(now), RETENTION_MONTHS)
   const passwordHash = await hashPassword(randomBytes(32).toString('hex')) // không ai biết mật khẩu này
-  await prisma.$transaction(async (tx) => {
+  return prisma.$transaction(async (tx) => {
+    // Kiểm tra lại ngay trong transaction: nếu vừa được thêm vào một hợp đồng thì không ẩn danh
+    const again = await tx.contractMember.findFirst({
+      where: { userId, OR: [{ leftOn: null }, { leftOn: { gt: cutoff } }] },
+      select: { id: true },
+    })
+    if (again) return false
     await tx.user.update({
       where: { id: userId },
       data: {
@@ -51,12 +58,15 @@ export async function anonymizeUser(userId, now = new Date()) {
         anonymizedAt: now,
       },
     })
+    // Địa chỉ IP và trình duyệt trong nhật ký đăng nhập cũng là dữ liệu cá nhân; giữ lại hành động, bỏ dấu vết thiết bị
+    await tx.auditLog.updateMany({ where: { actorId: userId }, data: { ip: null, userAgent: null } })
     await tx.refreshToken.deleteMany({ where: { userId } })
     await tx.passwordResetToken.deleteMany({ where: { userId } })
     await tx.notification.deleteMany({ where: { userId } })
     // Xe của họ đều đã hủy khi bàn giao nên không vướng ràng buộc trùng biển số đang đăng ký
     await tx.$executeRaw`UPDATE "Vehicle" SET "plate" = 'AN-DANH-' || "id", "description" = NULL WHERE "ownerId" = ${userId}`
     await audit(null, 'USER_ANONYMIZED', { entity: 'User', entityId: userId, tx })
+    return true
   })
 }
 
@@ -84,10 +94,8 @@ export async function anonymizeFormerResidents(now = new Date()) {
   for (const { id } of candidates) {
     try {
       if (await hasOpenMoney(prisma, id)) result.waiting++
-      else {
-        await anonymizeUser(id, now)
-        result.anonymized++
-      }
+      else if (await anonymizeUser(id, now)) result.anonymized++
+      else result.waiting++
     } catch (error) {
       result.failed++
       logger.error({ err: error, userId: id }, 'Ẩn danh tài khoản thất bại')

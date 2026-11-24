@@ -23,7 +23,7 @@ runOverdue()
 // Mỗi ngày 00:20 giờ Việt Nam: ẩn danh người đã chuyển đi quá 2 tháng (SPEC 2.7). Chạy thêm lúc khởi động.
 const runAnonymize = () =>
   anonymizeFormerResidents()
-    .then((r) => (r.anonymized || r.failed) && logger.info(r, 'Ẩn danh tài khoản người đã chuyển đi'))
+    .then((r) => (r.anonymized || r.waiting || r.failed) && logger.info(r, 'Ẩn danh tài khoản người đã chuyển đi'))
     .catch((error) => logger.error({ err: error }, 'Ẩn danh tài khoản thất bại'))
 cron.schedule('20 0 * * *', runAnonymize, { timezone: 'Asia/Ho_Chi_Minh' })
 runAnonymize()

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { beforeEach, describe, test } from 'node:test'
 import { subtractMonths, vnToday } from '../src/lib/time.js'
-import { ANONYMIZED_NAME, anonymizeFormerResidents } from '../src/modules/users/anonymize.service.js'
+import { ANONYMIZED_NAME, anonymizeFormerResidents, anonymizeUser } from '../src/modules/users/anonymize.service.js'
 import { prisma, resetDb } from './helpers/db.js'
 import { PASSWORD, createBuilding, createManager, createUser, loginAs, newClient } from './helpers/factory.js'
 
@@ -168,5 +168,26 @@ describe('Ẩn danh người đã chuyển đi sau 2 tháng', () => {
 
     const res = await m.agent.post(`/api/users/${old.user.id}/reset-password`).set(m.auth)
     assert.equal(res.status, 400, JSON.stringify(res.body))
+  })
+
+  test('xóa IP và trình duyệt trong nhật ký của người đó, giữ lại hành động; không ẩn danh nếu vừa được thêm vào hợp đồng', async () => {
+    const old = await tenantWhoLeft(monthsAgo(3))
+    await prisma.auditLog.create({
+      data: { action: 'AUTH_LOGIN', actorId: old.user.id, ip: '203.0.113.9', userAgent: 'Mozilla/5.0 (Test)' },
+    })
+    assert.equal(await anonymizeUser(old.user.id), true)
+    const log = await prisma.auditLog.findFirstOrThrow({ where: { action: 'AUTH_LOGIN', actorId: old.user.id } })
+    assert.equal(log.ip, null)
+    assert.equal(log.userAgent, null)
+
+    // Vừa được thêm vào hợp đồng mới đúng lúc tác vụ chạy: bỏ qua, giữ nguyên tài khoản
+    const back = await tenantWhoLeft(monthsAgo(3))
+    const room = await prisma.room.create({ data: { buildingId: building.id, code: 'P888', status: 'OCCUPIED' } })
+    const contract = await prisma.contract.create({
+      data: { buildingId: building.id, roomId: room.id, representativeId: back.user.id, rent: 1, startDate: START },
+    })
+    await prisma.contractMember.create({ data: { contractId: contract.id, userId: back.user.id, joinedOn: TODAY } })
+    assert.equal(await anonymizeUser(back.user.id), false)
+    assert.equal((await reload(back.user.id)).anonymizedAt, null)
   })
 })
