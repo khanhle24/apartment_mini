@@ -164,6 +164,8 @@ model User {
   failedLoginCount   Int       @default(0)
   lockedUntil        DateTime?
   lastLoginAt        DateTime?
+  // Thời điểm bị ẩn danh sau khi chuyển đi quá 2 tháng (SPEC 2.7); null = chưa
+  anonymizedAt       DateTime?
   // Thời điểm đồng ý Thông báo quyền riêng tư (null = chưa đồng ý)
   privacyAcceptedAt  DateTime?
   createdAt          DateTime  @default(now())

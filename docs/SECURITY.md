@@ -95,7 +95,7 @@ Tài liệu này không phải tư vấn pháp lý. Quy định về dữ liệu
 - ✅ **Không lưu CCCD** (số hay ảnh), không lưu thông tin thẻ hay tài khoản ngân hàng của người thuê.
 - ✅ Người dùng phải đồng ý Thông báo quyền riêng tư ở lần đăng nhập đầu, có thể xem lại bất cứ lúc nào (`/privacy`). Thời điểm đồng ý được lưu và ghi audit.
 - ⬜ (GĐ1) Khi chuyển đi: giữ hóa đơn để đối chiếu, ẩn khỏi danh bạ tòa, hủy đăng ký push.
-- ⬜ (GĐ2–3) **Chính sách lưu trữ đã chốt: ẩn danh tài khoản 2 tháng sau khi chuyển đi.** Tác vụ định kỳ xóa họ tên, SĐT, email, mật khẩu của tài khoản đã rời tòa quá 2 tháng (và không còn ở tòa nào), thu hồi mọi phiên. Hóa đơn và cọc chỉ giữ số tiền để đối soát. SĐT được giải phóng để tòa mới tạo tài khoản mới. Nên chờ thêm đến khi đã quyết toán cọc và thanh toán đủ hóa đơn cuối.
+- ✅ **Chính sách lưu trữ đã chốt: ẩn danh tài khoản 2 tháng sau khi chuyển đi** (`modules/users/anonymize.service.js`, chạy 00:20 hằng ngày giờ VN và lúc khởi động). Xóa họ tên, SĐT, email, ảnh, mật khẩu (thay bằng chuỗi ngẫu nhiên), biển số và mô tả xe, thông báo; xóa mọi phiên và token đặt lại mật khẩu; khóa tài khoản; ghi audit `USER_ANONYMIZED` (không chứa thông tin cá nhân). Hóa đơn, thanh toán, cọc giữ lại số tiền để đối soát. SĐT, email được giải phóng. **Chưa ẩn danh nếu** còn lượt ở đang mở ở bất kỳ phòng nào, hoặc hợp đồng do người đó đại diện còn hóa đơn nháp / chưa thu đủ hoặc tiền cọc chưa quyết toán (quản lý còn cần liên lạc); xong việc tiền là tự ẩn danh ở lần chạy sau. Quản lý không đặt lại mật khẩu được tài khoản đã ẩn danh. ⬜ Khi có Web Push (GĐ3) và ảnh/tệp (GĐ4): xóa thêm đăng ký push và tệp của người đó.
 - ⬜ (GĐ1) Quản lý có chức năng xuất dữ liệu hoặc xóa dữ liệu của một người theo yêu cầu.
 
 ## 10. Khi có sự cố lộ dữ liệu

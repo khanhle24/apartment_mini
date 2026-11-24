@@ -1,0 +1,97 @@
+// Ẩn danh tài khoản người đã chuyển đi quá 2 tháng. docs/SPEC.md mục 2.7.
+import { randomBytes } from 'node:crypto'
+import { audit } from '../../lib/audit.js'
+import { logger } from '../../lib/logger.js'
+import { hashPassword } from '../../lib/password.js'
+import { prisma } from '../../lib/prisma.js'
+import { subtractMonths, vnToday } from '../../lib/time.js'
+
+/** Số tháng giữ tài khoản sau ngày chuyển đi (chỉ xem hóa đơn cũ và kết quả hoàn cọc). */
+export const RETENTION_MONTHS = 2
+export const ANONYMIZED_NAME = 'Người đã chuyển đi'
+
+/**
+ * Người đã chuyển đi đủ hạn nhưng còn việc tiền chưa xong thì chưa ẩn danh, vì quản lý còn cần liên lạc:
+ * hợp đồng do họ đại diện còn hóa đơn nháp / chưa trả đủ, hoặc tiền cọc chưa quyết toán.
+ */
+async function hasOpenMoney(db, userId) {
+  const open = await db.contract.findFirst({
+    where: {
+      representativeId: userId,
+      OR: [
+        { invoices: { some: { status: { in: ['DRAFT', 'UNPAID', 'PARTIAL', 'OVERDUE'] } } } },
+        { deposit: { is: { status: 'HOLDING' } } },
+      ],
+    },
+    select: { id: true },
+  })
+  return Boolean(open)
+}
+
+/**
+ * Ẩn danh một tài khoản: xóa họ tên, SĐT, email, mật khẩu, ảnh, biển số và mô tả xe, thông báo;
+ * đăng xuất mọi thiết bị. Hóa đơn, thanh toán, cọc chỉ còn số tiền và gắn với tài khoản đã ẩn danh.
+ * SĐT và email được giải phóng nên người đó thuê lại sẽ có tài khoản mới.
+ */
+export async function anonymizeUser(userId, now = new Date()) {
+  const passwordHash = await hashPassword(randomBytes(32).toString('hex')) // không ai biết mật khẩu này
+  await prisma.$transaction(async (tx) => {
+    await tx.user.update({
+      where: { id: userId },
+      data: {
+        fullName: ANONYMIZED_NAME,
+        phone: `da-an-danh-${userId}`,
+        email: null,
+        avatarUrl: null,
+        passwordHash,
+        isActive: false,
+        mustChangePassword: true,
+        failedLoginCount: 0,
+        lockedUntil: null,
+        anonymizedAt: now,
+      },
+    })
+    await tx.refreshToken.deleteMany({ where: { userId } })
+    await tx.passwordResetToken.deleteMany({ where: { userId } })
+    await tx.notification.deleteMany({ where: { userId } })
+    // Xe của họ đều đã hủy khi bàn giao nên không vướng ràng buộc trùng biển số đang đăng ký
+    await tx.$executeRaw`UPDATE "Vehicle" SET "plate" = 'AN-DANH-' || "id", "description" = NULL WHERE "ownerId" = ${userId}`
+    await audit(null, 'USER_ANONYMIZED', { entity: 'User', entityId: userId, tx })
+  })
+}
+
+/**
+ * Tác vụ hằng ngày: ẩn danh mọi người thuê đã chuyển đi từ 2 tháng trở lên và không còn ở tòa nào.
+ * Chạy lại nhiều lần vẫn an toàn. Lỗi ở một tài khoản không chặn các tài khoản khác.
+ * @returns {Promise<{ anonymized: number, waiting: number, failed: number }>} `waiting` = đủ hạn nhưng còn việc tiền chưa xong
+ */
+export async function anonymizeFormerResidents(now = new Date()) {
+  const cutoff = subtractMonths(vnToday(now), RETENTION_MONTHS)
+  const candidates = await prisma.user.findMany({
+    where: {
+      role: 'TENANT',
+      anonymizedAt: null,
+      memberships: {
+        some: {},
+        // Không còn lượt ở nào đang mở, và lượt ở gần nhất đã kết thúc từ 2 tháng trước
+        none: { OR: [{ leftOn: null }, { leftOn: { gt: cutoff } }] },
+      },
+    },
+    select: { id: true },
+    orderBy: { id: 'asc' },
+  })
+  const result = { anonymized: 0, waiting: 0, failed: 0 }
+  for (const { id } of candidates) {
+    try {
+      if (await hasOpenMoney(prisma, id)) result.waiting++
+      else {
+        await anonymizeUser(id, now)
+        result.anonymized++
+      }
+    } catch (error) {
+      result.failed++
+      logger.error({ err: error, userId: id }, 'Ẩn danh tài khoản thất bại')
+    }
+  }
+  return result
+}

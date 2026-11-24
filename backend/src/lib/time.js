@@ -72,3 +72,6 @@ export function periodInstants(period) {
 /** Người ở có mặt ít nhất một ngày trong kỳ không? (vào ở / rời đi là ngày thuần) */
 export const presentInPeriod = (member, period) =>
   member.joinedOn <= lastDayOf(period) && (!member.leftOn || member.leftOn >= period)
+
+/** Lùi `months` tháng từ một ngày (Date 00:00 UTC); ngày không có trong tháng đích thì lấy cuối tháng. */
+export const subtractMonths = (date, months) => dayjs.utc(date).subtract(months, 'month').startOf('day').toDate()

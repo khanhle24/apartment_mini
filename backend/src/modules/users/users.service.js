@@ -71,6 +71,7 @@ async function owningBuildingOfTenant(userId) {
  */
 export async function assertCanManageUser(access, target) {
   if (target.id === access.userId) throw badRequest('Hãy dùng chức năng Đổi mật khẩu / Hồ sơ của bạn')
+  if (target.anonymizedAt) throw badRequest('Tài khoản này đã được ẩn danh sau khi chuyển đi')
   if (access.role === 'ADMIN') {
     if (target.role === 'ADMIN') throw forbidden()
     return
@@ -83,7 +84,10 @@ export async function assertCanManageUser(access, target) {
 }
 
 export async function resetPasswordByStaff(req, userId) {
-  const target = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, role: true } })
+  const target = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { id: true, role: true, anonymizedAt: true },
+  })
   if (!target) throw notFound('Không tìm thấy tài khoản')
   await assertCanManageUser(req.access, target)
 
