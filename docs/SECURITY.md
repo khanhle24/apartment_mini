@@ -61,7 +61,9 @@ Tài liệu này không phải tư vấn pháp lý. Quy định về dữ liệu
 - ✅ Gửi tối đa 20 tin/phút/tài khoản, mỗi tin ≤ 2000 ký tự. Người nhận realtime được tính lại ở mỗi tin (người vừa chuyển đi không nhận nữa), có test.
 - ✅ Quản lý ẩn / hiện tin ở nhóm tòa có audit (`CHAT_MESSAGE_HIDDEN`, không ghi nội dung); người thuê chỉ thấy "tin đã bị ẩn".
 - ✅ Bàn giao rút người chuyển đi khỏi nhóm và mọi chat 1-1; ẩn danh tài khoản xóa nội dung mọi tin họ đã gửi.
-- ⬜ Chưa có chặn người / báo cáo tin nhắn; chưa có thông báo đẩy cho tin nhắn (chỉ số chưa đọc và realtime khi đang mở app). Cân nhắc khi chạy thật nếu có người bị làm phiền.
+- ✅ **Chống làm phiền ở chat riêng:** người dùng chặn được người thuê khác (không chặn được quản lý); người bị chặn không gửi hay mở chat riêng mới được, nhóm chung không bị ảnh hưởng (vi phạm ở đó do quản lý ẩn tin). Người thuê mở tối đa 10 cuộc chat riêng mới mỗi ngày; chặn tối đa 200 người; ẩn danh xóa các quan hệ chặn.
+- ✅ Realtime không gây bão yêu cầu: tin đến được đưa thẳng vào màn hình, danh sách và số chưa đọc được làm mới gộp (một lần mỗi 1,5 giây), tránh chạm giới hạn 300 yêu cầu/phút.
+- ⬜ Chưa có báo cáo tin nhắn riêng cho quản lý (chat riêng không ai khác đọc được, đây là chủ ý); chưa có thông báo đẩy cho tin nhắn (chỉ số chưa đọc và realtime khi đang mở app).
 
 ### Hóa đơn & thanh toán (GĐ2)
 

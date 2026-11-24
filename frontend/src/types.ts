@@ -499,6 +499,11 @@ export interface ChatConversation {
   subtitle: string | null
   unread: number
   last: { senderId: number; body: string | null; createdAt: string } | null
+  /** Chỉ có ở chat 1-1 */
+  otherUserId?: number | null
+  otherRole?: Role | null
+  /** Mình đã chặn người kia: không nhắn riêng được cho tới khi bỏ chặn */
+  blockedByMe?: boolean
 }
 
 export interface ChatMessage {

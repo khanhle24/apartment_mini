@@ -341,3 +341,110 @@ describe('Người nhận tin realtime', () => {
     assert.equal(cleanBody('a\r\nb'), 'a\nb')
   })
 })
+
+describe('Số tin chưa đọc: quyền và quay lại tòa', () => {
+  test('ma trận quyền của /unread', async () => {
+    assert.equal((await call('tenantA', 'get', '/api/chat/unread')).status, 200)
+    assert.equal((await call('managerA', 'get', '/api/chat/unread')).status, 200)
+    assert.equal((await call('admin', 'get', '/api/chat/unread')).status, 403)
+    assert.equal((await call('former', 'get', '/api/chat/unread')).status, 403)
+    assert.equal((await as.tenantA.agent.get('/api/chat/unread')).status, 401)
+  })
+
+  test('người rời nhóm rồi quay lại không thấy tin lúc vắng mặt là chưa đọc', async () => {
+    const id = await groupId('other')
+    await prisma.conversationMember.update({
+      where: { conversationId_userId: { conversationId: id, userId: users.other.id } },
+      data: { leftAt: new Date() },
+    })
+    for (let i = 0; i < 3; i++) {
+      await prisma.message.create({ data: { conversationId: id, senderId: users.tenantA.id, body: `lúc vắng ${i}` } })
+    }
+    assert.equal((await call('other', 'get', '/api/chat/unread')).body.count, 0)
+    await say('tenantA', id, 'tin mới sau khi quay lại')
+    assert.equal((await call('other', 'get', '/api/chat/unread')).body.count, 1)
+  })
+})
+
+describe('Chặn người và giới hạn chat riêng', () => {
+  const blockUser = (who, target, extra) =>
+    call(who, 'post', '/api/chat/blocks', { userId: users[target].id, ...extra })
+
+  test('ma trận quyền của /blocks: admin, người đã chuyển đi, chưa đăng nhập bị chặn', async () => {
+    assert.equal((await call('tenantA', 'get', '/api/chat/blocks')).status, 200)
+    assert.equal((await call('admin', 'get', '/api/chat/blocks')).status, 403)
+    assert.equal((await call('former', 'get', '/api/chat/blocks')).status, 403)
+    assert.equal((await as.tenantA.agent.get('/api/chat/blocks')).status, 401)
+    assert.equal((await blockUser('admin', 'other')).status, 403)
+    assert.equal((await blockUser('former', 'other')).status, 403)
+  })
+
+  test('bị chặn thì không nhắn riêng được; người chặn bỏ chặn là nhắn lại được; nhóm chung không ảnh hưởng', async () => {
+    const dm = await directId('tenantA', 'other')
+    assert.equal((await say('other', dm, 'trước khi chặn')).status, 201)
+
+    const blocked = await blockUser('tenantA', 'other')
+    assert.equal(blocked.status, 200)
+    assert.deepEqual(
+      blocked.body.items.map((u) => u.id),
+      [users.other.id],
+    )
+
+    const fromBlocked = await say('other', dm, 'nhắn tiếp')
+    assert.equal(fromBlocked.status, 400)
+    assert.match(fromBlocked.body.error, /không thể nhắn tin/)
+    const fromBlocker = await say('tenantA', dm, 'tôi nhắn lại')
+    assert.equal(fromBlocker.status, 400)
+    assert.match(fromBlocker.body.error, /đã chặn/)
+
+    const list = await call('tenantA', 'get', '/api/chat/conversations')
+    const item = list.body.items.find((c) => c.id === dm)
+    assert.equal(item.blockedByMe, true)
+    assert.equal(item.otherUserId, users.other.id)
+    // Tin cũ vẫn còn, nhóm chung vẫn nhắn được
+    assert.equal((await call('tenantA', 'get', `/api/chat/conversations/${dm}/messages`)).body.items.length, 1)
+    assert.equal((await say('other', await groupId('other'), 'vẫn nhắn nhóm được')).status, 201)
+
+    // Người bị chặn không gỡ được chặn của người khác
+    await call('other', 'delete', `/api/chat/blocks/${users.tenantA.id}`)
+    assert.equal((await say('other', dm, 'vẫn bị chặn')).status, 400)
+
+    assert.equal((await call('tenantA', 'delete', `/api/chat/blocks/${users.other.id}`)).status, 200)
+    assert.equal((await say('other', dm, 'đã bỏ chặn')).status, 201)
+  })
+
+  test('bị chặn không mở được cuộc chat riêng mới', async () => {
+    await blockUser('tenantA', 'third')
+    const res = await call('third', 'post', '/api/chat/direct', { userId: users.tenantA.id })
+    assert.equal(res.status, 400)
+    const mine = await call('tenantA', 'post', '/api/chat/direct', { userId: users.third.id })
+    assert.equal(mine.status, 400)
+    assert.equal(await prisma.conversation.count({ where: { type: 'DIRECT' } }), 0)
+  })
+
+  test('không chặn được quản lý, chính mình, người tòa khác hay người đã chuyển đi', async () => {
+    assert.equal((await blockUser('tenantA', 'managerA')).status, 400)
+    assert.equal((await blockUser('tenantA', 'tenantA')).status, 400)
+    assert.equal((await blockUser('tenantA', 'tenantB')).status, 404)
+    assert.equal((await blockUser('tenantA', 'former')).status, 404)
+    assert.equal((await blockUser('managerB', 'other', { buildingId: A.id })).status, 403)
+    // Quản lý chặn được người thuê của tòa mình
+    assert.equal((await blockUser('managerA', 'other', { buildingId: A.id })).status, 200)
+    const dm = await prisma.conversation.count()
+    assert.equal(dm, 0)
+  })
+
+  test('người thuê mở tối đa 10 cuộc chat riêng mới mỗi ngày; mở lại cuộc cũ không tính; quản lý không bị giới hạn', async () => {
+    const extra = []
+    for (let i = 0; i < 11; i++) extra.push(await createTenant(A, { roomCode: `P2${String(i).padStart(2, '0')}` }))
+    const open = (who, user) => call(who, 'post', '/api/chat/direct', { userId: user.id })
+
+    for (let i = 0; i < 10; i++) assert.equal((await open('tenantA', extra[i])).status, 200, `lần ${i + 1}`)
+    const over = await open('tenantA', extra[10])
+    assert.equal(over.status, 400)
+    assert.match(over.body.error, /quá nhiều cuộc trò chuyện mới/)
+    assert.equal((await open('tenantA', extra[0])).status, 200) // cuộc cũ
+
+    for (const user of extra) assert.equal((await open('managerA', user)).status, 200)
+  })
+})

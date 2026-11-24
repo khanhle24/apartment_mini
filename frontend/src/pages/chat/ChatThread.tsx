@@ -1,11 +1,13 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { App, Button, Flex, Grid, Input, Popconfirm, Skeleton, Tag, Typography, theme } from 'antd'
-import { ArrowLeftOutlined, EyeInvisibleOutlined, SendOutlined } from '@ant-design/icons'
+import { Alert, App, Button, Dropdown, Flex, Grid, Input, Popconfirm, Skeleton, Tag, Typography, theme } from 'antd'
+import { ArrowLeftOutlined, EyeInvisibleOutlined, MoreOutlined, SendOutlined, StopOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { api, errorMessage } from '../../api/client'
 import { useAuth } from '../../auth/AuthContext'
+import { useCurrentBuilding } from '../../building/CurrentBuilding'
 import type { ChatConversation, ChatMessage } from '../../types'
+import { addMessageToCache, scheduleChatListRefresh } from './chatCache'
 
 interface Props {
   conversation: ChatConversation
@@ -22,14 +24,16 @@ const MAX_LENGTH = 2000
 
 /** Một cuộc trò chuyện: tin cũ tải thêm khi bấm, tin mới đến realtime, gửi bằng Enter (máy tính) hoặc nút Gửi. */
 export default function ChatThread({ conversation, onBack, showBack }: Props) {
-  const { message } = App.useApp()
+  const { message, modal } = App.useApp()
   const { profile } = useAuth()
+  const { buildingId: currentBuildingId } = useCurrentBuilding()
   const { token } = theme.useToken()
   const screens = Grid.useBreakpoint()
   const queryClient = useQueryClient()
   const id = conversation.id
   const me = profile?.user.id
   const isStaff = profile?.user.role === 'MANAGER'
+  const buildingId = isStaff ? (currentBuildingId ?? undefined) : undefined
   const [text, setText] = useState('')
 
   const listRef = useRef<HTMLDivElement>(null)
@@ -49,19 +53,14 @@ export default function ChatThread({ conversation, onBack, showBack }: Props) {
   const messages = useMemo(() => (data ? data.pages.flatMap((p) => p.items).reverse() : []), [data])
   const latest = messages.at(-1)
 
-  const refresh = () => {
-    queryClient.invalidateQueries({ queryKey: ['chat-messages', id] })
-    queryClient.invalidateQueries({ queryKey: ['chat-conversations'] })
-    queryClient.invalidateQueries({ queryKey: ['chat-unread'] })
-  }
-
   const send = useMutation({
     mutationFn: async (body: string) =>
       (await api.post<ChatMessage>(`/chat/conversations/${id}/messages`, { body })).data,
-    onSuccess: () => {
+    onSuccess: (sent) => {
       setText('')
       stickToBottom.current = true
-      refresh()
+      addMessageToCache(queryClient, sent) // không gọi lại máy chủ
+      scheduleChatListRefresh(queryClient)
     },
     onError: (err) => message.error(errorMessage(err)),
   })
@@ -69,11 +68,33 @@ export default function ChatThread({ conversation, onBack, showBack }: Props) {
   const setHidden = useMutation({
     mutationFn: async (v: { messageId: number; hidden: boolean }) =>
       (await api.request({ url: `/chat/messages/${v.messageId}/hide`, method: v.hidden ? 'POST' : 'DELETE' })).data,
-    onSuccess: () => refresh(),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['chat-messages', id] }),
     onError: (err) => message.error(errorMessage(err)),
   })
 
-  // Đang xem thì tin mới đến là đã đọc
+  // Chặn / bỏ chặn người đang nhắn riêng (không chặn được quản lý)
+  const setBlocked = useMutation({
+    mutationFn: async (blocked: boolean) =>
+      blocked
+        ? (await api.post('/chat/blocks', { userId: conversation.otherUserId, buildingId })).data
+        : (await api.delete(`/chat/blocks/${conversation.otherUserId}`)).data,
+    onSuccess: (_data, blocked) => {
+      message.success(blocked ? 'Đã chặn. Người này không nhắn riêng cho bạn được nữa.' : 'Đã bỏ chặn')
+      queryClient.invalidateQueries({ queryKey: ['chat-conversations'] })
+    },
+    onError: (err) => message.error(errorMessage(err)),
+  })
+  const confirmBlock = () =>
+    modal.confirm({
+      title: `Chặn ${conversation.title}?`,
+      content: 'Người này sẽ không nhắn riêng cho bạn được nữa. Tin cũ vẫn còn. Bạn có thể bỏ chặn bất cứ lúc nào.',
+      okText: 'Chặn',
+      okButtonProps: { danger: true },
+      cancelText: 'Hủy',
+      onOk: () => setBlocked.mutateAsync(true).catch(() => undefined),
+    })
+
+  // Đang xem thì tin mới đến là đã đọc. Gộp các tin đến liền nhau thành một yêu cầu.
   useEffect(() => {
     const markRead = () => {
       if (!latest || latest.id <= lastReadSent.current || latest.senderId === me) return
@@ -81,31 +102,47 @@ export default function ChatThread({ conversation, onBack, showBack }: Props) {
       lastReadSent.current = latest.id
       api
         .post(`/chat/conversations/${id}/read`)
-        .then(() => {
-          queryClient.invalidateQueries({ queryKey: ['chat-unread'] })
-          queryClient.invalidateQueries({ queryKey: ['chat-conversations'] })
-        })
+        .then(() => scheduleChatListRefresh(queryClient))
         .catch(() => {
           lastReadSent.current = 0 // thử lại ở lần sau
         })
     }
-    markRead()
+    const timer = setTimeout(markRead, 600)
     // Tin đến lúc đang ở tab khác: đánh dấu đã đọc khi người dùng quay lại
     document.addEventListener('visibilitychange', markRead)
-    return () => document.removeEventListener('visibilitychange', markRead)
+    return () => {
+      clearTimeout(timer)
+      document.removeEventListener('visibilitychange', markRead)
+    }
   }, [latest, id, me, queryClient])
 
-  // Cuộn xuống tin mới nhất (nếu đang ở gần cuối); tải tin cũ thì giữ nguyên vị trí đang đọc
+  // Đọc to tin mới đến cho người dùng trình đọc màn hình (chỉ tin mới, không đọc cả lịch sử)
+  const [announcement, setAnnouncement] = useState('')
+  const lastSeenId = useRef<number | null>(null)
+  useEffect(() => {
+    if (!latest) return
+    if (lastSeenId.current != null && latest.id > lastSeenId.current && latest.senderId !== me) {
+      setAnnouncement(`${latest.senderName}: ${latest.removed || latest.body == null ? 'tin nhắn mới' : latest.body}`)
+    }
+    lastSeenId.current = latest.id
+  }, [latest, me])
+
+  // Cuộn xuống tin mới nhất (nếu đang ở gần cuối). Tải tin cũ (số trang tăng lên) thì giữ nguyên vị trí đang đọc;
+  // tin mới đến cùng lúc không làm lệch vì chỉ trang mới tải mới kích hoạt việc bù chiều cao.
+  const pageCount = data?.pages.length ?? 0
+  const previousPageCount = useRef(0)
   useLayoutEffect(() => {
     const el = listRef.current
     if (!el) return
-    if (heightBeforeOlder.current != null) {
+    const olderLoaded = pageCount > previousPageCount.current && previousPageCount.current > 0
+    previousPageCount.current = pageCount
+    if (olderLoaded && heightBeforeOlder.current != null) {
       el.scrollTop += el.scrollHeight - heightBeforeOlder.current
       heightBeforeOlder.current = null
     } else if (stickToBottom.current) {
       el.scrollTop = el.scrollHeight
     }
-  }, [messages])
+  }, [messages, pageCount])
 
   const loadOlder = () => {
     heightBeforeOlder.current = listRef.current?.scrollHeight ?? null
@@ -136,7 +173,7 @@ export default function ChatThread({ conversation, onBack, showBack }: Props) {
         {showBack && (
           <Button type="text" icon={<ArrowLeftOutlined />} aria-label="Quay lại danh sách" onClick={onBack} />
         )}
-        <div style={{ minWidth: 0 }}>
+        <div style={{ minWidth: 0, flex: 1 }}>
           <Typography.Text strong ellipsis style={{ display: 'block', fontSize: 16 }}>
             {conversation.title}
           </Typography.Text>
@@ -144,12 +181,36 @@ export default function ChatThread({ conversation, onBack, showBack }: Props) {
             {isGroup ? 'Người đang ở và quản lý của tòa' : (conversation.subtitle ?? 'Nhắn tin riêng')}
           </Typography.Text>
         </div>
+        {!isGroup && conversation.otherRole === 'TENANT' && (
+          <Dropdown
+            trigger={['click']}
+            menu={{
+              items: [
+                conversation.blockedByMe
+                  ? { key: 'unblock', label: 'Bỏ chặn người này', onClick: () => setBlocked.mutate(false) }
+                  : {
+                      key: 'block',
+                      label: 'Chặn người này',
+                      icon: <StopOutlined />,
+                      danger: true,
+                      onClick: confirmBlock,
+                    },
+              ],
+            }}
+          >
+            <Button type="text" icon={<MoreOutlined />} aria-label="Tùy chọn cuộc trò chuyện" />
+          </Dropdown>
+        )}
       </Flex>
+
+      {/* Chỉ đọc to tin mới đến, không đọc lại cả lịch sử khi tải */}
+      <div aria-live="polite" className="sr-only">
+        {announcement}
+      </div>
 
       <div
         ref={listRef}
-        role="log"
-        aria-live="polite"
+        role="region"
         aria-label="Tin nhắn"
         onScroll={(e) => {
           const el = e.currentTarget
@@ -255,40 +316,55 @@ export default function ChatThread({ conversation, onBack, showBack }: Props) {
         )}
       </div>
 
-      <Flex
-        gap={8}
-        align="flex-end"
-        style={{
-          padding: '8px 12px calc(8px + env(safe-area-inset-bottom))',
-          background: token.colorBgContainer,
-          borderTop: `1px solid ${token.colorBorderSecondary}`,
-        }}
-      >
-        <Input.TextArea
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder="Nhập tin nhắn..."
-          aria-label="Nhập tin nhắn"
-          autoSize={{ minRows: 1, maxRows: 5 }}
-          maxLength={MAX_LENGTH}
-          onKeyDown={(e) => {
-            // Máy tính: Enter gửi, Shift+Enter xuống dòng. Điện thoại: Enter luôn xuống dòng, gửi bằng nút.
-            if (e.key === 'Enter' && !e.shiftKey && screens.md && !e.nativeEvent.isComposing) {
-              e.preventDefault()
-              submit()
-            }
+      {conversation.blockedByMe ? (
+        <Alert
+          type="warning"
+          showIcon
+          message="Bạn đã chặn người này"
+          description="Bỏ chặn để nhắn tin lại."
+          action={
+            <Button size="small" loading={setBlocked.isPending} onClick={() => setBlocked.mutate(false)}>
+              Bỏ chặn
+            </Button>
+          }
+          style={{ margin: 8 }}
+        />
+      ) : (
+        <Flex
+          gap={8}
+          align="flex-end"
+          style={{
+            padding: '8px 12px calc(8px + env(safe-area-inset-bottom))',
+            background: token.colorBgContainer,
+            borderTop: `1px solid ${token.colorBorderSecondary}`,
           }}
-        />
-        <Button
-          type="primary"
-          icon={<SendOutlined />}
-          aria-label="Gửi"
-          loading={send.isPending}
-          disabled={!text.trim()}
-          onClick={submit}
-          size="large"
-        />
-      </Flex>
+        >
+          <Input.TextArea
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="Nhập tin nhắn..."
+            aria-label="Nhập tin nhắn"
+            autoSize={{ minRows: 1, maxRows: 5 }}
+            maxLength={MAX_LENGTH}
+            onKeyDown={(e) => {
+              // Máy tính: Enter gửi, Shift+Enter xuống dòng. Điện thoại: Enter luôn xuống dòng, gửi bằng nút.
+              if (e.key === 'Enter' && !e.shiftKey && screens.md && !e.nativeEvent.isComposing) {
+                e.preventDefault()
+                submit()
+              }
+            }}
+          />
+          <Button
+            type="primary"
+            icon={<SendOutlined />}
+            aria-label="Gửi"
+            loading={send.isPending}
+            disabled={!text.trim()}
+            onClick={submit}
+            size="large"
+          />
+        </Flex>
+      )}
     </Flex>
   )
 }

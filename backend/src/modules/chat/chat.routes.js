@@ -36,6 +36,22 @@ export function createChatRouter(limiters) {
     },
   )
 
+  router.get('/blocks', async (req, res) => {
+    res.json(await chat.listBlocks(req.access))
+  })
+
+  router.post(
+    '/blocks',
+    validate({ body: z.object({ userId: z.number().int().positive(), buildingId }) }),
+    async (req, res) => {
+      res.json(await chat.block(req.access, req.valid.body))
+    },
+  )
+
+  router.delete('/blocks/:id', validate({ params: idParam }), async (req, res) => {
+    res.json(await chat.unblock(req.access, req.valid.params.id))
+  })
+
   router.get(
     '/conversations/:id/messages',
     validate({

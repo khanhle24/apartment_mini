@@ -10,6 +10,10 @@ import { assertBuildingAccess, canAccessBuilding } from '../../middleware/auth.j
 
 export const MAX_BODY = 2000
 export const PAGE_SIZE = 30
+/** Số cuộc chat riêng mới một người thuê được mở trong 24 giờ. */
+export const MAX_NEW_DIRECT_PER_DAY = 10
+/** Số người một tài khoản được chặn. */
+const MAX_BLOCKS = 200
 
 const USER_BRIEF = { id: true, fullName: true, role: true }
 
@@ -102,7 +106,29 @@ async function ensureGroupMember(conversationId, userId) {
   const where = { conversationId_userId: { conversationId, userId } }
   const found = await prisma.conversationMember.findUnique({ where, select: { leftAt: true } })
   if (found && !found.leftAt) return // đã có: không ghi lại (hàm này chạy mỗi lần người dùng thăm dò số tin chưa đọc)
-  await prisma.conversationMember.upsert({ where, update: { leftAt: null }, create: { conversationId, userId } })
+  // Quay lại sau khi đã rời: tính từ bây giờ, tin lúc vắng mặt không thành "chưa đọc"
+  await prisma.conversationMember.upsert({
+    where,
+    update: { leftAt: null, joinedAt: new Date(), lastReadMessageId: null },
+    create: { conversationId, userId },
+  })
+}
+
+const BLOCKED_BY_ME = 'Bạn đã chặn người này. Hãy bỏ chặn để nhắn tin.'
+const BLOCKED_ME = 'Bạn không thể nhắn tin cho người này.'
+
+/** Quan hệ chặn giữa mình và một người khác. */
+async function blockState(userId, otherId) {
+  const rows = await prisma.chatBlock.findMany({
+    where: {
+      OR: [
+        { blockerId: userId, blockedId: otherId },
+        { blockerId: otherId, blockedId: userId },
+      ],
+    },
+    select: { blockerId: true },
+  })
+  return { byMe: rows.some((r) => r.blockerId === userId), me: rows.some((r) => r.blockerId === otherId) }
 }
 
 /** Cuộc trò chuyện mà người dùng được phép xem; không thì "không tìm thấy" (không lộ cuộc trò chuyện có tồn tại). */
@@ -184,26 +210,28 @@ export async function listConversations(access, buildingId) {
   })
   const ids = [group.id, ...direct.map((c) => c.id)]
 
-  const [unread, building, lasts] = await Promise.all([
+  const others = direct.map((c) => c.members.find((m) => m.userId !== access.userId)).filter(Boolean)
+  const [unread, building, lasts, rooms, blocks] = await Promise.all([
     unreadByConversation(access.userId, [id]),
     prisma.building.findUnique({ where: { id }, select: { name: true } }),
-    Promise.all(
-      ids.map((conversationId) =>
-        prisma.message.findFirst({
-          where: { conversationId },
-          orderBy: { id: 'desc' },
-          select: { id: true, conversationId: true, senderId: true, body: true, hiddenAt: true, createdAt: true },
-        }),
-      ),
+    // Tin cuối của từng cuộc trò chuyện trong MỘT truy vấn
+    prisma.$queryRaw`
+      SELECT DISTINCT ON ("conversationId") "id", "conversationId", "senderId", "body", "hiddenAt", "createdAt"
+      FROM "Message"
+      WHERE "conversationId" IN (${Prisma.join(ids)})
+      ORDER BY "conversationId", "id" DESC`,
+    roomCodesOf(
+      others.map((m) => m.userId),
+      id,
     ),
+    prisma.chatBlock.findMany({
+      where: { blockerId: access.userId, blockedId: { in: others.map((m) => m.userId) } },
+      select: { blockedId: true },
+    }),
   ])
   const unreadOf = new Map(unread.map((row) => [row.conversationId, row.count]))
-  const lastOf = new Map(lasts.filter(Boolean).map((m) => [m.conversationId, m]))
-  const others = direct.map((c) => c.members.find((m) => m.userId !== access.userId)).filter(Boolean)
-  const rooms = await roomCodesOf(
-    others.map((m) => m.userId),
-    id,
-  )
+  const lastOf = new Map(lasts.map((m) => [m.conversationId, m]))
+  const blockedByMe = new Set(blocks.map((b) => b.blockedId))
 
   const preview = (conversationId) => {
     const last = lastOf.get(conversationId)
@@ -230,6 +258,9 @@ export async function listConversations(access, buildingId) {
         id: c.id,
         type: 'DIRECT',
         title: other?.user.fullName ?? 'Người dùng',
+        otherUserId: other?.userId ?? null,
+        otherRole: other?.user.role ?? null,
+        blockedByMe: other ? blockedByMe.has(other.userId) : false,
         subtitle: other
           ? other.user.role === 'MANAGER'
             ? 'Quản lý'
@@ -301,12 +332,29 @@ export async function startDirect(access, { userId: otherId, buildingId }) {
   const key = `D:${id}:${Math.min(access.userId, otherId)}:${Math.max(access.userId, otherId)}`
   let conversation = await prisma.conversation.findUnique({ where: { key }, select: { id: true } })
   if (!conversation) {
+    const blocks = await blockState(access.userId, otherId)
+    if (blocks.me) throw badRequest(BLOCKED_ME)
+    if (blocks.byMe) throw badRequest(BLOCKED_BY_ME)
+    // Người thuê chỉ được mở một số cuộc chat riêng mới mỗi ngày (chống nhắn hàng loạt); quản lý không bị giới hạn
+    if (access.role === 'TENANT') {
+      const opened = await prisma.conversation.count({
+        where: {
+          createdById: access.userId,
+          type: 'DIRECT',
+          createdAt: { gt: new Date(Date.now() - 24 * 3_600_000) },
+        },
+      })
+      if (opened >= MAX_NEW_DIRECT_PER_DAY) {
+        throw badRequest('Hôm nay bạn đã mở quá nhiều cuộc trò chuyện mới. Vui lòng thử lại vào ngày mai.')
+      }
+    }
     try {
       conversation = await prisma.conversation.create({
         data: {
           buildingId: id,
           type: 'DIRECT',
           key,
+          createdById: access.userId,
           members: { create: [{ userId: access.userId }, { userId: otherId }] },
         },
         select: { id: true },
@@ -316,10 +364,10 @@ export async function startDirect(access, { userId: otherId, buildingId }) {
       conversation = await prisma.conversation.findUniqueOrThrow({ where: { key }, select: { id: true } })
     }
   } else {
-    // Người từng rời tòa rồi thuê lại: mở lại cuộc trò chuyện cũ
+    // Người từng rời tòa rồi thuê lại: mở lại cuộc trò chuyện cũ, tin lúc vắng mặt không tính là chưa đọc
     await prisma.conversationMember.updateMany({
       where: { conversationId: conversation.id, userId: { in: [access.userId, otherId] }, leftAt: { not: null } },
-      data: { leftAt: null },
+      data: { leftAt: null, joinedAt: new Date(), lastReadMessageId: null },
     })
   }
   return { id: conversation.id, buildingId: id }
@@ -364,6 +412,9 @@ export async function sendMessage(req, conversationId, rawBody) {
     if (!other || other.leftAt || !(await isInBuilding(other.userId, conversation.buildingId))) {
       throw badRequest('Người này đã chuyển đi hoặc không còn trong tòa nhà nên không nhận được tin nhắn.')
     }
+    const blocks = await blockState(access.userId, other.userId)
+    if (blocks.byMe) throw badRequest(BLOCKED_BY_ME)
+    if (blocks.me) throw badRequest(BLOCKED_ME)
     recipients = members.map((m) => m.userId)
   } else {
     recipients = await groupRecipientIds(conversation.buildingId)
@@ -451,4 +502,37 @@ export async function setHidden(req, messageId, hidden) {
     emitToUsers(recipients, 'chat:hidden', { conversationId: message.conversation.id, messageId, hidden })
   }
   return { id: messageId, hidden }
+}
+
+// ───────────────────────── Chặn người ─────────────────────────
+
+/** Danh sách người mình đã chặn. */
+export async function listBlocks(access) {
+  const rows = await prisma.chatBlock.findMany({
+    where: { blockerId: access.userId },
+    orderBy: { createdAt: 'desc' },
+    select: { blocked: { select: { id: true, fullName: true } } },
+  })
+  return { items: rows.map((r) => r.blocked) }
+}
+
+/**
+ * Chặn một người thuê cùng tòa: họ không nhắn riêng cho mình được nữa (tin cũ vẫn còn).
+ * Không chặn được quản lý (cần liên lạc về việc của tòa); nhóm chung không bị ảnh hưởng, vi phạm ở đó do quản lý ẩn tin.
+ */
+export async function block(access, { userId: targetId, buildingId }) {
+  const id = resolveBuilding(access, buildingId)
+  if (targetId === access.userId) throw badRequest('Không thể tự chặn mình')
+  const target = await prisma.user.findUnique({ where: { id: targetId }, select: { role: true } })
+  if (target?.role === 'MANAGER') throw badRequest('Không thể chặn quản lý của tòa')
+  if (!target || !(await isInBuilding(targetId, id))) throw notFound('Không tìm thấy người này trong tòa nhà')
+  const count = await prisma.chatBlock.count({ where: { blockerId: access.userId } })
+  if (count >= MAX_BLOCKS) throw badRequest('Bạn đã chặn quá nhiều người')
+  await prisma.chatBlock.createMany({ data: [{ blockerId: access.userId, blockedId: targetId }], skipDuplicates: true })
+  return listBlocks(access)
+}
+
+export async function unblock(access, targetId) {
+  await prisma.chatBlock.deleteMany({ where: { blockerId: access.userId, blockedId: targetId } })
+  return listBlocks(access)
 }

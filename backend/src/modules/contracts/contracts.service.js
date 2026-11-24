@@ -463,10 +463,15 @@ async function joinBuildingChat(tx, buildingId, userIds) {
   const group = await tx.conversation.findFirst({ where: { buildingId, type: 'BUILDING' }, select: { id: true } })
   if (!group) return
   for (const userId of userIds) {
-    await tx.conversationMember.upsert({
-      where: { conversationId_userId: { conversationId: group.id, userId } },
-      update: { leftAt: null },
-      create: { conversationId: group.id, userId },
-    })
+    const where = { conversationId_userId: { conversationId: group.id, userId } }
+    const row = await tx.conversationMember.findUnique({ where, select: { leftAt: true } })
+    if (!row) await tx.conversationMember.create({ data: { conversationId: group.id, userId } })
+    // Quay lại sau khi đã rời: tính từ bây giờ, tin lúc vắng mặt không thành "chưa đọc"
+    else if (row.leftAt) {
+      await tx.conversationMember.update({
+        where,
+        data: { leftAt: null, joinedAt: new Date(), lastReadMessageId: null },
+      })
+    }
   }
 }

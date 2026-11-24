@@ -5,7 +5,8 @@ import { App } from 'antd'
 import { io, type Socket } from 'socket.io-client'
 import { getAccessToken, refreshAccessToken } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
-import type { AppNotification } from '../types'
+import { addMessageToCache, scheduleChatListRefresh } from '../pages/chat/chatCache'
+import type { AppNotification, ChatMessage } from '../types'
 
 /** Sau khi nhận thông báo mới, làm mới các dữ liệu có thể đã đổi (hóa đơn, thanh toán, bảng thông báo...). */
 const REFRESH_KEYS = [
@@ -64,14 +65,16 @@ export default function RealtimeListener() {
         onClick: () => item.link && navigate(item.link),
       })
     })
-    // Tin nhắn mới / tin bị ẩn: cập nhật hội thoại đang mở, danh sách và số tin chưa đọc
-    const refreshChat = (conversationId: number) => {
-      queryClient.invalidateQueries({ queryKey: ['chat-messages', conversationId] })
-      queryClient.invalidateQueries({ queryKey: ['chat-conversations'] })
-      queryClient.invalidateQueries({ queryKey: ['chat-unread'] })
-    }
-    socket.on('chat:message', (e: { conversationId: number }) => refreshChat(e.conversationId))
-    socket.on('chat:hidden', (e: { conversationId: number }) => refreshChat(e.conversationId))
+    // Tin nhắn mới: đưa thẳng vào hội thoại đang mở (không gọi lại máy chủ), danh sách và số chưa đọc làm mới gộp
+    socket.on('chat:message', (e: { message: ChatMessage }) => {
+      addMessageToCache(queryClient, e.message)
+      scheduleChatListRefresh(queryClient)
+    })
+    // Tin bị ẩn / hiện lại: hiếm, tải lại hội thoại đó
+    socket.on('chat:hidden', (e: { conversationId: number }) => {
+      queryClient.invalidateQueries({ queryKey: ['chat-messages', e.conversationId] })
+      scheduleChatListRefresh(queryClient)
+    })
     socket.on('connect', () => {
       // Có thể đã lỡ thông báo / tin nhắn lúc mất kết nối
       queryClient.invalidateQueries({ queryKey: ['unread-count'] })

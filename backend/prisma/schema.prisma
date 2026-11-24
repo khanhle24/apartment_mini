@@ -197,6 +197,8 @@ model User {
   conversationMembers  ConversationMember[]
   messages             Message[]            @relation("MessageSender")
   hiddenMessages       Message[]            @relation("MessageHider")
+  chatBlocksMade       ChatBlock[]          @relation("ChatBlocker")
+  chatBlocksReceived   ChatBlock[]          @relation("ChatBlocked")
   notifications        Notification[]
   pushSubscriptions    PushSubscription[]
   uploadedMedia        MediaFile[]          @relation("MediaUploader")
@@ -726,6 +728,7 @@ model Conversation {
   listingId     Int? // Chat bắt đầu từ bài chợ
   // Khóa chống tạo trùng: nhóm tòa = "B:<tòa>", chat 1-1 = "D:<tòa>:<id nhỏ>:<id lớn>"
   key           String?          @unique
+  createdById   Int? // Người mở cuộc chat 1-1 (để giới hạn số cuộc mở mỗi ngày)
   lastMessageAt DateTime?
   createdAt     DateTime         @default(now())
 
@@ -765,6 +768,19 @@ model Message {
   hiddenBy     User?        @relation("MessageHider", fields: [hiddenById], references: [id])
 
   @@index([conversationId, id])
+}
+
+/// Người dùng chặn một người thuê khác: người bị chặn không nhắn riêng được cho người chặn.
+model ChatBlock {
+  blockerId Int
+  blockedId Int
+  createdAt DateTime @default(now())
+
+  blocker User @relation("ChatBlocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked User @relation("ChatBlocked", fields: [blockedId], references: [id], onDelete: Cascade)
+
+  @@id([blockerId, blockedId])
+  @@index([blockedId])
 }
 
 // ───────────────────────── THÔNG BÁO TRONG APP ─────────────────────────

@@ -77,6 +77,7 @@ export async function anonymizeUser(userId, now = new Date()) {
     await tx.ticket.updateMany({ where: { createdById: userId }, data: { ratingComment: null } })
     // Tin nhắn chat đã gửi: xóa nội dung (giữ dòng để thứ tự hội thoại của người khác không bị lệch)
     await tx.message.updateMany({ where: { senderId: userId }, data: { body: '' } })
+    await tx.chatBlock.deleteMany({ where: { OR: [{ blockerId: userId }, { blockedId: userId }] } })
     // Địa chỉ IP và trình duyệt trong nhật ký đăng nhập cũng là dữ liệu cá nhân; giữ lại hành động, bỏ dấu vết thiết bị
     await tx.auditLog.updateMany({ where: { actorId: userId }, data: { ip: null, userAgent: null } })
     await tx.refreshToken.deleteMany({ where: { userId } })
