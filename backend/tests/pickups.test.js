@@ -260,9 +260,11 @@ describe('Báo quản lý khi chốt danh sách', () => {
     await prisma.building.update({ where: { id: A.id }, data: { pickupCutoff: '21:30' } })
     const car = await vehicleOf(users.tenantA)
     await vehicleOf(users.other)
-    await call('tenantA', 'put', `/api/me/pickups/${car.id}`, { time: '06:00' })
-    // Tòa A đặt hôm nay là ngày thật; dùng ngày thật để khớp dữ liệu vừa đăng ký
+    // Ghi thẳng vào DB cho ngày mai (giờ thật): đăng ký qua API sẽ bị từ chối khi chạy test sau 21:30 vì danh sách đã chốt
     const today = vnToday()
+    await prisma.pickupRegistration.create({
+      data: { buildingId: A.id, vehicleId: car.id, userId: users.tenantA.id, date: addDays(today, 1), time: '06:00' },
+    })
     const at = (hh, mm) => new Date(today.getTime() - 7 * 3_600_000 + (hh * 60 + mm) * 60_000)
 
     assert.equal(await announceLockedLists(at(21, 29)), 0)
