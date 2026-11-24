@@ -7,36 +7,35 @@ import {
   Button,
   Card,
   Descriptions,
-  Empty,
   Flex,
   Form,
   Image,
   Input,
   InputNumber,
   List,
-  Modal,
+  Progress,
   Radio,
   Result,
   Skeleton,
   Space,
-  Tag,
   Typography,
   theme,
 } from 'antd'
 import {
-  ArrowLeftOutlined,
   CheckCircleOutlined,
   DeleteOutlined,
+  HistoryOutlined,
   PlusOutlined,
   PrinterOutlined,
   SendOutlined,
   SyncOutlined,
 } from '@ant-design/icons'
+import dayjs from 'dayjs'
 import { api, errorMessage } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
-import { PageHeader } from '../components/ui'
-import { INVOICE_STATUS, PAYMENT_METHOD, PAYMENT_STATUS, type InvoiceDetail, type InvoiceItem } from '../types'
-import { formatDate, formatDateTime, formatMoney, formatPeriod, moneyInputProps } from '../utils/format'
+import { CopyButton, EmptyState, MoneyInput, PageHeader, ResponsiveModal, StatusBadge } from '../components/ui'
+import { PAYMENT_METHOD, type InvoiceDetail, type InvoiceItem } from '../types'
+import { formatDate, formatDateTime, formatMoney, formatPeriod } from '../utils/format'
 
 type Dialog = 'pay' | 'adjust' | 'cancel' | null
 
@@ -87,14 +86,17 @@ export default function InvoiceDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="page">
-        <Skeleton active paragraph={{ rows: 10 }} />
+      <div className="page page--narrow">
+        <Skeleton active title={{ width: '60%' }} paragraph={{ rows: 2 }} />
+        <Card style={{ marginTop: 16 }}>
+          <Skeleton active paragraph={{ rows: 4 }} />
+        </Card>
       </div>
     )
   }
   if (error || !invoice) {
     return (
-      <div className="page">
+      <div className="page page--narrow">
         <Result
           status="404"
           title="Không mở được hóa đơn"
@@ -106,7 +108,6 @@ export default function InvoiceDetailPage() {
   }
 
   const base = `/invoices/${id}`
-  const status = INVOICE_STATUS[invoice.status]
   const payable = ['UNPAID', 'PARTIAL', 'OVERDUE'].includes(invoice.status)
   const isDraft = invoice.status === 'DRAFT'
   const hasPending = invoice.payments.some((p) => p.status === 'PENDING')
@@ -168,24 +169,23 @@ export default function InvoiceDetailPage() {
     return [i.detail, `${i.quantity} × ${formatMoney(i.unitPrice)}`].filter(Boolean).join(' · ')
   }
 
+  // Hạn thanh toán: ≤ 3 ngày màu cảnh báo, quá hạn màu lỗi
+  const percentPaid = invoice.total > 0 ? Math.round((invoice.paidAmount / invoice.total) * 100) : 0
+  const dueDays = dayjs(invoice.dueDate).startOf('day').diff(dayjs().startOf('day'), 'day')
+  const dueColor = dueDays < 0 ? token.colorError : dueDays <= 3 ? token.colorWarning : token.colorTextSecondary
+  const dueTail = dueDays < 0 ? ` · quá hạn ${-dueDays} ngày` : dueDays === 0 ? ' · hôm nay' : ` · còn ${dueDays} ngày`
+
   return (
-    <div className="page" style={{ maxWidth: 820 }}>
-      <Button
-        type="link"
-        icon={<ArrowLeftOutlined />}
-        onClick={() => navigate(back)}
-        style={{ paddingInline: 0 }}
-        className="no-print"
-      >
-        Quay lại
-      </Button>
+    <div className="page page--narrow">
       <PageHeader
+        back={{ to: back, label: isStaff ? 'Chốt số & hóa đơn' : 'Hóa đơn' }}
         title={`Hóa đơn tháng ${formatPeriod(invoice.period)} · Phòng ${invoice.room.code}`}
         description={
-          <Space wrap size={8}>
-            <Tag color={status.color}>{status.label}</Tag>
+          <Flex wrap align="center" gap={8}>
+            <StatusBadge kind="invoice" status={invoice.status} size="md" />
             <Typography.Text type="secondary">Mã {invoice.code}</Typography.Text>
-          </Space>
+            <CopyButton text={invoice.code} label="Sao chép mã hóa đơn" />
+          </Flex>
         }
         extra={
           <Button icon={<PrinterOutlined />} onClick={() => window.print()} className="no-print">
@@ -203,13 +203,105 @@ export default function InvoiceDetailPage() {
           description={invoice.cancelReason}
         />
       )}
-      {invoice.status === 'OVERDUE' && (
-        <Alert
-          type="error"
-          showIcon
-          style={{ marginBottom: 16 }}
-          message={`Hóa đơn đã quá hạn từ ngày ${formatDate(invoice.dueDate)}`}
-        />
+
+      {/* Tóm tắt: số còn phải trả nổi bật nhất trang (ui-spec 4.4) */}
+      {!isDraft && invoice.status !== 'CANCELLED' && (
+        <Card style={{ marginBottom: 16 }}>
+          {payable ? (
+            <>
+              <Typography.Text type="secondary">Còn phải trả</Typography.Text>
+              <div className="ui-money-lg">{formatMoney(invoice.remaining)}</div>
+              {invoice.paidAmount > 0 && (
+                <>
+                  <Progress
+                    percent={percentPaid}
+                    showInfo={false}
+                    strokeColor={token.colorSuccess}
+                    aria-label={`Đã trả ${percentPaid}%`}
+                    style={{ margin: '8px 0 0' }}
+                  />
+                  <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+                    Đã trả {formatMoney(invoice.paidAmount)} / {formatMoney(invoice.total)}
+                  </Typography.Text>
+                </>
+              )}
+              <div style={{ marginTop: 4, color: dueColor }}>
+                Hạn {formatDate(invoice.dueDate)}
+                {dueTail}
+              </div>
+            </>
+          ) : (
+            <Flex align="center" gap={8} style={{ color: token.colorSuccess }}>
+              <CheckCircleOutlined aria-hidden />
+              <Typography.Text strong style={{ color: 'inherit' }}>
+                Đã thanh toán đủ {formatMoney(invoice.total)}
+              </Typography.Text>
+            </Flex>
+          )}
+
+          {/* Người thuê: thông tin chuyển khoản ngay dưới số tiền */}
+          {payable && !isStaff && invoice.transfer && (
+            <div className="no-print" style={{ marginTop: 16 }}>
+              {invoice.transfer.bankAccountNo ? (
+                <Flex gap={20} wrap align="flex-start">
+                  {invoice.transfer.qrUrl && (
+                    <div className="ui-qr">
+                      <Image
+                        src={invoice.transfer.qrUrl}
+                        alt={`Mã QR chuyển khoản ${formatMoney(invoice.remaining)} cho hóa đơn ${invoice.code}`}
+                        width={220}
+                        preview={false}
+                        fallback=""
+                      />
+                    </div>
+                  )}
+                  <div style={{ flex: '1 1 220px', minWidth: 0 }}>
+                    <Descriptions column={1} size="small">
+                      <Descriptions.Item label="Số tài khoản">
+                        <Typography.Text copyable strong className="ui-num">
+                          {invoice.transfer.bankAccountNo}
+                        </Typography.Text>
+                      </Descriptions.Item>
+                      {invoice.transfer.bankAccountName && (
+                        <Descriptions.Item label="Chủ tài khoản">{invoice.transfer.bankAccountName}</Descriptions.Item>
+                      )}
+                      <Descriptions.Item label="Số tiền">
+                        <Typography.Text copyable={{ text: String(invoice.remaining) }} strong className="ui-num">
+                          {formatMoney(invoice.remaining)}
+                        </Typography.Text>
+                      </Descriptions.Item>
+                      <Descriptions.Item label="Nội dung">
+                        <Typography.Text copyable strong>
+                          {invoice.transfer.content}
+                        </Typography.Text>
+                      </Descriptions.Item>
+                    </Descriptions>
+                    <Typography.Paragraph style={{ fontSize: 13, color: token.colorWarningText, marginBottom: 0 }}>
+                      Giữ đúng nội dung chuyển khoản để quản lý đối chiếu. Chuyển xong, bấm nút bên dưới.
+                    </Typography.Paragraph>
+                  </div>
+                </Flex>
+              ) : (
+                <Alert
+                  type="info"
+                  showIcon
+                  message="Tòa chưa cài tài khoản nhận tiền"
+                  description="Bạn liên hệ quản lý để biết cách thanh toán."
+                />
+              )}
+              <Button
+                type="primary"
+                size="large"
+                block
+                icon={<CheckCircleOutlined />}
+                onClick={() => openDialog('pay')}
+                style={{ marginTop: 16 }}
+              >
+                Tôi đã chuyển khoản
+              </Button>
+            </div>
+          )}
+        </Card>
       )}
 
       {isStaff && (isDraft || payable) && (
@@ -331,6 +423,7 @@ export default function InvoiceDetailPage() {
                 </div>
                 <Typography.Text
                   strong
+                  className="ui-num"
                   style={{ whiteSpace: 'nowrap', color: item.amount < 0 ? token.colorSuccess : undefined }}
                 >
                   {formatMoney(item.amount)}
@@ -339,16 +432,29 @@ export default function InvoiceDetailPage() {
             </List.Item>
           )}
         />
+        <Flex
+          justify="space-between"
+          align="baseline"
+          style={{ borderTop: `1px solid ${token.colorBorderSecondary}`, paddingTop: 12 }}
+        >
+          <Typography.Text strong>Tổng cộng</Typography.Text>
+          <Typography.Text strong className="ui-num" style={{ fontSize: 18 }}>
+            {formatMoney(invoice.total)}
+          </Typography.Text>
+        </Flex>
         <Descriptions column={1} size="small" style={{ marginTop: 12 }}>
-          <Descriptions.Item label={<strong>Tổng cộng</strong>}>
-            <Typography.Text strong style={{ fontSize: 18 }}>
-              {formatMoney(invoice.total)}
-            </Typography.Text>
-          </Descriptions.Item>
-          {!isDraft && <Descriptions.Item label="Đã thanh toán">{formatMoney(invoice.paidAmount)}</Descriptions.Item>}
+          {!isDraft && (
+            <Descriptions.Item label="Đã thanh toán">
+              <span className="ui-num">{formatMoney(invoice.paidAmount)}</span>
+            </Descriptions.Item>
+          )}
           {!isDraft && invoice.status !== 'CANCELLED' && (
             <Descriptions.Item label="Còn lại">
-              <Typography.Text strong style={{ color: invoice.remaining > 0 ? token.colorError : token.colorSuccess }}>
+              <Typography.Text
+                strong
+                className="ui-num"
+                style={{ color: invoice.remaining > 0 ? token.colorError : token.colorSuccess }}
+              >
                 {formatMoney(invoice.remaining)}
               </Typography.Text>
             </Descriptions.Item>
@@ -360,57 +466,6 @@ export default function InvoiceDetailPage() {
           )}
         </Descriptions>
       </Card>
-
-      {payable && !isStaff && invoice.transfer && (
-        <Card title="Thanh toán" style={{ marginBottom: 16 }} className="no-print">
-          {invoice.transfer.bankAccountNo ? (
-            <Flex gap={20} wrap align="center">
-              {invoice.transfer.qrUrl && (
-                <Image src={invoice.transfer.qrUrl} alt="Mã QR chuyển khoản" width={200} preview={false} fallback="" />
-              )}
-              <div style={{ flex: '1 1 220px' }}>
-                <Descriptions column={1} size="small">
-                  <Descriptions.Item label="Số tài khoản">
-                    <Typography.Text copyable strong>
-                      {invoice.transfer.bankAccountNo}
-                    </Typography.Text>
-                  </Descriptions.Item>
-                  {invoice.transfer.bankAccountName && (
-                    <Descriptions.Item label="Chủ tài khoản">{invoice.transfer.bankAccountName}</Descriptions.Item>
-                  )}
-                  <Descriptions.Item label="Số tiền">
-                    <Typography.Text copyable={{ text: String(invoice.remaining) }} strong>
-                      {formatMoney(invoice.remaining)}
-                    </Typography.Text>
-                  </Descriptions.Item>
-                  <Descriptions.Item label="Nội dung">
-                    <Typography.Text copyable strong>
-                      {invoice.transfer.content}
-                    </Typography.Text>
-                  </Descriptions.Item>
-                </Descriptions>
-                <Typography.Paragraph type="secondary" style={{ fontSize: 13 }}>
-                  Giữ đúng nội dung chuyển khoản để quản lý đối chiếu. Chuyển xong, bấm nút bên dưới.
-                </Typography.Paragraph>
-              </div>
-            </Flex>
-          ) : (
-            <Typography.Paragraph>
-              Tòa chưa cài đặt tài khoản nhận tiền. Vui lòng liên hệ quản lý để biết cách thanh toán.
-            </Typography.Paragraph>
-          )}
-          <Button
-            type="primary"
-            size="large"
-            block
-            icon={<CheckCircleOutlined />}
-            onClick={() => openDialog('pay')}
-            style={{ marginTop: 8 }}
-          >
-            Tôi đã chuyển khoản
-          </Button>
-        </Card>
-      )}
 
       <Card
         title="Lịch sử thanh toán"
@@ -424,35 +479,33 @@ export default function InvoiceDetailPage() {
         }
       >
         {invoice.payments.length === 0 ? (
-          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Chưa có thanh toán nào" />
+          <EmptyState compact icon={<HistoryOutlined />} title="Chưa có thanh toán nào" />
         ) : (
           <List
             dataSource={invoice.payments}
             renderItem={(p) => (
               <List.Item style={{ paddingInline: 0 }}>
-                <Flex justify="space-between" gap={12} style={{ width: '100%' }}>
-                  <div style={{ minWidth: 0 }}>
-                    <Space size={6} wrap>
-                      <Typography.Text strong>{formatMoney(p.amount)}</Typography.Text>
-                      <Tag color={PAYMENT_STATUS[p.status].color}>{PAYMENT_STATUS[p.status].label}</Tag>
-                      <Typography.Text type="secondary">{PAYMENT_METHOD[p.method] ?? p.method}</Typography.Text>
-                    </Space>
-                    <div>
-                      <Typography.Text type="secondary" style={{ fontSize: 13 }}>
-                        {formatDateTime(p.createdAt)}
-                        {p.submittedBy ? ` · ${p.submittedBy.fullName}` : ''}
-                        {p.note ? ` · ${p.note}` : ''}
-                      </Typography.Text>
-                    </div>
-                  </div>
-                </Flex>
+                <div style={{ minWidth: 0, width: '100%' }}>
+                  <Flex wrap align="center" gap={8}>
+                    <Typography.Text strong className="ui-num">
+                      {formatMoney(p.amount)}
+                    </Typography.Text>
+                    <StatusBadge kind="payment" status={p.status} />
+                    <Typography.Text type="secondary">{PAYMENT_METHOD[p.method] ?? p.method}</Typography.Text>
+                  </Flex>
+                  <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+                    {formatDateTime(p.createdAt)}
+                    {p.submittedBy ? ` · ${p.submittedBy.fullName}` : ''}
+                    {p.note ? ` · ${p.note}` : ''}
+                  </Typography.Text>
+                </div>
               </List.Item>
             )}
           />
         )}
       </Card>
 
-      <Modal
+      <ResponsiveModal
         open={dialog !== null}
         title={
           {
@@ -463,7 +516,7 @@ export default function InvoiceDetailPage() {
           }[dialog ?? '']
         }
         okText={dialog === 'cancel' ? 'Hủy hóa đơn' : dialog === 'pay' && !isStaff ? 'Gửi báo' : 'Lưu'}
-        okButtonProps={{ danger: dialog === 'cancel' }}
+        okDanger={dialog === 'cancel'}
         cancelText="Đóng"
         onOk={() => form.submit()}
         onCancel={() => setDialog(null)}
@@ -491,7 +544,7 @@ export default function InvoiceDetailPage() {
                   { type: 'number', max: invoice.remaining, message: 'Không được vượt số còn nợ' },
                 ]}
               >
-                <InputNumber style={{ width: '100%' }} inputMode="numeric" {...moneyInputProps} />
+                <MoneyInput />
               </Form.Item>
               {isStaff && (
                 <Form.Item label="Hình thức" name="method">
@@ -528,7 +581,7 @@ export default function InvoiceDetailPage() {
                 ]}
                 style={{ marginBottom: 0 }}
               >
-                <InputNumber style={{ width: '100%' }} inputMode="numeric" {...signedMoneyProps} />
+                <InputNumber style={{ width: '100%' }} inputMode="numeric" suffix="đ" {...signedMoneyProps} />
               </Form.Item>
             </>
           )}
@@ -551,7 +604,7 @@ export default function InvoiceDetailPage() {
             </>
           )}
         </Form>
-      </Modal>
+      </ResponsiveModal>
     </div>
   )
 }

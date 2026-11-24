@@ -19,6 +19,7 @@ export default function ResponsiveModal({
   footer,
   width = 520,
   destroyOnHidden = true,
+  forceRender,
   children,
 }: {
   open: boolean
@@ -34,6 +35,8 @@ export default function ResponsiveModal({
   footer?: ReactNode | null
   width?: number
   destroyOnHidden?: boolean
+  /** Giữ nội dung (Form) luôn được mount, như Modal forceRender */
+  forceRender?: boolean
   children: ReactNode
 }) {
   const screens = Grid.useBreakpoint()
@@ -51,7 +54,8 @@ export default function ResponsiveModal({
         okButtonProps={{ danger: okDanger, disabled: okDisabled }}
         footer={footer === undefined ? undefined : footer}
         width={width}
-        destroyOnHidden={destroyOnHidden}
+        destroyOnHidden={forceRender ? false : destroyOnHidden}
+        forceRender={forceRender}
       >
         {children}
       </Modal>
@@ -85,7 +89,8 @@ export default function ResponsiveModal({
       title={title}
       onClose={onCancel}
       rootClassName="ui-sheet"
-      destroyOnHidden={destroyOnHidden}
+      destroyOnHidden={forceRender ? false : destroyOnHidden}
+      forceRender={forceRender}
       styles={{ wrapper: { maxHeight: '90vh' }, body: { paddingTop: 8 } }}
       footer={footer === undefined ? defaultFooter : footer}
     >

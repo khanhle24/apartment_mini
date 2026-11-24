@@ -401,3 +401,65 @@
     transition: none;
   }
 }
+
+/* ---------- Dòng liên kết trong thẻ (danh sách ngắn, bấm cả dòng) ---------- */
+.ui-link-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  width: 100%;
+  min-height: var(--touch-target);
+  padding: var(--space-xs);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+}
+.ui-link-row:hover {
+  background: var(--color-bg-subtle);
+  color: var(--color-text);
+}
+.ui-link-row__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ui-link-row__meta {
+  color: var(--color-text-caption);
+  font-size: 13px;
+}
+.ui-link-row__chev {
+  color: var(--color-text-caption);
+  font-size: 12px;
+}
+
+/* Thẻ bấm được dạng nút (cả thẻ là một vùng bấm) */
+button.ui-row-card {
+  display: block;
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    box-shadow var(--motion-fast) ease-out,
+    border-color var(--motion-fast) ease-out;
+}
+button.ui-row-card:hover {
+  border-color: var(--color-border-strong);
+  box-shadow: var(--shadow-sm);
+}
+button.ui-row-card:focus-visible,
+a.ui-row-card:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Mã QR chuyển khoản: nền luôn trắng (kể cả chế độ tối) để app ngân hàng quét được */
+.ui-qr {
+  display: inline-block;
+  padding: var(--space-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: #fff;
+  line-height: 0;
+}
