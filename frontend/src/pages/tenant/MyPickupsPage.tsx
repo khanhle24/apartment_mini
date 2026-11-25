@@ -1,7 +1,15 @@
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Alert, App, Button, Card, Flex, Skeleton, Typography, theme } from 'antd'
-import { CarOutlined, CheckCircleOutlined, ClockCircleOutlined, DeleteOutlined, LockOutlined } from '@ant-design/icons'
+import {
+  CarOutlined,
+  CheckCircleOutlined,
+  CheckOutlined,
+  ClockCircleOutlined,
+  DeleteOutlined,
+  LockOutlined,
+} from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { api, errorMessage } from '../../api/client'
 import { EmptyState, PageHeader, TimeSlotGrid } from '../../components/ui'
@@ -10,13 +18,34 @@ import { formatPlate } from '../../utils/format'
 
 const fmt = (iso: string) => dayjs(iso).format('DD/MM/YYYY')
 
-/** Người thuê: chọn giờ lấy xe sáng mai cho từng xe đã được duyệt. Sửa / hủy được đến giờ chốt của tòa. */
+/**
+ * Người thuê: chọn giờ lấy xe sáng mai cho từng xe đã được duyệt. Sửa / hủy được đến giờ chốt của tòa.
+ * Bấm một giờ chỉ là CHỌN (chưa lưu); bấm "Xác nhận" mới gửi lên máy chủ, để chạm nhầm không đổi lịch.
+ */
 export default function MyPickupsPage() {
   const { message } = App.useApp()
   const { token } = theme.useToken()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const queryKey = ['pickups', 'mine']
+  // Giờ đang chọn nhưng chưa xác nhận, theo từng xe
+  const [drafts, setDrafts] = useState<Record<number, string>>({})
+  const setDraft = (vehicleId: number, time: string | null) =>
+    setDrafts((d) => {
+      const next = { ...d }
+      if (time) next[vehicleId] = time
+      else delete next[vehicleId]
+      return next
+    })
+  const hasDraft = Object.keys(drafts).length > 0
+
+  // Còn giờ chưa xác nhận mà đóng tab / tải lại trang: trình duyệt hỏi lại
+  useEffect(() => {
+    if (!hasDraft) return
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault()
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [hasDraft])
 
   const { data, isLoading } = useQuery({
     queryKey,
@@ -31,16 +60,18 @@ export default function MyPickupsPage() {
   const setTime = useMutation({
     mutationFn: async (v: { vehicleId: number; time: string }) =>
       (await api.put<MyPickups>(`/me/pickups/${v.vehicleId}`, { time: v.time })).data,
-    onSuccess: (d) => {
-      message.success('Đã lưu giờ lấy xe')
+    onSuccess: (d, v) => {
+      message.success(`Đã lưu giờ lấy xe ${v.time}`)
+      setDraft(v.vehicleId, null)
       onSuccess(d)
     },
     onError,
   })
   const cancel = useMutation({
     mutationFn: async (vehicleId: number) => (await api.delete<MyPickups>(`/me/pickups/${vehicleId}`)).data,
-    onSuccess: (d) => {
+    onSuccess: (d, vehicleId) => {
       message.success('Đã hủy đăng ký')
+      setDraft(vehicleId, null)
       onSuccess(d)
     },
     onError,
@@ -91,6 +122,8 @@ export default function MyPickupsPage() {
           <Flex vertical gap={12}>
             {data.vehicles.map((v) => {
               const saving = setTime.isPending && setTime.variables?.vehicleId === v.id
+              // Giờ chọn trùng giờ đã lưu thì không còn gì để xác nhận
+              const draft = drafts[v.id] && drafts[v.id] !== v.time ? drafts[v.id] : null
               return (
                 <Card key={v.id} styles={{ body: { padding: 16 } }}>
                   <Flex justify="space-between" align="flex-start" gap={12} wrap>
@@ -107,9 +140,13 @@ export default function MyPickupsPage() {
                         )}
                       </div>
                     </Flex>
-                    {v.time ? (
+                    {draft && !data.locked ? (
+                      <Typography.Text strong style={{ color: token.colorWarningText }}>
+                        <ClockCircleOutlined aria-hidden /> Đang chọn <span className="ui-num">{draft}</span> · chưa lưu
+                      </Typography.Text>
+                    ) : v.time ? (
                       <Typography.Text strong style={{ color: token.colorSuccess }}>
-                        <CheckCircleOutlined aria-hidden /> Đã chọn <span className="ui-num">{v.time}</span>
+                        <CheckCircleOutlined aria-hidden /> Đã lưu <span className="ui-num">{v.time}</span>
                       </Typography.Text>
                     ) : (
                       <Typography.Text type="secondary">Chưa chọn giờ</Typography.Text>
@@ -127,22 +164,40 @@ export default function MyPickupsPage() {
                       <TimeSlotGrid
                         label={`Giờ lấy xe ${formatPlate(v.plate)}`}
                         slots={data.slots}
-                        value={v.time}
+                        value={draft ?? v.time}
+                        savedValue={v.time}
                         pendingValue={saving ? setTime.variables?.time : null}
                         disabled={saving || (cancel.isPending && cancel.variables === v.id)}
-                        onChange={(time) => setTime.mutate({ vehicleId: v.id, time })}
+                        onChange={(time) => setDraft(v.id, time === v.time ? null : time)}
                       />
-                      {v.time && (
-                        <Button
-                          type="text"
-                          danger
-                          icon={<DeleteOutlined />}
-                          loading={cancel.isPending && cancel.variables === v.id}
-                          onClick={() => cancel.mutate(v.id)}
-                          style={{ marginTop: 8 }}
-                        >
-                          Bỏ chọn giờ
-                        </Button>
+                      {draft ? (
+                        <div className="ui-slot-confirm">
+                          <Button
+                            type="primary"
+                            size="large"
+                            icon={<CheckOutlined />}
+                            loading={saving}
+                            onClick={() => setTime.mutate({ vehicleId: v.id, time: draft })}
+                          >
+                            Xác nhận giờ {draft}
+                          </Button>
+                          <Button size="large" disabled={saving} onClick={() => setDraft(v.id, null)}>
+                            {v.time ? `Giữ giờ cũ ${v.time}` : 'Bỏ chọn'}
+                          </Button>
+                        </div>
+                      ) : (
+                        v.time && (
+                          <Button
+                            type="text"
+                            danger
+                            icon={<DeleteOutlined />}
+                            loading={cancel.isPending && cancel.variables === v.id}
+                            onClick={() => cancel.mutate(v.id)}
+                            style={{ marginTop: 8 }}
+                          >
+                            Hủy đăng ký giờ
+                          </Button>
+                        )
                       )}
                     </div>
                   )}

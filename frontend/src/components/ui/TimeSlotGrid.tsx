@@ -3,6 +3,7 @@ import { useRef, type KeyboardEvent } from 'react'
 /**
  * Lưới nút giờ (thay Select bị cắt chữ trên điện thoại). Mỗi nút cao ≥ 44px.
  * Bàn phím: mũi tên trái/phải/lên/xuống để di chuyển, Enter/Space để chọn (role="radiogroup").
+ * Có `savedValue`: giờ đang chọn mà chưa lưu hiện nền nhạt viền đậm, giờ đã lưu (nếu khác) hiện viền nét đứt.
  */
 export default function TimeSlotGrid({
   slots,
@@ -10,6 +11,7 @@ export default function TimeSlotGrid({
   onChange,
   disabled,
   pendingValue,
+  savedValue,
   label,
 }: {
   slots: string[]
@@ -18,6 +20,8 @@ export default function TimeSlotGrid({
   disabled?: boolean
   /** Giờ đang được lưu (hiện trạng thái chờ trên nút đó) */
   pendingValue?: string | null
+  /** Giờ đã lưu trên máy chủ (khi chọn xong còn phải bấm Xác nhận) */
+  savedValue?: string | null
   /** Nhãn cho trình đọc màn hình, vd "Giờ lấy xe 29B1-123.45" */
   label: string
 }) {
@@ -38,6 +42,8 @@ export default function TimeSlotGrid({
       {slots.map((slot, i) => {
         const checked = slot === value
         const pending = slot === pendingValue
+        const draft = checked && savedValue !== undefined && slot !== savedValue
+        const saved = savedValue !== undefined && slot === savedValue && !checked
         return (
           <button
             key={slot}
@@ -46,9 +52,10 @@ export default function TimeSlotGrid({
             }}
             type="button"
             role="radio"
-            className="ui-slot"
+            className={['ui-slot', draft && 'ui-slot--draft', saved && 'ui-slot--saved'].filter(Boolean).join(' ')}
             aria-checked={checked}
             aria-busy={pending || undefined}
+            aria-description={draft ? 'Chưa lưu' : saved ? 'Giờ đã lưu' : undefined}
             tabIndex={i === activeIndex ? 0 : -1}
             disabled={disabled}
             onClick={() => !checked && onChange(slot)}

@@ -275,12 +275,16 @@ Phòng P301 · Người đại diện           ← t.caption c.textSecondary (t
 
 - **Bố cục:** `.page--narrow`.
   - **Thẻ thông tin** (nền `c.primarySoft`): "Đăng ký cho ngày mai DD/MM/YYYY" · "Sửa hoặc hủy được đến 21:30 hôm nay. Giờ lấy xe từ 04:00 đến 09:00." ♻️
-  - **Mỗi xe một thẻ:** biển số `t.bodyStrong` + loại xe `t.caption` → trạng thái ("Chưa chọn giờ" màu `c.textSecondary` / "Đã chọn **06:30**" màu `c.success`) → **lưới giờ `TimeSlotGrid`** 🆕 (thay Select đang bị cắt chữ "Chọn …").
+  - **Mỗi xe một thẻ:** biển số `t.bodyStrong` + loại xe `t.caption` → trạng thái ("Chưa chọn giờ" màu `c.textSecondary` / "Đã lưu **06:30**" màu `c.success` / "Đang chọn **07:00** · chưa lưu" màu `c.warning`) → **lưới giờ `TimeSlotGrid`** 🆕 (thay Select đang bị cắt chữ "Chọn …").
 - **`TimeSlotGrid`:**
   - Nút giờ mỗi 15 phút trong khung của tòa, 4 cột, mỗi nút cao `touch`, khoảng cách `space.xs`.
-  - Giờ đang chọn: nền `c.primary`, chữ `c.onPrimary`, có ✓.
-  - Nút "Bỏ chọn giờ" (`text`, `danger`) chỉ hiện khi xe đã có giờ.
-  - Bấm một giờ là **lưu ngay** (optimistic: tô màu ngay, nếu lỗi thì trả về giờ cũ + `message.error`).
+  - Giờ đã lưu: nền `c.primary`, chữ `c.onPrimary`.
+  - **Chọn rồi xác nhận** ♻️ (thay cho "bấm là lưu ngay", để chạm nhầm không đổi lịch):
+    - Bấm một giờ chỉ **chọn**: nút đó nền `c.primarySoft` viền `c.primary`; giờ đã lưu trước đó (nếu có) chuyển sang viền nét đứt.
+    - Ngay dưới lưới hiện thanh xác nhận: nút chính **"Xác nhận giờ 07:00"** (`primary`, `large`) + nút phụ **"Giữ giờ cũ 06:30"** (hoặc "Bỏ chọn" khi chưa có giờ). Trên điện thoại hai nút xếp dọc, rộng hết thẻ.
+    - Xác nhận xong: `message.success` "Đã lưu giờ lấy xe 07:00", trạng thái về "Đã lưu". Lỗi (vd quá 21:30): `message.error`, giữ nguyên lựa chọn để thử lại.
+    - Bấm lại đúng giờ đã lưu thì bỏ lựa chọn. Còn giờ chưa xác nhận mà đóng tab / tải lại trang thì trình duyệt hỏi lại.
+  - Nút "Hủy đăng ký giờ" (`text`, `danger`) chỉ hiện khi xe đã có giờ và không có lựa chọn chờ xác nhận.
 - **Sau 21:30 (đã khóa):** lưới chuyển sang chế độ chỉ đọc (giờ đã chọn vẫn tô màu, các giờ khác ẩn đi) + `Alert` "Đã qua 21:30, lịch ngày mai đã chốt. Cần đổi giờ, bạn nhắn quản lý nhé."
 - **Trống:**
   - Chưa có xe đã duyệt: EmptyState "Bạn chưa có xe được duyệt" · "Khai xe trong Phòng của tôi, quản lý duyệt xong là đăng ký giờ được." · nút "Khai xe".
@@ -564,7 +568,7 @@ Có Select "Chọn tòa" ở đầu trang. Phần còn lại giống 5.10.
 | `StatusBadge` | 🆕 | `kind: keyof typeof statusStyles` (trừ `urgent`, `leavingListing`), `status`, `size?: 'sm'\|'md'` | Tông màu, kiểu nền, icon từ `statusStyles`; nhãn từ `types.ts`. Thay mọi `Tag` trạng thái |
 | `MoneyInput` | 🆕 | `value: number`, `onChange`, `min?`, `allowNegative?` | `InputNumber` có dấu chấm ngăn nghìn, hậu tố `đ`, `inputMode="numeric"`, căn phải, `tabular-nums`. Dán chuỗi "3.500.000đ" vẫn hiểu đúng |
 | `MeterInput` | 🆕 | `previous: number`, `unit: 'kWh'\|'m³'`, `value`, `onChange`, `avgUsage?` | Dòng dưới ô: "Số cũ: 12.210 · Dùng: 135 kWh". Số mới < số cũ → lỗi. Mức dùng > 3 lần trung bình → cảnh báo |
-| `TimeSlotGrid` | 🆕 | `slots: string[]`, `value?`, `onChange`, `disabled?` | Xem 4.5 |
+| `TimeSlotGrid` | 🆕 | `slots: string[]`, `value?`, `savedValue?`, `onChange`, `disabled?` | Xem 4.5 |
 | `BottomNav` | 🆕 | `items`, `unread` | Xem 1.2 |
 | `PaymentSheet` | 🆕 | `invoice`, `bank` | QR + các dòng sao chép + "Tôi đã chuyển khoản". Điện thoại dùng Drawer bottom, máy tính dùng Modal 480 |
 | `InvoiceSummaryCard` | 🆕 | `invoice \| summary` | Dùng ở Trang chủ và đầu trang chi tiết hóa đơn |
