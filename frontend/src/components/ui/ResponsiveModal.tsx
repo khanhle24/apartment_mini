@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { Button, Drawer, Flex, Grid, Modal } from 'antd'
 
 /**
@@ -40,8 +40,12 @@ export default function ResponsiveModal({
   children: ReactNode
 }) {
   const screens = Grid.useBreakpoint()
+  // Chốt kiểu khung (Modal / bottom sheet) trong lúc đang mở: xoay máy hay đổi cỡ cửa sổ qua 768px
+  // không được tháo form ra gắn lại (mất chữ người dùng đang gõ). Chỉ đổi khi hộp thoại đang đóng.
+  const desktopRef = useRef(Boolean(screens.md))
+  if (!open) desktopRef.current = Boolean(screens.md)
 
-  if (screens.md) {
+  if (desktopRef.current) {
     return (
       <Modal
         open={open}

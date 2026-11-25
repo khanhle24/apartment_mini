@@ -5,7 +5,7 @@ import { CarOutlined, FileTextOutlined, PushpinOutlined, RightOutlined } from '@
 import dayjs from 'dayjs'
 import { api } from '../../api/client'
 import { useAuth } from '../../auth/AuthContext'
-import { EmptyState, PageHeader, StatusBadge, ToneBadge } from '../../components/ui'
+import { EmptyState, LoadError, PageHeader, StatusBadge, ToneBadge } from '../../components/ui'
 import type { Announcement, InvoiceList, InvoiceRow, MyPickups, MyReservationRow, Paged, TicketList } from '../../types'
 import { formatDate, formatMoney, formatPeriod, formatPlate } from '../../utils/format'
 
@@ -41,12 +41,18 @@ function DueLine({ dueDate }: { dueDate: string }) {
 
 function InvoiceSummaryCard() {
   const navigate = useNavigate()
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['home', 'invoices'],
     staleTime: 0,
     queryFn: async () => (await api.get<InvoiceList>('/me/invoices', { params: { page: 1, pageSize: 12 } })).data,
   })
 
+  if (isError)
+    return (
+      <Card>
+        <LoadError compact title="Không tải được hóa đơn" onRetry={() => refetch()} />
+      </Card>
+    )
   if (isLoading || !data)
     return (
       <Card>
@@ -72,7 +78,8 @@ function InvoiceSummaryCard() {
       </Card>
     )
 
-  if (!next || owed <= 0)
+  // Đã trả hết: quyết định theo tổng nợ (mọi hóa đơn), không theo 12 hóa đơn mới nhất
+  if (owed <= 0)
     return (
       <Card
         title={`Hóa đơn tháng ${formatPeriod(latest.period)}`}
@@ -87,8 +94,8 @@ function InvoiceSummaryCard() {
 
   return (
     <Card
-      title={unpaid.length > 1 ? 'Hóa đơn chưa thanh toán' : `Hóa đơn tháng ${formatPeriod(next.period)}`}
-      extra={<StatusBadge kind="invoice" status={next.status} />}
+      title={next && unpaid.length === 1 ? `Hóa đơn tháng ${formatPeriod(next.period)}` : 'Hóa đơn chưa thanh toán'}
+      extra={next && <StatusBadge kind="invoice" status={next.status} />}
     >
       <Typography.Text type="secondary">Còn phải trả</Typography.Text>
       <div className="ui-money-lg" aria-label={`Còn phải trả ${formatMoney(owed)}`}>
@@ -96,13 +103,14 @@ function InvoiceSummaryCard() {
       </div>
       <Flex vertical gap={2} style={{ margin: '4px 0 16px' }}>
         {unpaid.length > 1 && <Typography.Text>{unpaid.length} hóa đơn chưa trả hết</Typography.Text>}
-        <DueLine dueDate={next.dueDate} />
-        {next.pendingPayments > 0 && (
+        {next && <DueLine dueDate={next.dueDate} />}
+        {next && next.pendingPayments > 0 && (
           <Typography.Text type="secondary">Có khoản chuyển khoản đang chờ quản lý xác nhận</Typography.Text>
         )}
       </Flex>
-      <Button type="primary" size="large" block onClick={() => navigate(`/invoices/${next.id}`)}>
-        Thanh toán
+      {/* Hóa đơn còn nợ nằm ngoài 12 hóa đơn mới nhất: đưa về danh sách thay vì mở một hóa đơn */}
+      <Button type="primary" size="large" block onClick={() => navigate(next ? `/invoices/${next.id}` : '/invoices')}>
+        {next ? 'Thanh toán' : 'Xem hóa đơn chưa trả'}
       </Button>
     </Card>
   )
@@ -110,12 +118,18 @@ function InvoiceSummaryCard() {
 
 function PickupCard() {
   const navigate = useNavigate()
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['home', 'pickups'],
     staleTime: 0,
     queryFn: async () => (await api.get<MyPickups>('/me/pickups')).data,
   })
 
+  if (isError)
+    return (
+      <Card>
+        <LoadError compact title="Không tải được lịch lấy xe" onRetry={() => refetch()} />
+      </Card>
+    )
   if (isLoading || !data)
     return (
       <Card>
@@ -176,6 +190,19 @@ function PendingCard() {
 
   const open = (tickets.data?.items ?? []).filter((t) => t.status === 'NEW' || t.status === 'IN_PROGRESS')
   const holds = (reservations.data?.items ?? []).filter((r) => r.status === 'PENDING' || r.status === 'CONFIRMED')
+  if (tickets.isError || reservations.isError)
+    return (
+      <Card title="Đang chờ">
+        <LoadError
+          compact
+          title="Không tải được việc đang chờ"
+          onRetry={() => {
+            tickets.refetch()
+            reservations.refetch()
+          }}
+        />
+      </Card>
+    )
   if (open.length + holds.length === 0) return null
 
   return (
@@ -205,12 +232,18 @@ function PendingCard() {
 }
 
 function AnnouncementsCard() {
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['home', 'announcements'],
     staleTime: 0,
     queryFn: async () =>
       (await api.get<Paged<Announcement>>('/announcements', { params: { page: 1, pageSize: 3 } })).data,
   })
+  if (isError)
+    return (
+      <Card title="Thông báo tòa">
+        <LoadError compact title="Không tải được thông báo" onRetry={() => refetch()} />
+      </Card>
+    )
   if (isLoading)
     return (
       <Card>

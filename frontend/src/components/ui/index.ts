@@ -2,9 +2,9 @@
 import './ui.css'
 
 export { default as CopyButton } from './CopyButton'
+export { default as ClickableCard } from './ClickableCard'
 export { default as EmptyState } from './EmptyState'
 export { default as LoadError } from './LoadError'
-export { default as MeterInput } from './MeterInput'
 export { default as MoneyInput } from './MoneyInput'
 export { default as OfflineBar } from './OfflineBar'
 export { default as PageHeader } from './PageHeader'

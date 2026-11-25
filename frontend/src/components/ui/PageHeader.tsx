@@ -22,6 +22,10 @@ export default function PageHeader({
 }) {
   useEffect(() => {
     document.title = `${title} · Chung Cư Mini`
+    // Rời trang thì trả lại tên chung, để trang không có PageHeader (chat, 404…) không giữ tên trang cũ
+    return () => {
+      document.title = 'Chung Cư Mini'
+    }
   }, [title])
 
   return (

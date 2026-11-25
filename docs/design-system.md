@@ -434,7 +434,7 @@ import { StatusBadge, ToneBadge, UrgentBadge } from '../components/ui'
 
 - [x] Token mới trong `theme.ts`, font Inter, CSS variables trong `styles.css`.
 - [x] Bỏ mã màu ghi cứng trong `.tsx` (chỉ còn trong `theme.ts`; CSS chỉ còn nền trắng của QR và nền đen của video, có ghi chú lý do).
-- [x] Bộ component dùng chung `src/components/ui` (StatusBadge, ToneBadge, EmptyState, StatCard, PageHeader, ResponsiveTable, ResponsiveModal, MoneyInput, MeterInput, TimeSlotGrid, CopyButton, LoadError, OfflineBar); mọi Tag trạng thái đã thay bằng StatusBadge.
+- [x] Bộ component dùng chung `src/components/ui` (StatusBadge, ToneBadge, EmptyState, StatCard, PageHeader, ResponsiveTable, ResponsiveModal, ClickableCard, MoneyInput, TimeSlotGrid, CopyButton, LoadError, OfflineBar); mọi Tag trạng thái đã thay bằng StatusBadge.
 - [x] Gom bề rộng trang về `page` / `page--narrow` (căn trái).
 - [x] Thanh điều hướng dưới cho người thuê; trang chủ người thuê thành bảng tóm tắt.
 - [ ] Bật chế độ tối (mục 7).

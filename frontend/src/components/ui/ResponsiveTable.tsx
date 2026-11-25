@@ -57,14 +57,7 @@ export default function ResponsiveTable<T extends object>({
   if (screens.md) {
     return (
       <Card styles={{ body: { padding: 0 } }}>
-        <Table<T>
-          rowKey={rowKey}
-          dataSource={data}
-          columns={columns}
-          pagination={pagination}
-          locale={empty}
-          scroll={{ x: 'max-content' }}
-        />
+        <Table<T> rowKey={rowKey} dataSource={data} columns={columns} pagination={pagination} locale={empty} />
       </Card>
     )
   }

@@ -5,15 +5,36 @@ import { AppstoreFilled, AppstoreOutlined } from '@ant-design/icons'
 import type { ItemType } from 'antd/es/menu/interface'
 import { activePath, type BottomNavItem } from '../navigation'
 
-/** Bàn phím ảo đang mở (chiều cao vùng nhìn thấy giảm mạnh) thì ẩn thanh dưới để không che ô nhập */
+/** Phần tử đang focus là ô nhập chữ (bàn phím ảo sẽ bật lên) */
+function editableFocused() {
+  const el = document.activeElement as HTMLElement | null
+  if (!el) return false
+  if (el.isContentEditable) return true
+  if (el.tagName === 'TEXTAREA') return true
+  if (el.tagName !== 'INPUT') return false
+  const type = (el as HTMLInputElement).type
+  return !['button', 'checkbox', 'radio', 'submit', 'reset', 'file', 'range', 'color'].includes(type)
+}
+
+/**
+ * Bàn phím ảo đang mở thì ẩn thanh dưới để không che ô nhập.
+ * Cần CẢ HAI điều kiện: đang gõ vào ô nhập và vùng nhìn thấy thấp hẳn đi.
+ * (Chỉ xét chiều cao thì phóng to bằng hai ngón tay cũng làm thanh dưới biến mất.)
+ */
 function useKeyboardOpen() {
   const [open, setOpen] = useState(false)
   useEffect(() => {
     const vv = window.visualViewport
     if (!vv) return
-    const onResize = () => setOpen(vv.height < window.innerHeight * 0.75)
-    vv.addEventListener('resize', onResize)
-    return () => vv.removeEventListener('resize', onResize)
+    const update = () => setOpen(editableFocused() && vv.height < window.innerHeight * 0.75)
+    vv.addEventListener('resize', update)
+    document.addEventListener('focusin', update)
+    document.addEventListener('focusout', update)
+    return () => {
+      vv.removeEventListener('resize', update)
+      document.removeEventListener('focusin', update)
+      document.removeEventListener('focusout', update)
+    }
   }, [])
   return open
 }

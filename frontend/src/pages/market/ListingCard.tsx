@@ -1,6 +1,6 @@
 import { Flex, Typography } from 'antd'
 import { PictureOutlined } from '@ant-design/icons'
-import { LeavingBadge, StatusBadge, ToneBadge } from '../../components/ui'
+import { ClickableCard, LeavingBadge, StatusBadge, ToneBadge } from '../../components/ui'
 import { LISTING_CATEGORY, type ListingRow } from '../../types'
 import { formatDate, priceLabel } from '../../utils/format'
 
@@ -12,12 +12,7 @@ export default function ListingCard({ listing, onOpen }: { listing: ListingRow; 
   const inactive = listing.status !== 'ACTIVE'
   const heldOut = listing.status === 'ACTIVE' && listing.available === 0
   return (
-    <button
-      type="button"
-      className="ui-row-card listing-card"
-      onClick={onOpen}
-      aria-label={`${listing.title}, ${priceLabel(listing.price)}`}
-    >
+    <ClickableCard className="listing-card" onOpen={onOpen}>
       <div className={inactive ? 'listing-card__media listing-card__media--inactive' : 'listing-card__media'}>
         {listing.cover ? (
           <img src={listing.cover.url} alt="" loading="lazy" />
@@ -52,6 +47,6 @@ export default function ListingCard({ listing, onOpen }: { listing: ListingRow; 
           {listing.seller.roomCode ? ` · ${listing.seller.roomCode}` : ''} · đến {formatDate(listing.expiresAt)}
         </Typography.Text>
       </div>
-    </button>
+    </ClickableCard>
   )
 }

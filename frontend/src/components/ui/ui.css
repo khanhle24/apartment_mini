@@ -435,22 +435,21 @@
   font-size: 12px;
 }
 
-/* Thẻ bấm được dạng nút (cả thẻ là một vùng bấm) */
-button.ui-row-card {
+/* Thẻ bấm được cả vùng (ClickableCard) */
+.ui-row-card--clickable {
   display: block;
   width: 100%;
-  font: inherit;
-  text-align: left;
+
   cursor: pointer;
   transition:
     box-shadow var(--motion-fast) ease-out,
     border-color var(--motion-fast) ease-out;
 }
-button.ui-row-card:hover {
+.ui-row-card--clickable:hover {
   border-color: var(--color-border-strong);
   box-shadow: var(--shadow-sm);
 }
-button.ui-row-card:focus-visible,
+.ui-row-card--clickable:focus-visible,
 a.ui-row-card:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
@@ -522,7 +521,7 @@ a.ui-row-card:focus-visible {
     flex: 1 0 auto;
     min-width: max-content;
   }
-  .ant-segmented .ant-segmented-item-label {
+  .ant-segmented.ant-segmented-block .ant-segmented-item-label {
     min-height: 40px;
     line-height: 40px;
   }

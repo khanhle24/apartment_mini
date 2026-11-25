@@ -5,8 +5,8 @@ import { Flex, List, Typography } from 'antd'
 import { CheckCircleOutlined, FileTextOutlined, RightOutlined } from '@ant-design/icons'
 import { api } from '../../api/client'
 import { useAuth } from '../../auth/AuthContext'
-import { EmptyState, PageHeader, StatusBadge } from '../../components/ui'
-import { INVOICE_STATUS, type InvoiceList, type InvoiceRow } from '../../types'
+import { ClickableCard, EmptyState, PageHeader, StatusBadge } from '../../components/ui'
+import { type InvoiceList, type InvoiceRow } from '../../types'
 import { formatDate, formatMoney, formatPeriod } from '../../utils/format'
 
 const PAGE_SIZE = 12
@@ -34,12 +34,7 @@ export default function MyInvoicesPage() {
     const open = i.status === 'UNPAID' || i.status === 'PARTIAL' || i.status === 'OVERDUE'
     return (
       <List.Item style={{ padding: 0, border: 'none', marginBottom: 12 }}>
-        <button
-          type="button"
-          className="ui-row-card"
-          onClick={() => navigate(`/invoices/${i.id}`)}
-          aria-label={`Hóa đơn tháng ${formatPeriod(i.period)}, ${INVOICE_STATUS[i.status].label}`}
-        >
+        <ClickableCard onOpen={() => navigate(`/invoices/${i.id}`)}>
           <Flex justify="space-between" align="center" gap={8} wrap>
             <Typography.Text strong style={{ fontSize: 16 }}>
               Tháng {formatPeriod(i.period)}
@@ -65,7 +60,7 @@ export default function MyInvoicesPage() {
               Còn lại · tổng {formatMoney(i.total)}, đã trả {formatMoney(i.paidAmount)}
             </Typography.Text>
           )}
-        </button>
+        </ClickableCard>
       </List.Item>
     )
   }
