@@ -437,5 +437,5 @@ import { StatusBadge, ToneBadge, UrgentBadge } from '../components/ui'
 - [x] Bộ component dùng chung `src/components/ui` (StatusBadge, ToneBadge, EmptyState, StatCard, PageHeader, ResponsiveTable, ResponsiveModal, ClickableCard, MoneyInput, TimeSlotGrid, CopyButton, LoadError, OfflineBar); mọi Tag trạng thái đã thay bằng StatusBadge.
 - [x] Gom bề rộng trang về `page` / `page--narrow` (căn trái).
 - [x] Thanh điều hướng dưới cho người thuê; trang chủ người thuê thành bảng tóm tắt.
-- [ ] Bật chế độ tối (mục 7).
+- [x] Bật chế độ tối (mục 7): `src/themeMode.tsx`, mục "Giao diện: Sáng / Tối / Theo máy" trong menu tài khoản.
 - [ ] Tự host font Inter trước khi deploy.

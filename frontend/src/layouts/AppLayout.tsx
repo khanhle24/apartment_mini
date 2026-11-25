@@ -4,6 +4,8 @@ import { useQuery } from '@tanstack/react-query'
 import { Avatar, Badge, Button, Drawer, Dropdown, Flex, Grid, Layout, Menu, Select } from 'antd'
 import type { ItemType } from 'antd/es/menu/interface'
 import {
+  BgColorsOutlined,
+  CheckOutlined,
   HomeFilled,
   IdcardOutlined,
   LockOutlined,
@@ -19,6 +21,7 @@ import RealtimeListener from '../realtime/RealtimeListener'
 import { useCurrentBuilding } from '../building/CurrentBuilding'
 import { activePath, bottomNavFor, menuFor } from '../navigation'
 import { ROLE_LABEL } from '../types'
+import { useThemeMode, type ThemePreference } from '../themeMode'
 import BottomNav from './BottomNav'
 import './layout.css'
 
@@ -41,17 +44,37 @@ function initialOf(fullName: string) {
   return last.charAt(0).toUpperCase()
 }
 
-/** Mục tài khoản dùng chung cho menu avatar và sheet "Thêm" */
-const accountItems: ItemType[] = [
-  { key: 'profile', icon: <IdcardOutlined />, label: 'Hồ sơ của bạn' },
-  { key: 'password', icon: <LockOutlined />, label: 'Đổi mật khẩu' },
-  { key: 'privacy', icon: <SafetyCertificateOutlined />, label: 'Quyền riêng tư' },
-  { type: 'divider' },
-  { key: 'logout', icon: <LogoutOutlined />, label: 'Đăng xuất', danger: true },
+const THEME_OPTIONS: { key: ThemePreference; label: string }[] = [
+  { key: 'light', label: 'Sáng' },
+  { key: 'dark', label: 'Tối' },
+  { key: 'system', label: 'Theo máy' },
 ]
+
+/** Mục tài khoản dùng chung cho menu avatar và sheet "Thêm" (kèm chọn giao diện sáng/tối) */
+function accountItemsFor(preference: ThemePreference): ItemType[] {
+  const current = THEME_OPTIONS.find((o) => o.key === preference)?.label
+  return [
+    { key: 'profile', icon: <IdcardOutlined />, label: 'Hồ sơ của bạn' },
+    { key: 'password', icon: <LockOutlined />, label: 'Đổi mật khẩu' },
+    { key: 'privacy', icon: <SafetyCertificateOutlined />, label: 'Quyền riêng tư' },
+    {
+      key: 'theme',
+      icon: <BgColorsOutlined />,
+      label: `Giao diện: ${current}`,
+      children: THEME_OPTIONS.map((o) => ({
+        key: `theme:${o.key}`,
+        label: o.label,
+        icon: o.key === preference ? <CheckOutlined /> : <span aria-hidden="true" style={{ width: 14 }} />,
+      })),
+    },
+    { type: 'divider' },
+    { key: 'logout', icon: <LogoutOutlined />, label: 'Đăng xuất', danger: true },
+  ]
+}
 
 export default function AppLayout() {
   const { profile, logout } = useAuth()
+  const { preference, setPreference } = useThemeMode()
   const navigate = useNavigate()
   const location = useLocation()
   const screens = Grid.useBreakpoint()
@@ -75,7 +98,9 @@ export default function AppLayout() {
     location.pathname,
   )
 
+  const accountItems = accountItemsFor(preference)
   const onAccountClick = async (key: string) => {
+    if (key.startsWith('theme:')) setPreference(key.slice(6) as ThemePreference)
     if (key === 'profile') navigate('/profile')
     if (key === 'password') navigate('/change-password')
     if (key === 'privacy') navigate('/privacy')
