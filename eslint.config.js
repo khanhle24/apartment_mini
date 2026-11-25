@@ -31,8 +31,20 @@ export default tseslint.config(
   },
   {
     // Script tiện ích và seed được in ra console
-    files: ['backend/prisma/**/*.js', 'backend/tests/**/*.js'],
+    files: ['backend/prisma/**/*.js', 'backend/tests/**/*.js', 'backend/scripts/**/*.js'],
     rules: { 'no-console': 'off' },
+  },
+  {
+    // Script chạy bằng Node ở thư mục gốc và dữ liệu kiểm thử giao diện
+    files: ['scripts/**/*.mjs', 'e2e/**/*.mjs'],
+    extends: [js.configs.recommended],
+    languageOptions: { ecmaVersion: 2023, sourceType: 'module', globals: globals.node },
+  },
+  {
+    // Kiểm thử giao diện (Playwright)
+    files: ['e2e/**/*.ts'],
+    extends: [js.configs.recommended, ...tseslint.configs.recommended],
+    languageOptions: { ecmaVersion: 2022, globals: globals.node },
   },
   {
     files: ['frontend/**/*.{ts,tsx}'],

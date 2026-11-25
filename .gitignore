@@ -13,5 +13,9 @@ chung-cu-mini-db/
 *.tsbuildinfo
 backups/
 
+# Kết quả kiểm thử giao diện (Playwright)
+e2e/test-results/
+e2e/playwright-report/
+
 # Tệp tải lên (ảnh/video phiếu hỗ trợ...): dữ liệu thật, không commit
 storage/

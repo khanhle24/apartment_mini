@@ -1,0 +1,21 @@
+# Không đưa vào image: thư viện cài sẵn trên máy, dữ liệu thật, bí mật, đồ cũ
+**/node_modules
+.git
+.github
+**/.env
+**/.env.*
+.pgdata
+.pgdata.log
+backups
+storage
+**/storage
+frontend/dist
+**/*.tsbuildinfo
+_old
+chung-cu-mini-db
+.cache
+.claude
+e2e
+backend/tests
+deploy/.env
+deploy/backups

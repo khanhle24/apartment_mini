@@ -5,7 +5,8 @@
   "description": "Hệ thống quản lý chung cư mini",
   "workspaces": [
     "backend",
-    "frontend"
+    "frontend",
+    "e2e"
   ],
   "scripts": {
     "db:start": "powershell -ExecutionPolicy Bypass -File scripts/db-local.ps1 -Action start",
@@ -20,8 +21,10 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "npm run lint && npm run format:check && npm test -w backend && npm run build",
+    "e2e": "npm run test -w e2e",
     "db:backup": "powershell -ExecutionPolicy Bypass -File scripts/db-backup.ps1 -Action backup",
-    "db:restore": "powershell -ExecutionPolicy Bypass -File scripts/db-backup.ps1 -Action restore"
+    "db:restore": "powershell -ExecutionPolicy Bypass -File scripts/db-backup.ps1 -Action restore",
+    "audit:runtime": "node scripts/audit-runtime.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

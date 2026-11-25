@@ -24,9 +24,13 @@ Mục tiêu trước mắt :dùng local ổn đã rùi mới đẩy lên mạng 
 | `npm run build` | Build frontend, kèm kiểm tra TypeScript |
 | `npm run lint` / `npm run format` | ESLint / Prettier cho cả dự án |
 | `npm run check` | lint + kiểm tra format + test + build (chạy trước khi commit) |
+| `npm run e2e` | Kiểm thử giao diện Playwright (tự bật API cổng 3101 + web 5174, DB `chungcu_test`) |
+| `npm run audit:runtime` | Lỗ hổng high/critical trong gói chạy thật (CI chặn) |
+| `npm run secrets:gen -w backend` / `admin:create -w backend` | Sinh khóa production / tạo admin đầu tiên |
 | `npm run db:backup` / `npm run db:restore -- -File <tệp>` | Sao lưu / khôi phục (vào DB mới, không ghi đè) |
 
-Trước khi báo xong một việc: `npm run check` phải qua.
+Trước khi báo xong một việc: `npm run check` phải qua (đổi giao diện luồng chính thì chạy thêm `npm run e2e`).
+Triển khai VPS: [docs/DEPLOY.md](docs/DEPLOY.md), cấu hình trong `deploy/` (Docker Compose + Caddy). Production không bao giờ chạy `db:seed`.
 Không chạy `prisma migrate reset` (Prisma chặn AI và nó xóa dữ liệu); test tự dọn bảng bằng `resetDb()`.
 
 ## Quy ước backend

@@ -1,0 +1,89 @@
+# CI: mỗi lần push / mở PR, chạy đúng các bước của `npm run check` trên máy sạch,
+# kiểm tra lỗ hổng gói chạy thật, build thử image Docker và chạy kiểm thử giao diện (Playwright).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Lint, test, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      # DB test: cùng tài khoản và cổng với backend/.env.test nên không phải sửa cấu hình
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: chungcu
+          POSTGRES_PASSWORD: chungcu-dev
+          POSTGRES_DB: chungcu_test
+        ports: ['55433:5432']
+        options: >-
+          --health-cmd "pg_isready -U chungcu" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run db:generate -w backend
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm test -w backend
+      - run: npm run build
+      - name: Lỗ hổng gói chạy thật
+        run: node scripts/audit-runtime.mjs
+
+  e2e:
+    name: Kiểm thử giao diện (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: chungcu
+          POSTGRES_PASSWORD: chungcu-dev
+          POSTGRES_DB: chungcu_test
+        ports: ['55433:5432']
+        options: >-
+          --health-cmd "pg_isready -U chungcu" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run db:generate -w backend
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+      - name: Lưu ảnh chụp / trace khi lỗi
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: e2e/test-results
+          retention-days: 7
+
+  docker:
+    name: Build image Docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build API và web
+        run: |
+          docker build -f deploy/api.Dockerfile -t chungcu-api:ci .
+          docker build -f deploy/web.Dockerfile -t chungcu-web:ci .

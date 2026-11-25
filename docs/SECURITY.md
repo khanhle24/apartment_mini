@@ -131,19 +131,22 @@ Tài liệu này không phải tư vấn pháp lý. Quy định về dữ liệu
 
 - ✅ Biến môi trường được kiểm tra khi khởi động. Production từ chối chạy nếu secret là giá trị mẫu, ngắn hơn 32 ký tự, hai secret trùng nhau, CLIENT_ORIGIN không phải https, hoặc `TRUST_PROXY` < 1.
 - ✅ `.env` không được commit. `.env.example` chỉ chứa giá trị dùng khi phát triển.
-- ⬜ (MVP) Secret production chỉ nằm trên server. Đổi secret ngay nếu nghi bị lộ.
+- ✅ Secret production chỉ nằm trong `deploy/.env` trên VPS (quyền 600, không commit). Sinh bằng `deploy/gen-secrets.sh` (ngẫu nhiên, JWT 96 ký tự hex). Đổi ngay nếu nghi bị lộ.
+- ✅ Production không chạy `db:seed`; admin đầu tiên tạo bằng `scripts/create-admin.js` (mật khẩu tạm in một lần, bắt đổi khi đăng nhập).
 
 ## 7. Hạ tầng (MVP)
 
-- ⬜ HTTPS bắt buộc (Caddy). Đặt `TRUST_PROXY` đúng số proxy.
-- ⬜ PostgreSQL không mở cổng ra internet, dùng tài khoản DB riêng cho ứng dụng.
-- ⬜ Tự động cập nhật bảo mật cho hệ điều hành. SSH chỉ dùng khóa, tắt đăng nhập bằng mật khẩu.
-- ⬜ Chạy `npm audit` định kỳ.
+- ✅ HTTPS bắt buộc: Caddy tự cấp chứng chỉ, chuyển http → https, HSTS. `TRUST_PROXY=1` (đặt 2 nếu thêm Cloudflare). Đã thử bằng Docker trên máy với `DOMAIN=localhost`.
+- ✅ Header cho giao diện: CSP chặt (script chỉ từ chính trang; ngoại lệ font Google và ảnh `img.vietqr.io`; `style 'unsafe-inline'` vì Ant Design), `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`. API giữ CSP `default-src 'none'` của riêng nó. Đã chạy thử luồng đăng nhập trên bản production: không có vi phạm CSP, WebSocket `wss://` chạy, cookie phiên `Secure; HttpOnly; SameSite=Strict`.
+- ✅ PostgreSQL và API không mở cổng ra ngoài (chỉ trong mạng Docker nội bộ); container API chạy bằng user `node`, không phải root.
+- ⬜ (Trên VPS) Tự động cập nhật bảo mật hệ điều hành, SSH chỉ dùng khóa, `ufw` chỉ mở 22/80/443 — có lệnh trong docs/DEPLOY.md, làm khi cài VPS.
+- ✅ CI chạy `scripts/audit-runtime.mjs` mỗi lần push: chặn lỗ hổng high/critical trong gói chạy thật. Ngoại lệ có ghi rõ: các gói chỉ thuộc Prisma CLI (`prisma`, `@prisma/config`, `deepmerge-ts`, `effect`). Đã nâng `nodemailer` 7 → 10 để sửa lỗ hổng SMTP command injection.
 
 ## 8. Sao lưu
 
 - ✅ Local: `npm run db:backup` / `npm run db:restore` (khôi phục vào DB mới, không ghi đè).
-- ⬜ (MVP) Sao lưu mã hóa hằng đêm lên R2, giữ 30 ngày, thử khôi phục mỗi tháng.
+- ✅ `deploy/backup.sh` (cron hằng đêm): `pg_dump` + nén thư mục ảnh/video, giữ 30 ngày, đẩy ra ngoài bằng `rclone` (dùng remote `crypt` để mã hóa). `deploy/restore.sh verify` thử khôi phục vào DB tạm rồi xóa — đã chạy thử với Docker trên máy.
+- ⬜ (Trên VPS) Bật cron, cấu hình rclone, thử khôi phục mỗi tháng.
 
 ## 9. Quyền riêng tư
 
