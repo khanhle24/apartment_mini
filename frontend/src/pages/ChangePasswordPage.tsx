@@ -36,7 +36,7 @@ export default function ChangePasswordPage() {
     <div className="auth-screen">
       <div className="auth-card">
         <Card>
-          <Typography.Title level={4} style={{ marginTop: 0 }}>
+          <Typography.Title level={1} style={{ marginTop: 0, fontSize: 20, lineHeight: '28px' }}>
             Đổi mật khẩu
           </Typography.Title>
           {forced && (

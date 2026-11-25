@@ -36,7 +36,7 @@ export default function ForgotPasswordPage() {
             />
           ) : (
             <>
-              <Typography.Title level={4} style={{ marginTop: 0 }}>
+              <Typography.Title level={1} style={{ marginTop: 0, fontSize: 20, lineHeight: '28px' }}>
                 Quên mật khẩu
               </Typography.Title>
               <Typography.Paragraph type="secondary">

@@ -40,7 +40,7 @@ export default function ProfilePage() {
   const { user } = profile
 
   return (
-    <div className="page" style={{ maxWidth: 640 }}>
+    <div className="page page--narrow">
       <PageHeader title="Hồ sơ của bạn" />
 
       <Card style={{ marginBottom: 16 }}>

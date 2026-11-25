@@ -105,7 +105,7 @@ export default function PrivacyPage() {
     <div className="auth-screen" style={{ alignItems: 'start' }}>
       <div style={{ width: '100%', maxWidth: 680 }}>
         <Card>
-          <Typography.Title level={3} style={{ marginTop: 0 }}>
+          <Typography.Title level={1} style={{ marginTop: 0, fontSize: 22, lineHeight: '30px' }}>
             Thông báo quyền riêng tư
           </Typography.Title>
           <Typography.Paragraph type="secondary" style={{ fontSize: 16 }}>
@@ -120,7 +120,7 @@ export default function PrivacyPage() {
                   {section.icon}
                 </span>
                 <div style={{ minWidth: 0 }}>
-                  <Typography.Title level={5} style={{ margin: '2px 0 6px' }}>
+                  <Typography.Title level={2} style={{ margin: '2px 0 6px', fontSize: 16, lineHeight: '24px' }}>
                     {section.title}
                   </Typography.Title>
                   <ul className="privacy-list">

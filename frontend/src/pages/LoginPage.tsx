@@ -38,7 +38,7 @@ export default function LoginPage() {
           >
             <HomeFilled />
           </span>
-          <Typography.Title level={3} style={{ margin: 0 }}>
+          <Typography.Title level={1} style={{ margin: 0, fontSize: 24, lineHeight: '32px' }}>
             Chung Cư Mini
           </Typography.Title>
           <Typography.Text type="secondary">Đăng nhập để xem hóa đơn, lịch xe và thông báo</Typography.Text>

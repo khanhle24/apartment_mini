@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { App, Button, Card, Form, Input, List, Modal, Space, Tag, Typography } from 'antd'
+import { App, Button, Card, Form, Input, List, Modal, Space, Typography } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import { api, errorMessage } from '../../api/client'
-import { VEHICLE_STATUS, type Vehicle } from '../../types'
+import { type Vehicle } from '../../types'
 import { formatPlate } from '../../utils/format'
+import { StatusBadge } from '../../components/ui'
 
 interface Values {
   plate: string
@@ -95,7 +96,7 @@ export default function MyVehiclesCard() {
                 <Typography.Text strong style={{ fontFamily: 'monospace', fontSize: 16 }}>
                   {formatPlate(v.plate)}
                 </Typography.Text>
-                <Tag color={VEHICLE_STATUS[v.status].color}>{VEHICLE_STATUS[v.status].label}</Tag>
+                <StatusBadge kind="vehicle" status={v.status} />
               </Space>
               {v.description && <Typography.Text type="secondary">{v.description}</Typography.Text>}
             </Space>

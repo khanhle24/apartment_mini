@@ -3,25 +3,24 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Alert,
   App,
+  Avatar,
   Button,
   Card,
   DatePicker,
   Descriptions,
-  Empty,
   List,
   Modal,
   Skeleton,
   Space,
-  Tag,
   Typography,
 } from 'antd'
-import { CalendarOutlined, UndoOutlined } from '@ant-design/icons'
+import { ApartmentOutlined, CalendarOutlined, UndoOutlined } from '@ant-design/icons'
 import dayjs, { type Dayjs } from 'dayjs'
 import { api, errorMessage } from '../../api/client'
 import { useAuth } from '../../auth/AuthContext'
-import { PageHeader } from '../../components/ui'
+import { EmptyState, PageHeader, StatusBadge, ToneBadge } from '../../components/ui'
 import MyVehiclesCard from './MyVehiclesCard'
-import { DEPOSIT_STATUS, RESIDENCY_COLOR, RESIDENCY_LABEL, type Residence } from '../../types'
+import { type Residence } from '../../types'
 import { formatDate, formatMoney, toApiDate } from '../../utils/format'
 
 /** Người thuê: thông tin phòng, bạn cùng phòng, báo chuyển đi; người đã chuyển đi xem kết quả hoàn cọc. */
@@ -81,10 +80,14 @@ export default function MyRoomPage() {
   }
   if (!data) {
     return (
-      <div className="page">
+      <div className="page page--narrow">
         <PageHeader title="Phòng của tôi" />
         <Card>
-          <Empty description="Bạn chưa có thông tin phòng. Vui lòng liên hệ quản lý tòa nhà." />
+          <EmptyState
+            icon={<ApartmentOutlined />}
+            title="Bạn chưa được gắn vào phòng nào"
+            description="Liên hệ quản lý tòa để được thêm vào hợp đồng."
+          />
         </Card>
       </div>
     )
@@ -95,7 +98,7 @@ export default function MyRoomPage() {
   const deposit = contract.deposit
 
   return (
-    <div className="page" style={{ maxWidth: 760 }}>
+    <div className="page page--narrow">
       <PageHeader
         title={`Phòng ${contract.room.code}`}
         description={`${contract.building.name}${contract.building.address ? ` · ${contract.building.address}` : ''}`}
@@ -127,7 +130,7 @@ export default function MyRoomPage() {
         <Card title="Thông tin thuê">
           <Descriptions column={1} size="small">
             <Descriptions.Item label="Trạng thái">
-              <Tag color={RESIDENCY_COLOR[membership.status]}>{RESIDENCY_LABEL[membership.status]}</Tag>
+              <StatusBadge kind="residency" status={membership.status} />
             </Descriptions.Item>
             <Descriptions.Item label="Giá phòng">{formatMoney(contract.rent)}/tháng</Descriptions.Item>
             <Descriptions.Item label="Bạn vào ở từ">{formatDate(membership.joinedOn)}</Descriptions.Item>
@@ -159,9 +162,15 @@ export default function MyRoomPage() {
               renderItem={(m) => (
                 <List.Item style={{ paddingInline: 0 }}>
                   <Space wrap>
+                    <Avatar
+                      size={32}
+                      style={{ background: 'var(--color-primary-soft)', color: 'var(--color-primary-soft-text)' }}
+                    >
+                      {(m.fullName.trim().split(/\s+/).pop() ?? '').charAt(0).toUpperCase()}
+                    </Avatar>
                     <Typography.Text>{m.fullName}</Typography.Text>
-                    {m.id === contract.representative.id && <Tag color="cyan">Đại diện</Tag>}
-                    {m.status === 'LEAVING' && <Tag color="orange">Sắp chuyển đi</Tag>}
+                    {m.id === contract.representative.id && <ToneBadge tone="primary">Đại diện</ToneBadge>}
+                    {m.status === 'LEAVING' && <StatusBadge kind="residency" status="LEAVING" />}
                   </Space>
                 </List.Item>
               )}
@@ -172,10 +181,7 @@ export default function MyRoomPage() {
         {!left && <MyVehiclesCard />}
 
         {isRepresentative && deposit && (
-          <Card
-            title="Tiền cọc"
-            extra={<Tag color={DEPOSIT_STATUS[deposit.status].color}>{DEPOSIT_STATUS[deposit.status].label}</Tag>}
-          >
+          <Card title="Tiền cọc" extra={<StatusBadge kind="deposit" status={deposit.status} />}>
             <Descriptions column={1} size="small">
               <Descriptions.Item label="Số tiền cọc">{formatMoney(deposit.amount)}</Descriptions.Item>
               <Descriptions.Item label="Ngày nộp">{formatDate(deposit.receivedOn)}</Descriptions.Item>

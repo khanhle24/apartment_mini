@@ -48,7 +48,7 @@ export default function ResetPasswordPage() {
             />
           ) : (
             <>
-              <Typography.Title level={4} style={{ marginTop: 0 }}>
+              <Typography.Title level={1} style={{ marginTop: 0, fontSize: 20, lineHeight: '28px' }}>
                 Đặt mật khẩu mới
               </Typography.Title>
               {error && (
