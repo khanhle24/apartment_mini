@@ -77,7 +77,7 @@ Component **chỉ dùng semantic**: `theme.useToken()` trong TSX, `var(--color-�
 
 Mỗi trạng thái được phân biệt bằng **4 yếu tố cùng lúc**: màu, kiểu nền (đặc / nhạt / viền / viền đứt), icon và chữ. Nhờ vậy người mù màu vẫn nhận ra mà không cần dựa vào màu. Quy tắc: badge **luôn có chữ**, không bao giờ chỉ có chấm màu.
 
-Tông màu, kiểu nền và icon nằm trong `statusStyles` của `theme.ts` (đủ cho hóa đơn, thanh toán, phòng, cư trú, cọc, xe, phiếu, bài chợ, đặt giữ, giao dịch ngân hàng, nhãn Gấp và Pass đồ). **Nhãn chữ** lấy từ các bảng `*_STATUS` trong `types.ts`. Màu lấy bằng `badgeColors(style, mode)`.
+Tông màu, kiểu nền và icon nằm trong `statusStyles` của `theme.ts` (đủ cho hóa đơn, thanh toán, phòng, cư trú, cọc, xe, phiếu, bài chợ, đặt giữ, giao dịch ngân hàng, nhãn Gấp và Pass đồ). **Nhãn chữ** lấy từ các bảng `*_STATUS` trong `types.ts`. Component `StatusBadge` / `ToneBadge` trong `src/components/ui` tô màu bằng CSS variables (`ui.css`), tự đổi theo chế độ sáng/tối.
 
 **Hóa đơn**
 
@@ -394,7 +394,7 @@ Nói **chuyện gì xảy ra** rồi **cần làm gì**. Không đổ lỗi cho 
 | `palette` | Giá trị thô. Không dùng trong component |
 | `semantic.light` / `semantic.dark` | Màu theo mục đích, cùng tên ở hai chế độ |
 | `space`, `radius`, `typography`, `shadow`, `motion`, `breakpoints`, `touchTarget` | Token còn lại |
-| `statusStyles`, `badgeColors(style, mode)` | Badge trạng thái |
+| `statusStyles` | Tông màu, kiểu nền, icon của badge trạng thái (dùng qua `StatusBadge`) |
 | `buildTheme(mode)`, `lightTheme`, `darkTheme` | `ThemeConfig` cho `ConfigProvider` |
 | `cssVariables(mode)`, `applyCssVariables(mode)` | CSS variables `--color-*`, `--space-*`, `--radius-*`, `--shadow-*`, `--font-family`, `--touch-target` |
 
@@ -415,12 +415,9 @@ const { token } = theme.useToken()
 **Badge:**
 
 ```tsx
-import { statusStyles, badgeColors } from '../theme'
-import { INVOICE_STATUS } from '../types'
-const s = statusStyles.invoice[invoice.status]
-const Icon = s.icon
-<Tag icon={<Icon aria-hidden />} style={badgeColors(s, mode)}>{INVOICE_STATUS[invoice.status].label}</Tag>
-// Từ S2 dùng component <StatusBadge kind="invoice" status={invoice.status} /> thay cho đoạn trên
+import { StatusBadge, ToneBadge, UrgentBadge } from '../components/ui'
+<StatusBadge kind="invoice" status={invoice.status} />
+<ToneBadge tone="primary">Quản lý</ToneBadge>
 ```
 
 ### Chế độ tối (cách bật, làm ở bước sau)
@@ -436,9 +433,9 @@ const Icon = s.icon
 ## 8. Việc cần làm để áp dụng (theo thứ tự)
 
 - [x] Token mới trong `theme.ts`, font Inter, CSS variables trong `styles.css`.
-- [ ] Bỏ mã màu ghi cứng còn lại (`AppLayout.tsx`, khoảng 10 file khác, có thể tìm bằng `grep -rE "#[0-9a-fA-F]{6}" src --include=*.tsx`).
-- [ ] Component `StatusBadge` dùng `statusStyles` và thay các `Tag` trạng thái đang có ở `RoomsPage`, `InvoicesTab`, `VehiclesPage`, phiếu hỗ trợ, chợ.
-- [ ] Gom bề rộng trang về `page` / `page--narrow`.
-- [ ] Thanh điều hướng dưới cho người thuê. Làm lại trang chủ người thuê thành bảng tóm tắt (hóa đơn kỳ này + lịch xe ngày mai).
+- [x] Bỏ mã màu ghi cứng trong `.tsx` (chỉ còn trong `theme.ts`; CSS chỉ còn nền trắng của QR và nền đen của video, có ghi chú lý do).
+- [x] Bộ component dùng chung `src/components/ui` (StatusBadge, ToneBadge, EmptyState, StatCard, PageHeader, ResponsiveTable, ResponsiveModal, MoneyInput, MeterInput, TimeSlotGrid, CopyButton, LoadError, OfflineBar); mọi Tag trạng thái đã thay bằng StatusBadge.
+- [x] Gom bề rộng trang về `page` / `page--narrow` (căn trái).
+- [x] Thanh điều hướng dưới cho người thuê; trang chủ người thuê thành bảng tóm tắt.
 - [ ] Bật chế độ tối (mục 7).
 - [ ] Tự host font Inter trước khi deploy.

@@ -85,10 +85,10 @@ export interface Manager extends Account {
 
 export type RoomStatus = 'VACANT' | 'OCCUPIED' | 'MAINTENANCE'
 
-export const ROOM_STATUS: Record<RoomStatus, { label: string; color: string }> = {
-  VACANT: { label: 'Trống', color: 'green' },
-  OCCUPIED: { label: 'Đang thuê', color: 'blue' },
-  MAINTENANCE: { label: 'Đang sửa chữa', color: 'orange' },
+export const ROOM_STATUS: Record<RoomStatus, { label: string }> = {
+  VACANT: { label: 'Trống' },
+  OCCUPIED: { label: 'Đang thuê' },
+  MAINTENANCE: { label: 'Đang sửa chữa' },
 }
 
 export interface Room {
@@ -116,17 +116,11 @@ export interface RoomList extends Paged<Room> {
 
 export type DepositStatus = 'HOLDING' | 'REFUNDED' | 'PARTIAL_REFUNDED' | 'FORFEITED'
 
-export const DEPOSIT_STATUS: Record<DepositStatus, { label: string; color: string }> = {
-  HOLDING: { label: 'Đang giữ', color: 'blue' },
-  REFUNDED: { label: 'Đã hoàn', color: 'green' },
-  PARTIAL_REFUNDED: { label: 'Hoàn một phần', color: 'orange' },
-  FORFEITED: { label: 'Mất cọc', color: 'red' },
-}
-
-export const RESIDENCY_COLOR: Record<ResidencyStatus, string> = {
-  ACTIVE: 'green',
-  LEAVING: 'orange',
-  LEFT: 'default',
+export const DEPOSIT_STATUS: Record<DepositStatus, { label: string }> = {
+  HOLDING: { label: 'Đang giữ' },
+  REFUNDED: { label: 'Đã hoàn' },
+  PARTIAL_REFUNDED: { label: 'Hoàn một phần' },
+  FORFEITED: { label: 'Mất cọc' },
 }
 
 export interface Deposit {
@@ -199,11 +193,11 @@ export interface Residence {
 
 export type VehicleStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'INACTIVE'
 
-export const VEHICLE_STATUS: Record<VehicleStatus, { label: string; color: string }> = {
-  PENDING: { label: 'Chờ duyệt', color: 'orange' },
-  APPROVED: { label: 'Đã duyệt', color: 'green' },
-  REJECTED: { label: 'Bị từ chối', color: 'red' },
-  INACTIVE: { label: 'Đã hủy', color: 'default' },
+export const VEHICLE_STATUS: Record<VehicleStatus, { label: string }> = {
+  PENDING: { label: 'Chờ duyệt' },
+  APPROVED: { label: 'Đã duyệt' },
+  REJECTED: { label: 'Bị từ chối' },
+  INACTIVE: { label: 'Đã hủy' },
 }
 
 export interface Vehicle {
@@ -226,19 +220,19 @@ export interface VehicleList extends Paged<Vehicle> {
 export type InvoiceStatus = 'DRAFT' | 'UNPAID' | 'PARTIAL' | 'PAID' | 'OVERDUE' | 'CANCELLED'
 export type PaymentStatus = 'PENDING' | 'CONFIRMED' | 'REJECTED'
 
-export const INVOICE_STATUS: Record<InvoiceStatus, { label: string; color: string }> = {
-  DRAFT: { label: 'Nháp', color: 'default' },
-  UNPAID: { label: 'Chưa thanh toán', color: 'blue' },
-  PARTIAL: { label: 'Thanh toán một phần', color: 'orange' },
-  PAID: { label: 'Đã thanh toán', color: 'green' },
-  OVERDUE: { label: 'Quá hạn', color: 'red' },
-  CANCELLED: { label: 'Đã hủy', color: 'default' },
+export const INVOICE_STATUS: Record<InvoiceStatus, { label: string }> = {
+  DRAFT: { label: 'Nháp' },
+  UNPAID: { label: 'Chưa thanh toán' },
+  PARTIAL: { label: 'Thanh toán một phần' },
+  PAID: { label: 'Đã thanh toán' },
+  OVERDUE: { label: 'Quá hạn' },
+  CANCELLED: { label: 'Đã hủy' },
 }
 
-export const PAYMENT_STATUS: Record<PaymentStatus, { label: string; color: string }> = {
-  PENDING: { label: 'Chờ xác nhận', color: 'orange' },
-  CONFIRMED: { label: 'Đã xác nhận', color: 'green' },
-  REJECTED: { label: 'Bị từ chối', color: 'red' },
+export const PAYMENT_STATUS: Record<PaymentStatus, { label: string }> = {
+  PENDING: { label: 'Chờ xác nhận' },
+  CONFIRMED: { label: 'Đã xác nhận' },
+  REJECTED: { label: 'Bị từ chối' },
 }
 
 export const PAYMENT_METHOD: Record<string, string> = { BANK_TRANSFER: 'Chuyển khoản', CASH: 'Tiền mặt' }
@@ -400,11 +394,11 @@ export type TicketStatus = 'NEW' | 'IN_PROGRESS' | 'DONE' | 'REJECTED'
 export type TicketCategory = 'ELECTRICITY' | 'WATER' | 'EQUIPMENT' | 'INTERNET' | 'OTHER'
 export type TicketPriority = 'NORMAL' | 'URGENT'
 
-export const TICKET_STATUS: Record<TicketStatus, { label: string; color: string }> = {
-  NEW: { label: 'Mới', color: 'blue' },
-  IN_PROGRESS: { label: 'Đang xử lý', color: 'orange' },
-  DONE: { label: 'Hoàn thành', color: 'green' },
-  REJECTED: { label: 'Từ chối', color: 'red' },
+export const TICKET_STATUS: Record<TicketStatus, { label: string }> = {
+  NEW: { label: 'Mới' },
+  IN_PROGRESS: { label: 'Đang xử lý' },
+  DONE: { label: 'Hoàn thành' },
+  REJECTED: { label: 'Từ chối' },
 }
 
 export const TICKET_CATEGORY: Record<TicketCategory, string> = {
@@ -545,21 +539,21 @@ export const LISTING_CATEGORY: Record<ListingCategory, string> = {
   OTHER: 'Khác',
 }
 
-export const LISTING_STATUS: Record<ListingStatus, { label: string; color: string }> = {
-  ACTIVE: { label: 'Đang bán', color: 'green' },
-  SOLD_OUT: { label: 'Hết hàng', color: 'default' },
-  EXPIRED: { label: 'Hết hạn', color: 'default' },
-  WITHDRAWN: { label: 'Đã gỡ', color: 'default' },
-  REMOVED: { label: 'Bị gỡ', color: 'red' },
+export const LISTING_STATUS: Record<ListingStatus, { label: string }> = {
+  ACTIVE: { label: 'Đang bán' },
+  SOLD_OUT: { label: 'Hết hàng' },
+  EXPIRED: { label: 'Hết hạn' },
+  WITHDRAWN: { label: 'Đã gỡ' },
+  REMOVED: { label: 'Bị gỡ' },
 }
 
-export const RESERVATION_STATUS: Record<ReservationStatus, { label: string; color: string }> = {
-  PENDING: { label: 'Chờ xác nhận', color: 'orange' },
-  CONFIRMED: { label: 'Đã xác nhận', color: 'blue' },
-  REJECTED: { label: 'Bị từ chối', color: 'red' },
-  COMPLETED: { label: 'Đã giao', color: 'green' },
-  CANCELLED: { label: 'Đã hủy', color: 'default' },
-  EXPIRED: { label: 'Quá hạn', color: 'default' },
+export const RESERVATION_STATUS: Record<ReservationStatus, { label: string }> = {
+  PENDING: { label: 'Chờ xác nhận' },
+  CONFIRMED: { label: 'Đã xác nhận' },
+  REJECTED: { label: 'Bị từ chối' },
+  COMPLETED: { label: 'Đã giao' },
+  CANCELLED: { label: 'Đã hủy' },
+  EXPIRED: { label: 'Quá hạn' },
 }
 
 export interface ListingRow {
@@ -665,10 +659,10 @@ export interface DashboardData {
 
 export type BankTxnStatus = 'MATCHED' | 'UNMATCHED' | 'DISMISSED'
 
-export const BANK_TXN_STATUS: Record<BankTxnStatus, { label: string; color: string }> = {
-  MATCHED: { label: 'Đã khớp', color: 'green' },
-  UNMATCHED: { label: 'Chưa khớp', color: 'orange' },
-  DISMISSED: { label: 'Đã bỏ qua', color: 'default' },
+export const BANK_TXN_STATUS: Record<BankTxnStatus, { label: string }> = {
+  MATCHED: { label: 'Đã khớp' },
+  UNMATCHED: { label: 'Chưa khớp' },
+  DISMISSED: { label: 'Đã bỏ qua' },
 }
 
 export interface BankTransactionRow {

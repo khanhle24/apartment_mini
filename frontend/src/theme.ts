@@ -359,60 +359,6 @@ export const statusStyles: {
   leavingListing: s('accent', 'soft', GiftOutlined),
 }
 
-/** Lấy màu nền/chữ/viền cho một badge theo chế độ */
-export function badgeColors(style: Pick<StatusStyle, 'tone' | 'variant'>, mode: ThemeMode = 'light') {
-  const c = semantic[mode]
-  const map: Record<Tone, { solid: string; onSolid: string; soft: string; softText: string; line: string }> = {
-    neutral: {
-      solid: c.textSecondary,
-      onSolid: c.bgSurface,
-      soft: c.neutralSoft,
-      softText: c.neutralSoftText,
-      line: c.borderStrong,
-    },
-    primary: {
-      solid: c.primary,
-      onSolid: c.onPrimary,
-      soft: c.primarySoft,
-      softText: c.primarySoftText,
-      line: c.primary,
-    },
-    accent: { solid: c.accent, onSolid: c.onAccent, soft: c.accentSoft, softText: c.accentSoftText, line: c.accent },
-    success: {
-      solid: c.success,
-      onSolid: c.bgSurface,
-      soft: c.successSoft,
-      softText: c.successSoftText,
-      line: c.success,
-    },
-    warning: {
-      solid: c.warning,
-      onSolid: c.bgSurface,
-      soft: c.warningSoft,
-      softText: c.warningSoftText,
-      line: c.warning,
-    },
-    danger: {
-      solid: c.dangerSolid,
-      onSolid: c.onDanger,
-      soft: c.dangerSoft,
-      softText: c.dangerSoftText,
-      line: c.danger,
-    },
-  }
-  const t = map[style.tone]
-  switch (style.variant) {
-    case 'solid':
-      return { background: t.solid, color: t.onSolid, borderColor: t.solid, borderStyle: 'solid' }
-    case 'soft':
-      return { background: t.soft, color: t.softText, borderColor: 'transparent', borderStyle: 'solid' }
-    case 'outline':
-      return { background: 'transparent', color: c.textSecondary, borderColor: t.line, borderStyle: 'solid' }
-    case 'dashed':
-      return { background: 'transparent', color: c.textSecondary, borderColor: t.line, borderStyle: 'dashed' }
-  }
-}
-
 /** Lớp 3 — theme Ant Design cho từng chế độ */
 export function buildTheme(mode: ThemeMode): ThemeConfig {
   const c = semantic[mode]
