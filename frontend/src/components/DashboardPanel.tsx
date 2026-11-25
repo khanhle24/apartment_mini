@@ -1,12 +1,12 @@
 import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Alert, Badge, Card, Col, Flex, List, Progress, Row, Skeleton, Typography, theme } from 'antd'
+import { Alert, Badge, Button, Card, Col, Flex, List, Progress, Row, Skeleton, Typography, theme } from 'antd'
 import { BarChartOutlined, CheckCircleOutlined, RightOutlined } from '@ant-design/icons'
 import { api } from '../api/client'
 import { useCurrentBuilding } from '../building/CurrentBuilding'
 import type { DashboardData } from '../types'
 import { formatMoney } from '../utils/format'
-import { EmptyState, StatCard, ToneBadge } from './ui'
+import { EmptyState, LoadError, StatCard, ToneBadge } from './ui'
 
 const monthLabel = (period: string) => `T${Number(period.slice(5, 7))}/${period.slice(2, 4)}`
 
@@ -48,7 +48,7 @@ function TrendChart({ trend }: { trend: DashboardData['trend'] }) {
           )
         })}
       </Flex>
-      <Flex gap={8} style={{ marginTop: 6 }}>
+      <Flex gap={8} style={{ marginTop: 8 }}>
         {trend.map((t) => (
           <Typography.Text key={t.period} type="secondary" style={{ flex: 1, textAlign: 'center', fontSize: 12 }}>
             {monthLabel(t.period)}
@@ -72,7 +72,7 @@ export default function DashboardPanel() {
   const navigate = useNavigate()
   const { token } = theme.useToken()
   const { buildingId } = useCurrentBuilding()
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['dashboard', buildingId],
     enabled: Boolean(buildingId),
     refetchInterval: 120_000,
@@ -91,7 +91,10 @@ export default function DashboardPanel() {
         ))}
       </Row>
     )
-  if (isError || !data) return <Alert type="error" showIcon message="Không tải được số liệu tổng quan" />
+  if (isError)
+    return <LoadError compact title="Không tải được số liệu tổng quan" error={error} onRetry={() => refetch()} />
+  // Chưa chọn được tòa (query đang tắt): chưa có gì để hiện
+  if (!data) return null
 
   const { month, rooms, overdue, todo, trend } = data
   const rate = month.invoiced ? Math.round((month.collected / month.invoiced) * 100) : 0
@@ -131,7 +134,11 @@ export default function DashboardPanel() {
           type="info"
           showIcon
           message={`Còn ${month.draftCount} hóa đơn nháp của tháng này chưa phát hành`}
-          action={<a onClick={() => navigate('/billing?tab=invoices')}>Xem</a>}
+          action={
+            <Button size="small" type="link" onClick={() => navigate('/billing?tab=invoices')}>
+              Xem
+            </Button>
+          }
         />
       )}
 

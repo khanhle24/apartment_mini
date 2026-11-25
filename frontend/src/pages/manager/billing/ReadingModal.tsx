@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useMutation } from '@tanstack/react-query'
-import { App, Button, Col, Form, Input, InputNumber, Modal, Row, Switch, Typography } from 'antd'
+import { App, Button, Col, Form, Input, InputNumber, Row, Switch, Typography } from 'antd'
+import { ResponsiveModal } from '../../../components/ui'
 import { api, errorMessage } from '../../../api/client'
 import type { BoardRow } from '../../../types'
 
@@ -169,7 +170,7 @@ export default function ReadingModal({
       .catch(() => undefined)
 
   return (
-    <Modal
+    <ResponsiveModal
       open={Boolean(row)}
       title={row ? `Chốt số phòng ${row.room.code}` : ''}
       onCancel={onClose}
@@ -195,8 +196,8 @@ export default function ReadingModal({
         <Typography.Paragraph
           style={{
             background: 'var(--color-primary-soft)',
-            borderRadius: 10,
-            padding: '10px 14px',
+            borderRadius: 'var(--radius-md)',
+            padding: 'var(--space-xs) var(--space-sm)',
             marginBottom: 16,
           }}
           type={bad(eUsed) || bad(wUsed) ? 'danger' : undefined}
@@ -208,6 +209,6 @@ export default function ReadingModal({
           <Input maxLength={200} placeholder="Không bắt buộc" />
         </Form.Item>
       </Form>
-    </Modal>
+    </ResponsiveModal>
   )
 }

@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { App, Button, Card, Form, Input, List, Modal, Space, Typography } from 'antd'
+import { App, Button, Card, Form, Input, List, Space, Typography } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import { api, errorMessage } from '../../api/client'
 import { type Vehicle } from '../../types'
 import { formatPlate } from '../../utils/format'
-import { StatusBadge } from '../../components/ui'
+import { ResponsiveModal, StatusBadge } from '../../components/ui'
 
 interface Values {
   plate: string
@@ -103,7 +103,7 @@ export default function MyVehiclesCard() {
           </List.Item>
         )}
       />
-      <Modal
+      <ResponsiveModal
         open={open}
         title="Khai xe gửi trong tòa"
         okText="Gửi đăng ký"
@@ -126,7 +126,7 @@ export default function MyVehiclesCard() {
             <Input maxLength={100} placeholder="Ví dụ: Wave màu đỏ" />
           </Form.Item>
         </Form>
-      </Modal>
+      </ResponsiveModal>
     </Card>
   )
 }

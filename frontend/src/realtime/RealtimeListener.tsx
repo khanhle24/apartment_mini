@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { App } from 'antd'
@@ -25,6 +25,11 @@ const REFRESH_KEYS = [
   ['market-listing'],
   ['market-my'],
   ['market-reports'],
+  // Trang chủ người thuê, bảng điều khiển và hàng chờ ngân hàng của quản lý
+  ['home'],
+  ['dashboard'],
+  ['bank-txns'],
+  ['bank-unmatched-count'],
 ]
 
 /**
@@ -36,13 +41,22 @@ export default function RealtimeListener() {
   const navigate = useNavigate()
   const { notification } = App.useApp()
   const { reloadProfile } = useAuth()
+  // useNavigate trả về hàm MỚI mỗi lần đổi trang. Nếu đưa thẳng vào deps, mỗi lần chuyển trang kết nối realtime
+  // bị đóng rồi mở lại (lỡ thông báo, và có lúc kết nối mới không lên). Giữ bản mới nhất trong ref thay vào đó.
+  const latest = useRef({ navigate, notification, reloadProfile })
+  useEffect(() => {
+    latest.current = { navigate, notification, reloadProfile }
+  })
 
   useEffect(() => {
+    const { notification } = latest.current
     let closed = false
     let retry: ReturnType<typeof setTimeout> | undefined
     const socket: Socket = io({
       autoConnect: false,
       reconnection: false, // tự nối lại bên dưới để luôn dùng token mới
+      // Kết nối riêng cho mỗi lần gắn: không dùng chung Manager với kết nối cũ đang đóng (StrictMode gắn 2 lần)
+      forceNew: true,
       transports: ['websocket', 'polling'],
       auth: (cb) => cb({ token: getAccessToken() ?? '' }),
     })
@@ -59,14 +73,14 @@ export default function RealtimeListener() {
 
     socket.on('notification', (item: AppNotification) => {
       // Xe được duyệt / hủy đổi việc người thuê có thấy mục Lịch lấy xe hay không
-      if (item.type.startsWith('VEHICLE_')) reloadProfile().catch(() => undefined)
+      if (item.type.startsWith('VEHICLE_')) latest.current.reloadProfile().catch(() => undefined)
       for (const queryKey of REFRESH_KEYS) queryClient.invalidateQueries({ queryKey })
       notification.info({
         message: item.title,
         placement: 'topRight',
         duration: 6,
         style: { cursor: item.link ? 'pointer' : 'default' },
-        onClick: () => item.link && navigate(item.link),
+        onClick: () => item.link && latest.current.navigate(item.link),
       })
     })
     // Tin nhắn mới: đưa thẳng vào hội thoại đang mở (không gọi lại máy chủ), danh sách và số chưa đọc làm mới gộp
@@ -96,7 +110,7 @@ export default function RealtimeListener() {
       socket.removeAllListeners()
       socket.disconnect()
     }
-  }, [navigate, notification, queryClient, reloadProfile])
+  }, [queryClient])
 
   return null
 }

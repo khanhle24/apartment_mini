@@ -553,3 +553,14 @@ button.ui-link-row--button:focus-visible {
   font-size: clamp(18px, 5vw, 24px);
   white-space: nowrap;
 }
+
+/* Chân bottom sheet có nhiều nút: xếp dọc, nút chính (cuối danh sách) lên trên */
+.ui-sheet__footer {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: var(--space-xs);
+}
+.ui-sheet__footer > .ant-btn {
+  width: 100%;
+  height: var(--touch-target);
+}

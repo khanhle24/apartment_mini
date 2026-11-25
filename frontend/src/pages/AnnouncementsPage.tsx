@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { App, Button, Card, Flex, Form, Input, List, Modal, Popconfirm, Space, Switch, Typography } from 'antd'
+import { App, Button, Card, Flex, Form, Input, List, Popconfirm, Space, Switch, Typography } from 'antd'
 import {
   DeleteOutlined,
   EditOutlined,
@@ -14,7 +14,7 @@ import { useAuth } from '../auth/AuthContext'
 import { useCurrentBuilding } from '../building/CurrentBuilding'
 import MediaGallery from '../components/MediaGallery'
 import MediaUploader from '../components/MediaUploader'
-import { EmptyState, PageHeader, ToneBadge } from '../components/ui'
+import { EmptyState, PageHeader, ResponsiveModal, ToneBadge } from '../components/ui'
 import type { Announcement, Paged } from '../types'
 import { formatDateTime } from '../utils/format'
 
@@ -186,7 +186,7 @@ export default function AnnouncementsPage() {
         )}
       />
 
-      <Modal
+      <ResponsiveModal
         open={Boolean(editing)}
         title={editing === 'new' ? 'Đăng thông báo' : 'Sửa thông báo'}
         okText={editing === 'new' ? 'Đăng' : 'Lưu'}
@@ -246,7 +246,7 @@ export default function AnnouncementsPage() {
             <Switch />
           </Form.Item>
         </Form>
-      </Modal>
+      </ResponsiveModal>
     </div>
   )
 }

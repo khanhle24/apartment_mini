@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { App, Button, Flex, Modal, Popconfirm, Segmented, Select, Space, Typography } from 'antd'
+import { App, Button, Flex, Popconfirm, Segmented, Select, Space, Typography } from 'antd'
 import { api, errorMessage } from '../../../api/client'
 import { useCurrentBuilding } from '../../../building/CurrentBuilding'
-import { ResponsiveTable, StatusBadge } from '../../../components/ui'
+import { ResponsiveModal, ResponsiveTable, StatusBadge } from '../../../components/ui'
 import {
   BANK_TXN_STATUS,
   type BankTransactionRow,
@@ -180,12 +180,12 @@ export default function BankTab() {
         )}
       />
 
-      <Modal
+      <ResponsiveModal
         open={Boolean(assigning)}
         title={`Gán khoản ${formatMoney(assigning?.amount)} vào hóa đơn`}
         okText="Ghi nhận thanh toán"
         cancelText="Hủy"
-        okButtonProps={{ disabled: !invoiceId }}
+        okDisabled={!invoiceId}
         confirmLoading={assign.isPending}
         onCancel={() => setAssigning(null)}
         onOk={() => assigning && invoiceId && assign.mutate({ id: assigning.id, invoiceId })}
@@ -212,7 +212,7 @@ export default function BankTab() {
         <Typography.Paragraph type="secondary" style={{ margin: '12px 0 0' }}>
           Số tiền không được vượt số còn nợ của hóa đơn; nếu cần, hãy ghi nhận thủ công ở tab Hóa đơn.
         </Typography.Paragraph>
-      </Modal>
+      </ResponsiveModal>
     </>
   )
 }

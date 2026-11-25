@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { App, Button, Flex, Form, Input, Modal, Space, Typography, theme } from 'antd'
+import { App, Button, Flex, Form, Input, Space, Typography, theme } from 'antd'
 import { CheckOutlined, CloseOutlined } from '@ant-design/icons'
 import { api, errorMessage } from '../../../api/client'
 import { useCurrentBuilding } from '../../../building/CurrentBuilding'
-import { MoneyInput, ResponsiveTable } from '../../../components/ui'
+import { MoneyInput, ResponsiveModal, ResponsiveTable } from '../../../components/ui'
 import type { Paged, PendingPayment } from '../../../types'
 import { formatDateTime, formatMoney } from '../../../utils/format'
 
@@ -133,7 +133,7 @@ export default function PaymentsTab() {
         )}
       />
 
-      <Modal
+      <ResponsiveModal
         open={Boolean(confirming)}
         title={`Xác nhận thanh toán ${confirming?.invoice.code ?? ''}`}
         okText="Xác nhận đã nhận tiền"
@@ -168,13 +168,13 @@ export default function PaymentsTab() {
             <MoneyInput />
           </Form.Item>
         </Form>
-      </Modal>
+      </ResponsiveModal>
 
-      <Modal
+      <ResponsiveModal
         open={Boolean(rejecting)}
         title={`Từ chối khoản của ${rejecting?.submittedBy?.fullName ?? ''}`}
         okText="Từ chối"
-        okButtonProps={{ danger: true }}
+        okDanger
         cancelText="Hủy"
         onCancel={() => setRejecting(null)}
         onOk={() => rejectForm.submit()}
@@ -194,7 +194,7 @@ export default function PaymentsTab() {
             <Input.TextArea rows={2} maxLength={200} placeholder="Ví dụ: Chưa thấy tiền về tài khoản" />
           </Form.Item>
         </Form>
-      </Modal>
+      </ResponsiveModal>
     </>
   )
 }

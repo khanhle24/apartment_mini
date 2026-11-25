@@ -15,7 +15,6 @@ import {
   Input,
   InputNumber,
   List,
-  Modal,
   Result,
   Row,
   Select,
@@ -39,7 +38,7 @@ import {
 } from '@ant-design/icons'
 import dayjs, { type Dayjs } from 'dayjs'
 import { api, errorMessage } from '../../api/client'
-import { EmptyState, MoneyInput, PageHeader, StatusBadge, ToneBadge } from '../../components/ui'
+import { EmptyState, MoneyInput, PageHeader, ResponsiveModal, StatusBadge, ToneBadge } from '../../components/ui'
 import TempPasswordModal, { type Credential } from '../../components/TempPasswordModal'
 import { type Contract, type ContractMember, type InvoiceList } from '../../types'
 import { formatDate, formatMoney, formatPhone, moneyInputProps, toApiDate } from '../../utils/format'
@@ -478,11 +477,11 @@ export default function ContractDetailPage() {
         </Col>
       </Row>
 
-      <Modal
+      <ResponsiveModal
         open={dialog !== null}
         title={dialog ? dialogTitle[dialog.kind] : ''}
         okText={dialog?.kind === 'handover' ? 'Xác nhận bàn giao' : 'Lưu'}
-        okButtonProps={{ danger: dialog?.kind === 'handover' }}
+        okDanger={dialog?.kind === 'handover'}
         cancelText="Hủy"
         onOk={() => form.submit()}
         onCancel={() => setDialog(null)}
@@ -560,7 +559,7 @@ export default function ContractDetailPage() {
                 style={{ marginBottom: 16 }}
                 message="Sau khi bàn giao"
                 description={
-                  <ul style={{ margin: 0, paddingLeft: 18 }}>
+                  <ul style={{ margin: 0, paddingLeft: 24 }}>
                     <li>{handoverMember.user.fullName} chuyển sang “Đã chuyển đi”, chỉ còn xem hóa đơn cũ.</li>
                     <li>Xe của người này bị hủy đăng ký, bài chợ bị gỡ, rời nhóm chat tòa.</li>
                     {staying.length === 1 && <li>Đây là người cuối cùng: hợp đồng kết thúc, phòng về Trống.</li>}
@@ -696,7 +695,7 @@ export default function ContractDetailPage() {
             </>
           )}
         </Form>
-      </Modal>
+      </ResponsiveModal>
 
       <TempPasswordModal items={credentials} onClose={() => setCredentials(null)} />
     </div>

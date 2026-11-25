@@ -91,7 +91,9 @@ export default function MyMarketTab() {
                 </div>
                 <Flex vertical align="flex-end" gap={4}>
                   <StatusBadge kind="listing" status={l.status} />
-                  {!!l.pendingCount && <Badge count={l.pendingCount} title="Đặt giữ chờ xác nhận" color="orange" />}
+                  {!!l.pendingCount && (
+                    <Badge count={l.pendingCount} title="Đặt giữ chờ xác nhận" color="var(--color-warning)" />
+                  )}
                 </Flex>
               </Flex>
             </List.Item>

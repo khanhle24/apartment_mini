@@ -101,7 +101,7 @@ function InvoiceSummaryCard() {
       <div className="ui-money-lg" aria-label={`Còn phải trả ${formatMoney(owed)}`}>
         {formatMoney(owed)}
       </div>
-      <Flex vertical gap={2} style={{ margin: '4px 0 16px' }}>
+      <Flex vertical gap={4} style={{ margin: '4px 0 16px' }}>
         {unpaid.length > 1 && <Typography.Text>{unpaid.length} hóa đơn chưa trả hết</Typography.Text>}
         {next && <DueLine dueDate={next.dueDate} />}
         {next && next.pendingPayments > 0 && (
@@ -201,6 +201,13 @@ function PendingCard() {
             reservations.refetch()
           }}
         />
+      </Card>
+    )
+  // Đang tải: giữ chỗ bằng Skeleton để thẻ không bật ra đẩy các thẻ bên dưới khi người dùng đang bấm
+  if (tickets.isLoading || reservations.isLoading)
+    return (
+      <Card title="Đang chờ">
+        <Skeleton active title={false} paragraph={{ rows: 2 }} />
       </Card>
     )
   if (open.length + holds.length === 0) return null

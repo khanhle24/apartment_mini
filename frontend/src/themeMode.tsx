@@ -1,23 +1,10 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react'
 import { ConfigProvider } from 'antd'
 import type { Locale } from 'antd/es/locale'
-import { applyCssVariables, buildTheme, semantic, type ThemeMode } from './theme'
+import { buildTheme, type ThemeMode } from './theme'
+import { applyMode, darkQuery, readPreference, STORAGE_KEY, type ThemePreference } from './themeInit'
 
-/** Lựa chọn của người dùng: sáng, tối, hoặc theo cài đặt của máy (mặc định) */
-export type ThemePreference = ThemeMode | 'system'
-
-const STORAGE_KEY = 'theme-mode'
-const darkQuery = () => window.matchMedia('(prefers-color-scheme: dark)')
-
-function readPreference(): ThemePreference {
-  try {
-    const v = localStorage.getItem(STORAGE_KEY)
-    return v === 'light' || v === 'dark' ? v : 'system'
-  } catch {
-    // localStorage bị chặn (chế độ riêng tư cũ): theo máy
-    return 'system'
-  }
-}
+export type { ThemePreference }
 
 interface ThemeModeValue {
   /** Chế độ đang hiển thị */
@@ -45,11 +32,8 @@ export function ThemeModeProvider({ locale, children }: { locale: Locale; childr
 
   const mode: ThemeMode = preference === 'system' ? (systemDark ? 'dark' : 'light') : preference
 
-  useEffect(() => {
-    applyCssVariables(mode)
-    // Màu thanh trình duyệt trên điện thoại trùng nền header
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', semantic[mode].bgSurface)
-  }, [mode])
+  // useLayoutEffect: đổi màu trước khi trình duyệt vẽ, không có khung hình lệch màu
+  useLayoutEffect(() => applyMode(mode), [mode])
 
   const value = useMemo<ThemeModeValue>(
     () => ({

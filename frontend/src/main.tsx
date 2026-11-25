@@ -9,10 +9,13 @@ import 'dayjs/locale/vi'
 import { AuthProvider } from './auth/AuthContext'
 import { CurrentBuildingProvider } from './building/CurrentBuilding'
 import AppRoutes from './routes/AppRoutes'
+import { applyInitialThemeMode } from './themeInit'
 import { ThemeModeProvider } from './themeMode'
 import './styles.css'
 
 dayjs.locale('vi')
+// Màu sáng/tối phải có trước lần vẽ đầu tiên (nếu không, chế độ tối lóe trắng lúc mở app)
+applyInitialThemeMode()
 
 // PWA + Web Push: service worker chỉ nhận thông báo đẩy, không lưu cache
 if ('serviceWorker' in navigator) {

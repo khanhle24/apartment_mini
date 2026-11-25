@@ -13,7 +13,6 @@ import {
   Form,
   Input,
   List,
-  Modal,
   Rate,
   Result,
   Skeleton,
@@ -27,7 +26,7 @@ import { useAuth } from '../../auth/AuthContext'
 import MediaGallery from '../../components/MediaGallery'
 import { TICKET_CATEGORY, type TicketDetail } from '../../types'
 import { formatDateTime } from '../../utils/format'
-import { PageHeader, StatusBadge, ToneBadge, UrgentBadge } from '../../components/ui'
+import { PageHeader, ResponsiveModal, StatusBadge, ToneBadge, UrgentBadge } from '../../components/ui'
 
 type Action = 'start' | 'done' | 'reject'
 
@@ -297,11 +296,11 @@ export default function TicketDetailPage() {
         </Flex>
       </Card>
 
-      <Modal
+      <ResponsiveModal
         title="Từ chối yêu cầu"
         open={rejecting}
         okText="Từ chối"
-        okButtonProps={{ danger: true }}
+        okDanger
         cancelText="Hủy"
         confirmLoading={act.isPending}
         onOk={() => rejectForm.submit()}
@@ -325,9 +324,9 @@ export default function TicketDetailPage() {
             <Input.TextArea rows={3} maxLength={300} showCount />
           </Form.Item>
         </Form>
-      </Modal>
+      </ResponsiveModal>
 
-      <Modal
+      <ResponsiveModal
         title="Hẹn giờ vào phòng"
         open={scheduling}
         okText="Lưu lịch hẹn"
@@ -350,7 +349,7 @@ export default function TicketDetailPage() {
         <Typography.Paragraph type="secondary" style={{ margin: '8px 0 0' }}>
           Người thuê nhận thông báo. Để trống rồi lưu để xóa lịch hẹn.
         </Typography.Paragraph>
-      </Modal>
+      </ResponsiveModal>
     </div>
   )
 }

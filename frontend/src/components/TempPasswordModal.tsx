@@ -1,4 +1,5 @@
-import { Alert, Divider, Modal, Space, Typography } from 'antd'
+import { Alert, Divider, Space, Typography } from 'antd'
+import { ResponsiveModal } from './ui'
 import { formatPhone } from '../utils/format'
 
 export interface Credential {
@@ -13,13 +14,13 @@ export interface Credential {
  */
 export default function TempPasswordModal({ items, onClose }: { items: Credential[] | null; onClose: () => void }) {
   return (
-    <Modal
+    <ResponsiveModal
       open={Boolean(items?.length)}
       title={items && items.length > 1 ? `Mật khẩu tạm của ${items.length} tài khoản mới` : 'Mật khẩu tạm'}
       onOk={onClose}
       onCancel={onClose}
       okText="Tôi đã ghi lại"
-      cancelButtonProps={{ style: { display: 'none' } }}
+      cancelHidden
       maskClosable={false}
       destroyOnHidden
     >
@@ -47,6 +48,6 @@ export default function TempPasswordModal({ items, onClose }: { items: Credentia
           ))}
         </Space>
       )}
-    </Modal>
+    </ResponsiveModal>
   )
 }

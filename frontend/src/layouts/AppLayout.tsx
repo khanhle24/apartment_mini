@@ -27,13 +27,14 @@ import './layout.css'
 
 const { Header, Sider, Content } = Layout
 
-function Brand() {
+/** Logo + tên app. `iconOnly`: chỉ giữ biểu tượng khi header điện thoại chật (có ô chọn tòa) */
+function Brand({ iconOnly }: { iconOnly?: boolean }) {
   return (
     <div className="brand">
       <span className="brand-logo" aria-hidden="true">
         <HomeFilled />
       </span>
-      Chung Cư Mini
+      {iconOnly ? <span className="sr-only">Chung Cư Mini</span> : 'Chung Cư Mini'}
     </div>
   )
 }
@@ -153,6 +154,9 @@ export default function AppLayout() {
     ...accountItems,
   ]
 
+  // Quản lý phụ trách nhiều tòa: ô chọn tòa trên header
+  const hasBuildingPicker = profile.user.role === 'MANAGER' && profile.buildings.length > 1
+
   const subtitle =
     profile.user.role === 'TENANT'
       ? profile.residency
@@ -191,14 +195,16 @@ export default function AppLayout() {
                 />
               </Badge>
             )}
-            {!isDesktop && <Brand />}
-            {profile.user.role === 'MANAGER' && profile.buildings.length > 1 ? (
+            {!isDesktop && <Brand iconOnly={hasBuildingPicker} />}
+            {hasBuildingPicker ? (
               <Select
                 aria-label="Chọn tòa đang thao tác"
                 value={buildingId ?? undefined}
                 onChange={setBuildingId}
                 options={profile.buildings.map((b) => ({ value: b.id, label: b.name }))}
-                style={{ minWidth: isDesktop ? 220 : 130 }}
+                popupMatchSelectWidth={false}
+                // Điện thoại: ô chọn co lại theo chỗ trống, tên tòa dài thì cắt "…" thay vì đẩy header tràn ngang
+                style={isDesktop ? { minWidth: 220 } : { flex: '1 1 auto', minWidth: 0, maxWidth: 200 }}
               />
             ) : (
               isDesktop &&
@@ -214,7 +220,7 @@ export default function AppLayout() {
               <Button
                 type="text"
                 aria-label={`Tài khoản: ${profile.user.fullName}`}
-                style={{ height: 48, paddingInline: 6, display: 'flex', alignItems: 'center', gap: 8 }}
+                style={{ height: 48, paddingInline: 8, display: 'flex', alignItems: 'center', gap: 8 }}
               >
                 <Avatar
                   size={36}

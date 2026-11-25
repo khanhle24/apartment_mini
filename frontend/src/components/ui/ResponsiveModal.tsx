@@ -3,7 +3,8 @@ import { Button, Drawer, Flex, Grid, Modal } from 'antd'
 
 /**
  * Modal trên máy tính, bottom sheet (Drawer dưới) trên điện thoại.
- * API rút gọn của Modal: open, title, onCancel, onOk, okText, cancelText, confirmLoading, okDanger, footer.
+ * API rút gọn của Modal: open, title, onCancel, onOk, okText, cancelText, confirmLoading, okDanger, okDisabled,
+ * cancelHidden, maskClosable, footer.
  * Nội dung form giữ nguyên; chỉ khung hiển thị đổi theo màn hình.
  */
 export default function ResponsiveModal({
@@ -16,6 +17,8 @@ export default function ResponsiveModal({
   confirmLoading,
   okDanger,
   okDisabled,
+  cancelHidden,
+  maskClosable = true,
   footer,
   width = 520,
   destroyOnHidden = true,
@@ -31,6 +34,10 @@ export default function ResponsiveModal({
   confirmLoading?: boolean
   okDanger?: boolean
   okDisabled?: boolean
+  /** Ẩn nút Hủy (hộp thoại chỉ có một nút xác nhận) */
+  cancelHidden?: boolean
+  /** false: bấm ra ngoài không đóng (thông tin phải đọc xong mới đóng) */
+  maskClosable?: boolean
   /** null = không có chân; undefined = nút Hủy + nút chính mặc định */
   footer?: ReactNode | null
   width?: number
@@ -56,6 +63,8 @@ export default function ResponsiveModal({
         cancelText={cancelText}
         confirmLoading={confirmLoading}
         okButtonProps={{ danger: okDanger, disabled: okDisabled }}
+        cancelButtonProps={cancelHidden ? { style: { display: 'none' } } : undefined}
+        maskClosable={maskClosable}
         footer={footer === undefined ? undefined : footer}
         width={width}
         destroyOnHidden={forceRender ? false : destroyOnHidden}
@@ -79,9 +88,11 @@ export default function ResponsiveModal({
       >
         {okText}
       </Button>
-      <Button size="large" block onClick={onCancel}>
-        {cancelText}
-      </Button>
+      {!cancelHidden && (
+        <Button size="large" block onClick={onCancel}>
+          {cancelText}
+        </Button>
+      )}
     </Flex>
   )
 
@@ -92,11 +103,21 @@ export default function ResponsiveModal({
       height="auto"
       title={title}
       onClose={onCancel}
+      maskClosable={maskClosable}
       rootClassName="ui-sheet"
       destroyOnHidden={forceRender ? false : destroyOnHidden}
       forceRender={forceRender}
       styles={{ wrapper: { maxHeight: '90vh' }, body: { paddingTop: 8 } }}
-      footer={footer === undefined ? defaultFooter : footer}
+      footer={
+        footer === undefined ? (
+          defaultFooter
+        ) : Array.isArray(footer) ? (
+          // Nhiều nút: xếp dọc, rộng hết khung, nút chính (cuối mảng) lên trên cùng gần ngón cái
+          <div className="ui-sheet__footer">{footer}</div>
+        ) : (
+          footer
+        )
+      }
     >
       {children}
     </Drawer>

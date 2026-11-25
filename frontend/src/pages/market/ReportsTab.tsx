@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { App, Button, Card, Flex, Input, List, Modal, Popconfirm, Segmented, Typography } from 'antd'
+import { App, Button, Card, Flex, Input, List, Popconfirm, Segmented, Typography } from 'antd'
 import { api, errorMessage } from '../../api/client'
 import { type ListingReportRow, type Paged } from '../../types'
 import { formatDateTime } from '../../utils/format'
-import { EmptyState, StatusBadge } from '../../components/ui'
+import { EmptyState, ResponsiveModal, StatusBadge } from '../../components/ui'
 
 const PAGE_SIZE = 10
 const STATE = {
@@ -113,11 +113,12 @@ export default function ReportsTab({ buildingId }: { buildingId?: number }) {
         )}
       />
 
-      <Modal
+      <ResponsiveModal
         open={Boolean(removing)}
         title="Gỡ bài vi phạm"
         okText="Gỡ bài"
-        okButtonProps={{ danger: true, disabled: reason.trim().length < 3 }}
+        okDanger
+        okDisabled={reason.trim().length < 3}
         cancelText="Hủy"
         confirmLoading={resolve.isPending}
         onCancel={() => setRemoving(null)}
@@ -134,7 +135,7 @@ export default function ReportsTab({ buildingId }: { buildingId?: number }) {
           onChange={(e) => setReason(e.target.value)}
           placeholder="Lý do gỡ bài"
         />
-      </Modal>
+      </ResponsiveModal>
     </Card>
   )
 }

@@ -201,7 +201,7 @@ export default function ChatThread({ conversation, onBack, showBack }: Props) {
         align="center"
         gap={8}
         style={{
-          padding: '10px 16px',
+          padding: '8px 16px',
           background: token.colorBgContainer,
           borderBottom: `1px solid ${token.colorBorderSecondary}`,
         }}
@@ -391,7 +391,7 @@ export default function ChatThread({ conversation, onBack, showBack }: Props) {
           align="center"
           gap={8}
           style={{
-            padding: '6px 12px',
+            padding: '8px 12px',
             background: token.colorPrimaryBg,
             borderTop: `1px solid ${token.colorBorderSecondary}`,
           }}

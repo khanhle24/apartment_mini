@@ -115,3 +115,4 @@ Làm đúng "Tiêu chuẩn xong" trong [docs/ROADMAP.md](docs/ROADMAP.md):
 
 ### Ghi chú và ưu tiên của bạn
 xây dựng 1 hệ thống mượt mà đáp ứng cho người dùng thật , bảo mật an toàn ,tối ưu chi phi khi deploy
+Mọi giao diện phải dùng tokens và component trong docs/design-system.md không tự đặt màu hay khoảng cách mới

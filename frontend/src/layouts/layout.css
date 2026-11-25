@@ -12,7 +12,7 @@
   display: flex;
   align-items: center;
   height: 64px;
-  padding: 0 20px;
+  padding: 0 var(--space-lg);
 }
 
 .app-header {
@@ -32,6 +32,14 @@
   align-items: center;
   gap: var(--space-xxs);
   min-width: 0;
+}
+
+/* Phần trái co lại khi chật (ô chọn tòa), phần phải (chuông, tài khoản) luôn giữ nguyên */
+.app-header__left {
+  flex: 1 1 auto;
+}
+.app-header__right {
+  flex: 0 0 auto;
 }
 
 .app-header__building {

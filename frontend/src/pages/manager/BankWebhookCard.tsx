@@ -99,7 +99,7 @@ export default function BankWebhookCard({ buildingId, hasAccount }: { buildingId
       )}
 
       <Typography.Text strong>Cấu hình webhook trong SePay</Typography.Text>
-      <ul style={{ margin: '8px 0 16px', paddingLeft: 20 }}>
+      <ul style={{ margin: '8px 0 16px', paddingLeft: 24 }}>
         <li>
           Địa chỉ gọi (URL):{' '}
           <Typography.Text code copyable={{ text: url }} style={{ overflowWrap: 'anywhere' }}>

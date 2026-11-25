@@ -35,7 +35,7 @@ export default function PickupsPage() {
   for (const r of data?.registrations ?? []) groups.set(r.time, [...(groups.get(r.time) ?? []), r])
 
   const row = (e: PickupEntry, extra?: React.ReactNode) => (
-    <Flex key={e.id} justify="space-between" align="center" gap={8} style={{ padding: '6px 0' }}>
+    <Flex key={e.id} justify="space-between" align="center" gap={8} style={{ padding: '4px 0' }}>
       <Space size={10} wrap>
         <Typography.Text strong className="ui-num">
           {formatPlate(e.plate)}

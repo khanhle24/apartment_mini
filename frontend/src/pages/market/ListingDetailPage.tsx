@@ -14,7 +14,6 @@ import {
   Input,
   InputNumber,
   List,
-  Modal,
   Popconfirm,
   Radio,
   Result,
@@ -30,7 +29,7 @@ import { api, errorMessage } from '../../api/client'
 import { useAuth } from '../../auth/AuthContext'
 import { LISTING_CATEGORY, RESERVATION_STATUS, type ListingCategory, type ListingDetail } from '../../types'
 import { formatDateTime, priceLabel } from '../../utils/format'
-import { EmptyState, LeavingBadge, StatusBadge, ToneBadge } from '../../components/ui'
+import { EmptyState, LeavingBadge, ResponsiveModal, StatusBadge, ToneBadge } from '../../components/ui'
 
 const RENEW_DAYS = [3, 7, 14, 30]
 
@@ -420,7 +419,7 @@ export default function ListingDetailPage() {
         </Card>
       )}
 
-      <Modal
+      <ResponsiveModal
         open={reserveOpen}
         title="Đặt giữ"
         okText="Đặt giữ"
@@ -447,14 +446,14 @@ export default function ListingDetailPage() {
           inputMode="numeric"
           style={{ width: 200 }}
         />
-      </Modal>
+      </ResponsiveModal>
 
-      <Modal
+      <ResponsiveModal
         open={reportOpen}
         title="Báo cáo bài đăng"
         okText="Gửi báo cáo"
         cancelText="Hủy"
-        okButtonProps={{ disabled: reportReason.trim().length < 3 }}
+        okDisabled={reportReason.trim().length < 3}
         confirmLoading={report.isPending}
         onCancel={() => setReportOpen(false)}
         onOk={() => report.mutate()}
@@ -470,13 +469,14 @@ export default function ListingDetailPage() {
           onChange={(e) => setReportReason(e.target.value)}
           placeholder="Lý do báo cáo"
         />
-      </Modal>
+      </ResponsiveModal>
 
-      <Modal
+      <ResponsiveModal
         open={removeOpen}
         title="Gỡ bài vi phạm"
         okText="Gỡ bài"
-        okButtonProps={{ danger: true, disabled: removeReason.trim().length < 3 }}
+        okDanger
+        okDisabled={removeReason.trim().length < 3}
         cancelText="Hủy"
         confirmLoading={act.isPending}
         onCancel={() => setRemoveOpen(false)}
@@ -496,9 +496,9 @@ export default function ListingDetailPage() {
           onChange={(e) => setRemoveReason(e.target.value)}
           placeholder="Lý do gỡ bài"
         />
-      </Modal>
+      </ResponsiveModal>
 
-      <Modal
+      <ResponsiveModal
         open={editOpen}
         title="Sửa bài đăng"
         okText="Lưu"
@@ -538,7 +538,7 @@ export default function ListingDetailPage() {
             <Input.TextArea rows={4} maxLength={2000} showCount />
           </Form.Item>
         </Form>
-      </Modal>
+      </ResponsiveModal>
     </div>
   )
 }

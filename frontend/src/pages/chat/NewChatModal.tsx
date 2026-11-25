@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { App, Input, List, Modal, Space, Typography } from 'antd'
+import { App, Input, List, Space, Typography } from 'antd'
 import { UserOutlined } from '@ant-design/icons'
 import { api, errorMessage } from '../../api/client'
 import type { ChatPerson } from '../../types'
-import { EmptyState, ToneBadge } from '../../components/ui'
+import { EmptyState, ResponsiveModal, ToneBadge } from '../../components/ui'
 
 interface Props {
   open: boolean
@@ -41,7 +41,7 @@ export default function NewChatModal({ open, buildingId, onClose, onOpenConversa
   })
 
   return (
-    <Modal open={open} onCancel={onClose} footer={null} title="Nhắn tin riêng" destroyOnHidden>
+    <ResponsiveModal open={open} onCancel={onClose} footer={null} title="Nhắn tin riêng" destroyOnHidden>
       <Input.Search
         allowClear
         autoFocus
@@ -76,6 +76,6 @@ export default function NewChatModal({ open, buildingId, onClose, onOpenConversa
           </List.Item>
         )}
       />
-    </Modal>
+    </ResponsiveModal>
   )
 }

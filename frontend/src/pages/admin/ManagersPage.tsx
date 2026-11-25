@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { App, Button, Dropdown, Flex, Form, Input, Modal, Select, Space, Typography, theme } from 'antd'
+import { App, Button, Dropdown, Flex, Form, Input, Select, Space, Typography, theme } from 'antd'
 import {
   CheckCircleOutlined,
   EditOutlined,
@@ -11,7 +11,7 @@ import {
   UnlockOutlined,
 } from '@ant-design/icons'
 import { api, errorMessage } from '../../api/client'
-import { PageHeader, ToneBadge } from '../../components/ui'
+import { PageHeader, ResponsiveModal, ToneBadge } from '../../components/ui'
 import { ResponsiveTable } from '../../components/ui'
 import TempPasswordModal, { type Credential } from '../../components/TempPasswordModal'
 import type { Building, Manager, Paged } from '../../types'
@@ -208,7 +208,7 @@ export default function ManagersPage() {
         )}
       />
 
-      <Modal
+      <ResponsiveModal
         open={editing !== null}
         title={editing === 'new' ? 'Thêm quản lý' : 'Sửa thông tin quản lý'}
         okText={editing === 'new' ? 'Tạo tài khoản' : 'Lưu'}
@@ -249,7 +249,7 @@ export default function ManagersPage() {
             />
           </Form.Item>
         </Form>
-      </Modal>
+      </ResponsiveModal>
 
       <TempPasswordModal items={temp} onClose={() => setTemp(null)} />
     </div>

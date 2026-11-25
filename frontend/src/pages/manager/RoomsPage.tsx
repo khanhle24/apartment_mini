@@ -10,7 +10,6 @@ import {
   Form,
   Input,
   InputNumber,
-  Modal,
   Row,
   Segmented,
   Select,
@@ -27,7 +26,7 @@ import {
 } from '@ant-design/icons'
 import { api, errorMessage } from '../../api/client'
 import { useCurrentBuilding } from '../../building/CurrentBuilding'
-import { EmptyState, MoneyInput, PageHeader, StatCard, StatusBadge } from '../../components/ui'
+import { EmptyState, MoneyInput, PageHeader, ResponsiveModal, StatCard, StatusBadge } from '../../components/ui'
 import { ResponsiveTable } from '../../components/ui'
 import { ROOM_STATUS, type Room, type RoomList, type RoomStatus } from '../../types'
 import { formatMoney } from '../../utils/format'
@@ -276,7 +275,7 @@ export default function RoomsPage() {
         />
       )}
 
-      <Modal
+      <ResponsiveModal
         open={editing !== null}
         title={editing === 'new' ? 'Thêm phòng' : `Sửa phòng ${(editing as Room | null)?.code ?? ''}`}
         okText={editing === 'new' ? 'Thêm phòng' : 'Lưu'}
@@ -335,7 +334,7 @@ export default function RoomsPage() {
             <Input.TextArea rows={2} maxLength={500} showCount />
           </Form.Item>
         </Form>
-      </Modal>
+      </ResponsiveModal>
     </div>
   )
 }

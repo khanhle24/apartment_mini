@@ -11,7 +11,6 @@ import {
   Form,
   Image,
   Input,
-  InputNumber,
   List,
   Progress,
   Radio,
@@ -38,12 +37,6 @@ import { PAYMENT_METHOD, type InvoiceDetail, type InvoiceItem } from '../types'
 import { formatDate, formatDateTime, formatMoney, formatPeriod } from '../utils/format'
 
 type Dialog = 'pay' | 'adjust' | 'cancel' | null
-
-/** Chấp nhận số âm cho dòng điều chỉnh (moneyInputProps bỏ dấu trừ) */
-const signedMoneyProps = {
-  formatter: (v?: string | number) => `${v ?? ''}`.replace(/\B(?=(\d{3})+(?!\d))/g, '.'),
-  parser: (v?: string) => Number((v ?? '').replace(/[^\d-]/g, '')) as unknown as number,
-}
 
 /** Hóa đơn: người thuê xem và báo đã chuyển khoản; quản lý xem, phát hành, điều chỉnh, ghi nhận, hủy. */
 export default function InvoiceDetailPage() {
@@ -243,7 +236,7 @@ export default function InvoiceDetailPage() {
           {payable && !isStaff && invoice.transfer && (
             <div className="no-print" style={{ marginTop: 16 }}>
               {invoice.transfer.bankAccountNo ? (
-                <Flex gap={20} wrap align="flex-start">
+                <Flex gap={24} wrap align="flex-start">
                   {invoice.transfer.qrUrl && (
                     <div className="ui-qr">
                       <Image
@@ -581,7 +574,8 @@ export default function InvoiceDetailPage() {
                 ]}
                 style={{ marginBottom: 0 }}
               >
-                <InputNumber style={{ width: '100%' }} inputMode="numeric" suffix="đ" {...signedMoneyProps} />
+                {/* Bàn phím chữ để gõ được dấu trừ trên điện thoại (bàn phím số của iOS không có "-") */}
+                <MoneyInput allowNegative />
               </Form.Item>
             </>
           )}

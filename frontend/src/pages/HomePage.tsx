@@ -40,7 +40,7 @@ export default function HomePage() {
         <Alert
           type="info"
           showIcon
-          style={{ marginBottom: 20 }}
+          style={{ marginBottom: 24 }}
           message="Bạn đã chuyển đi"
           description="Tài khoản chỉ còn xem lại hóa đơn cũ và kết quả hoàn cọc."
         />

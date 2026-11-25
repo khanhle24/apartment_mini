@@ -35,7 +35,7 @@ export default function ListingCard({ listing, onOpen }: { listing: ListingRow; 
         >
           {priceLabel(listing.price)}
         </Typography.Text>
-        <Typography.Paragraph ellipsis={{ rows: 2 }} style={{ margin: '2px 0 4px', minHeight: 44 }}>
+        <Typography.Paragraph ellipsis={{ rows: 2 }} style={{ margin: '4px 0', minHeight: 44 }}>
           {listing.title}
         </Typography.Paragraph>
         <Typography.Text type="secondary" style={{ fontSize: 12, display: 'block' }}>

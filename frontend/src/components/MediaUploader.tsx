@@ -80,7 +80,7 @@ export default function MediaUploader({ max, imagesOnly, buildingId, onChange, o
       {files.length >= max ? null : (
         <div>
           <PlusOutlined />
-          <div style={{ marginTop: 6 }}>{imagesOnly ? 'Thêm ảnh' : 'Ảnh / video'}</div>
+          <div style={{ marginTop: 8 }}>{imagesOnly ? 'Thêm ảnh' : 'Ảnh / video'}</div>
         </div>
       )}
     </Upload>

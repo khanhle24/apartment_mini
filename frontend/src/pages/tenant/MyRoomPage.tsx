@@ -1,24 +1,11 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  Alert,
-  App,
-  Avatar,
-  Button,
-  Card,
-  DatePicker,
-  Descriptions,
-  List,
-  Modal,
-  Skeleton,
-  Space,
-  Typography,
-} from 'antd'
+import { Alert, App, Avatar, Button, Card, DatePicker, Descriptions, List, Skeleton, Space, Typography } from 'antd'
 import { ApartmentOutlined, CalendarOutlined, UndoOutlined } from '@ant-design/icons'
 import dayjs, { type Dayjs } from 'dayjs'
 import { api, errorMessage } from '../../api/client'
 import { useAuth } from '../../auth/AuthContext'
-import { EmptyState, PageHeader, StatusBadge, ToneBadge } from '../../components/ui'
+import { EmptyState, PageHeader, ResponsiveModal, StatusBadge, ToneBadge } from '../../components/ui'
 import MyVehiclesCard from './MyVehiclesCard'
 import { type Residence } from '../../types'
 import { formatDate, formatMoney, toApiDate } from '../../utils/format'
@@ -200,13 +187,13 @@ export default function MyRoomPage() {
         )}
       </Space>
 
-      <Modal
+      <ResponsiveModal
         open={noticeOpen}
         title="Báo chuyển đi"
         okText="Gửi báo chuyển đi"
         cancelText="Hủy"
         onOk={() => notice.mutate()}
-        okButtonProps={{ disabled: !leaveOn }}
+        okDisabled={!leaveOn}
         confirmLoading={notice.isPending}
         onCancel={() => setNoticeOpen(false)}
       >
@@ -222,7 +209,7 @@ export default function MyRoomPage() {
           aria-label="Ngày chuyển đi dự kiến"
           disabledDate={(d) => d.isBefore(dayjs(), 'day')}
         />
-      </Modal>
+      </ResponsiveModal>
     </div>
   )
 }

@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Alert, App, Button, Card, Col, Modal, Row, Space, Steps, Table, Typography, Upload } from 'antd'
+import { Alert, App, Button, Card, Col, Row, Space, Steps, Table, Typography, Upload } from 'antd'
 import { DownloadOutlined, FileExcelOutlined, InboxOutlined } from '@ant-design/icons'
 import { api, errorMessage } from '../../api/client'
 import { useCurrentBuilding } from '../../building/CurrentBuilding'
-import { PageHeader, StatCard, ToneBadge } from '../../components/ui'
+import { PageHeader, ResponsiveModal, StatCard, ToneBadge } from '../../components/ui'
 import type { Credential } from '../../components/TempPasswordModal'
 import { formatPhone } from '../../utils/format'
 
@@ -234,7 +234,7 @@ export default function ImportPage() {
         )}
       </Space>
 
-      <Modal
+      <ResponsiveModal
         open={Boolean(credentials)}
         title={`Đã nhập xong · ${credentials?.length ?? 0} tài khoản mới`}
         width={720}
@@ -275,7 +275,7 @@ export default function ImportPage() {
             },
           ]}
         />
-      </Modal>
+      </ResponsiveModal>
     </div>
   )
 }

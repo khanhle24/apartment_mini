@@ -113,14 +113,14 @@ export default function PrivacyPage() {
             dưới.
           </Typography.Paragraph>
 
-          <Space direction="vertical" size={20} style={{ width: '100%', margin: '8px 0 24px' }}>
+          <Space direction="vertical" size={24} style={{ width: '100%', margin: '8px 0 24px' }}>
             {SECTIONS.map((section) => (
-              <section key={section.title} style={{ display: 'flex', gap: 14 }}>
+              <section key={section.title} style={{ display: 'flex', gap: 12 }}>
                 <span className="stat-icon" aria-hidden="true">
                   {section.icon}
                 </span>
                 <div style={{ minWidth: 0 }}>
-                  <Typography.Title level={2} style={{ margin: '2px 0 6px', fontSize: 16, lineHeight: '24px' }}>
+                  <Typography.Title level={2} style={{ margin: '4px 0 8px', fontSize: 16, lineHeight: '24px' }}>
                     {section.title}
                   </Typography.Title>
                   <ul className="privacy-list">

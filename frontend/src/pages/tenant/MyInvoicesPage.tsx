@@ -44,7 +44,7 @@ export default function MyInvoicesPage() {
               <StatusBadge kind="invoice" status={i.status} />
             </Flex>
           </Flex>
-          <Flex justify="space-between" align="baseline" gap={8} style={{ marginTop: 6 }}>
+          <Flex justify="space-between" align="baseline" gap={8} style={{ marginTop: 8 }}>
             <Typography.Text type="secondary" style={{ fontSize: 13 }}>
               Phòng {i.room.code} · Hạn {formatDate(i.dueDate)}
             </Typography.Text>
