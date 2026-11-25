@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { App, Button, Flex, Form, Input, InputNumber, Modal, Space, Typography, theme } from 'antd'
+import { App, Button, Flex, Form, Input, Modal, Space, Typography, theme } from 'antd'
 import { CheckOutlined, CloseOutlined } from '@ant-design/icons'
 import { api, errorMessage } from '../../../api/client'
 import { useCurrentBuilding } from '../../../building/CurrentBuilding'
-import { ResponsiveTable } from '../../../components/ui'
+import { MoneyInput, ResponsiveTable } from '../../../components/ui'
 import type { Paged, PendingPayment } from '../../../types'
-import { formatDateTime, formatMoney, moneyInputProps } from '../../../utils/format'
+import { formatDateTime, formatMoney } from '../../../utils/format'
 
 const PAGE_SIZE = 20
 
@@ -165,7 +165,7 @@ export default function PaymentsTab() {
               },
             ]}
           >
-            <InputNumber style={{ width: '100%' }} inputMode="numeric" {...moneyInputProps} />
+            <MoneyInput />
           </Form.Item>
         </Form>
       </Modal>

@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { App, Button, Flex, Modal, Popconfirm, Segmented, Select, Space, Tag, Typography } from 'antd'
+import { App, Button, Flex, Modal, Popconfirm, Segmented, Select, Space, Typography } from 'antd'
 import { api, errorMessage } from '../../../api/client'
 import { useCurrentBuilding } from '../../../building/CurrentBuilding'
-import { ResponsiveTable } from '../../../components/ui'
+import { ResponsiveTable, StatusBadge } from '../../../components/ui'
 import {
   BANK_TXN_STATUS,
   type BankTransactionRow,
@@ -151,7 +151,7 @@ export default function BankTab() {
             title: 'Trạng thái',
             render: (_, t) => (
               <Space direction="vertical" size={0}>
-                <Tag color={BANK_TXN_STATUS[t.status].color}>{BANK_TXN_STATUS[t.status].label}</Tag>
+                <StatusBadge kind="bankTxn" status={t.status} />
                 {t.reason && (
                   <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                     {t.reason}
@@ -166,9 +166,7 @@ export default function BankTab() {
           <Space direction="vertical" size={6} style={{ width: '100%' }}>
             <Flex justify="space-between" align="center">
               <Typography.Text strong>{formatMoney(t.amount)}</Typography.Text>
-              <Tag color={BANK_TXN_STATUS[t.status].color} style={{ margin: 0 }}>
-                {BANK_TXN_STATUS[t.status].label}
-              </Tag>
+              <StatusBadge kind="bankTxn" status={t.status} />
             </Flex>
             <Typography.Text type="secondary">{formatDateTime(t.occurredAt)}</Typography.Text>
             <Typography.Text style={{ overflowWrap: 'anywhere' }}>{t.content || '—'}</Typography.Text>

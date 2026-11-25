@@ -161,13 +161,15 @@
   color: var(--color-primary-soft-text);
   font-size: 18px;
 }
+/* Nhãn tối đa 2 dòng (không cắt mất chữ); thẻ cùng hàng vẫn cao bằng nhau nhờ Row kéo giãn */
 .ui-stat__label {
+  display: -webkit-box;
   overflow: hidden;
   color: var(--color-text-secondary);
   font-size: 13px;
   line-height: 18px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 .ui-stat__value {
   margin-top: 2px;
@@ -532,4 +534,23 @@ a.ui-row-card:focus-visible {
   max-width: 480px;
   border-radius: var(--radius-md);
   background: #000;
+}
+
+/* Dòng liên kết dạng nút (bấm cả dòng, dùng trong danh sách việc cần xử lý) */
+button.ui-link-row--button {
+  border: none;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+button.ui-link-row--button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+/* Số tiền trong thẻ thống kê: co lại trên điện thoại để không xuống dòng */
+.ui-stat__value {
+  font-size: clamp(18px, 5vw, 24px);
+  white-space: nowrap;
 }

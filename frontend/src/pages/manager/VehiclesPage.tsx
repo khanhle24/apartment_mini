@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { App, Badge, Button, Flex, Input, Segmented, Space, Tag, Typography } from 'antd'
+import { App, Badge, Button, Flex, Input, Segmented, Space, Typography } from 'antd'
 import { CheckOutlined, CloseOutlined, StopOutlined } from '@ant-design/icons'
 import { api, errorMessage } from '../../api/client'
 import { useCurrentBuilding } from '../../building/CurrentBuilding'
-import { PageHeader } from '../../components/ui'
+import { PageHeader, StatusBadge } from '../../components/ui'
 import { ResponsiveTable } from '../../components/ui'
-import { VEHICLE_STATUS, type Vehicle, type VehicleList } from '../../types'
+import { type Vehicle, type VehicleList } from '../../types'
 import { formatDate, formatPlate } from '../../utils/format'
 
 type Filter = 'PENDING' | 'APPROVED' | 'REJECTED' | 'ALL'
@@ -88,7 +88,7 @@ export default function VehiclesPage() {
       )}
     </Space>
   )
-  const statusTag = (v: Vehicle) => <Tag color={VEHICLE_STATUS[v.status].color}>{VEHICLE_STATUS[v.status].label}</Tag>
+  const statusTag = (v: Vehicle) => <StatusBadge kind="vehicle" status={v.status} />
 
   return (
     <div className="page">

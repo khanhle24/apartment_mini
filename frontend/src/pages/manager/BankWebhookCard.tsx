@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, App, Button, Card, Flex, Input, Popconfirm, Tag, Typography } from 'antd'
+import { Alert, App, Button, Card, Flex, Input, Popconfirm, Typography } from 'antd'
 import { CopyOutlined } from '@ant-design/icons'
 import { api, errorMessage } from '../../api/client'
 import type { BankWebhookInfo } from '../../types'
 import { formatDateTime } from '../../utils/format'
+import { ToneBadge } from '../../components/ui'
 
 /**
  * Kết nối ngân hàng (SePay): tạo khóa để SePay báo tiền vào và hệ thống tự ghi nhận thanh toán.
@@ -67,7 +68,9 @@ export default function BankWebhookCard({ buildingId, hasAccount }: { buildingId
         />
       )}
       <Flex gap={8} align="center" wrap style={{ marginBottom: 12 }}>
-        <Tag color={data?.configured ? 'green' : 'default'}>{data?.configured ? 'Đang bật' : 'Chưa bật'}</Tag>
+        <ToneBadge tone={data?.configured ? 'success' : 'neutral'} variant={data?.configured ? 'soft' : 'outline'}>
+          {data?.configured ? 'Đang bật' : 'Chưa bật'}
+        </ToneBadge>
         {data?.configured && (
           <Typography.Text type="secondary">
             Nhận lần cuối: {data.lastUsedAt ? formatDateTime(data.lastUsedAt) : 'chưa có'}

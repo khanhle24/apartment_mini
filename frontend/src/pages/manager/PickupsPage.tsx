@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Button, Card, DatePicker, Empty, Flex, Skeleton, Space, Statistic, Tag, Typography } from 'antd'
-import { LeftOutlined, PrinterOutlined, RightOutlined } from '@ant-design/icons'
+import { Button, Card, DatePicker, Flex, Skeleton, Space, Typography, Col, Row } from 'antd'
+import { CarOutlined, LeftOutlined, PrinterOutlined, RightOutlined } from '@ant-design/icons'
 import dayjs, { type Dayjs } from 'dayjs'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../../api/client'
 import { useCurrentBuilding } from '../../building/CurrentBuilding'
-import { PageHeader } from '../../components/ui'
+import { EmptyState, PageHeader, StatCard, ToneBadge } from '../../components/ui'
 import type { PickupDay, PickupEntry } from '../../types'
 import { formatPlate } from '../../utils/format'
 
@@ -37,8 +37,12 @@ export default function PickupsPage() {
   const row = (e: PickupEntry, extra?: React.ReactNode) => (
     <Flex key={e.id} justify="space-between" align="center" gap={8} style={{ padding: '6px 0' }}>
       <Space size={10} wrap>
-        <Typography.Text strong>{formatPlate(e.plate)}</Typography.Text>
-        <Tag>Phòng {e.room}</Tag>
+        <Typography.Text strong className="ui-num">
+          {formatPlate(e.plate)}
+        </Typography.Text>
+        <ToneBadge tone="neutral" variant="outline">
+          Phòng {e.room}
+        </ToneBadge>
         <Typography.Text type="secondary">{e.owner.fullName}</Typography.Text>
       </Space>
       {extra}
@@ -46,7 +50,7 @@ export default function PickupsPage() {
   )
 
   return (
-    <div className="page" style={{ maxWidth: 760 }}>
+    <div className="page page--narrow">
       <PageHeader
         title="Lịch lấy xe"
         description={
@@ -87,25 +91,26 @@ export default function PickupsPage() {
         <Skeleton active paragraph={{ rows: 6 }} />
       ) : (
         <>
-          <Flex gap={12} style={{ marginBottom: 16 }} wrap>
-            <Card style={{ flex: 1, minWidth: 140 }} styles={{ body: { padding: 16 } }}>
-              <Statistic
-                title="Đã đăng ký"
-                value={data.totals.registered}
-                suffix={`/ ${data.totals.approvedVehicles} xe`}
-              />
-            </Card>
-            <Card style={{ flex: 1, minWidth: 140 }} styles={{ body: { padding: 16 } }}>
-              <Statistic title="Khung giờ" value={`${data.building.pickupFrom}–${data.building.pickupTo}`} />
-            </Card>
-            <Card style={{ flex: 1, minWidth: 140 }} styles={{ body: { padding: 16 } }}>
-              <Statistic title="Giờ chốt" value={data.building.pickupCutoff} />
-            </Card>
-          </Flex>
+          <Row gutter={[12, 12]} style={{ marginBottom: 16 }}>
+            <Col xs={24} sm={8}>
+              <StatCard label="Đã đăng ký" value={`${data.totals.registered} / ${data.totals.approvedVehicles} xe`} />
+            </Col>
+            <Col xs={12} sm={8}>
+              <StatCard label="Khung giờ" value={`${data.building.pickupFrom}–${data.building.pickupTo}`} />
+            </Col>
+            <Col xs={12} sm={8}>
+              <StatCard label="Giờ chốt" value={data.building.pickupCutoff} />
+            </Col>
+          </Row>
 
           {data.registrations.length === 0 ? (
             <Card>
-              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Chưa có xe nào đăng ký giờ lấy cho ngày này" />
+              <EmptyState
+                compact
+                icon={<CarOutlined />}
+                title="Chưa có xe nào đăng ký giờ cho ngày này"
+                description="Người thuê đăng ký giờ lấy xe trước giờ chốt mỗi tối."
+              />
             </Card>
           ) : (
             <Space direction="vertical" size={12} style={{ width: '100%' }}>
@@ -115,10 +120,10 @@ export default function PickupsPage() {
                   styles={{ body: { padding: '8px 16px' } }}
                   title={
                     <Space>
-                      <Typography.Text strong style={{ fontSize: 18 }}>
+                      <Typography.Text strong className="ui-num" style={{ fontSize: 18 }}>
                         {time}
                       </Typography.Text>
-                      <Tag color="blue">{items.length} xe</Tag>
+                      <ToneBadge tone="primary">{items.length} xe</ToneBadge>
                     </Space>
                   }
                 >

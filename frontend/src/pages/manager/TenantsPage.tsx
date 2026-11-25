@@ -1,13 +1,13 @@
 import { useDeferredValue, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Button, Card, Empty, Flex, Input, Segmented, Space, Tag, Typography } from 'antd'
-import { FileExcelOutlined, PlusOutlined, RightOutlined, SearchOutlined } from '@ant-design/icons'
+import { Button, Card, Flex, Input, Segmented, Space, Typography } from 'antd'
+import { FileExcelOutlined, PlusOutlined, RightOutlined, SearchOutlined, TeamOutlined } from '@ant-design/icons'
 import { api } from '../../api/client'
 import { useCurrentBuilding } from '../../building/CurrentBuilding'
-import { PageHeader } from '../../components/ui'
+import { EmptyState, PageHeader, StatusBadge, ToneBadge } from '../../components/ui'
 import { ResponsiveTable } from '../../components/ui'
-import { DEPOSIT_STATUS, type Contract, type Paged } from '../../types'
+import { type Contract, type Paged } from '../../types'
 import { formatDate, formatMoney } from '../../utils/format'
 
 type Filter = 'ACTIVE' | 'ENDED'
@@ -43,7 +43,7 @@ export default function TenantsPage() {
   return (
     <div className="page">
       <PageHeader
-        title="Người thuê & hợp đồng"
+        title="Người thuê"
         description="Mỗi phòng đang thuê có một hợp đồng. Bấm vào hợp đồng để thêm người, báo chuyển đi, bàn giao."
         extra={
           <Space wrap>
@@ -85,15 +85,18 @@ export default function TenantsPage() {
 
       {data?.total === 0 && !q ? (
         <Card>
-          <Empty
-            description={status === 'ACTIVE' ? 'Chưa có hợp đồng nào đang hiệu lực' : 'Chưa có hợp đồng nào kết thúc'}
-          >
-            {status === 'ACTIVE' && (
-              <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate('/tenants/new')}>
-                Tạo hợp đồng đầu tiên
-              </Button>
-            )}
-          </Empty>
+          <EmptyState
+            icon={<TeamOutlined />}
+            title={status === 'ACTIVE' ? 'Chưa có hợp đồng nào đang hiệu lực' : 'Chưa có hợp đồng nào kết thúc'}
+            description={status === 'ACTIVE' ? 'Tạo hợp đồng để thêm người thuê vào phòng.' : undefined}
+            action={
+              status === 'ACTIVE' && (
+                <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate('/tenants/new')}>
+                  Tạo hợp đồng
+                </Button>
+              )
+            }
+          />
         </Card>
       ) : (
         <ResponsiveTable<Contract>
@@ -113,7 +116,7 @@ export default function TenantsPage() {
               render: (_, c) => (
                 <Space size={4} wrap>
                   {c.representative.fullName}
-                  {leaving(c) > 0 && <Tag color="orange">{leaving(c)} sắp chuyển đi</Tag>}
+                  {leaving(c) > 0 && <ToneBadge tone="warning">{leaving(c)} sắp chuyển đi</ToneBadge>}
                 </Space>
               ),
             },
@@ -124,9 +127,10 @@ export default function TenantsPage() {
               title: 'Tiền cọc',
               render: (_, c) =>
                 c.deposit ? (
-                  <Tag color={DEPOSIT_STATUS[c.deposit.status].color}>
-                    {formatMoney(c.deposit.amount)} · {DEPOSIT_STATUS[c.deposit.status].label}
-                  </Tag>
+                  <Space size={6} wrap>
+                    <span className="ui-num">{formatMoney(c.deposit.amount)}</span>
+                    <StatusBadge kind="deposit" status={c.deposit.status} />
+                  </Space>
                 ) : (
                   '—'
                 ),
@@ -156,7 +160,7 @@ export default function TenantsPage() {
               <Typography.Text>
                 {c.representative.fullName} · {people(c).length} người
               </Typography.Text>
-              {leaving(c) > 0 && <Tag color="orange">{leaving(c)} người sắp chuyển đi</Tag>}
+              {leaving(c) > 0 && <ToneBadge tone="warning">{leaving(c)} người sắp chuyển đi</ToneBadge>}
               <Button block onClick={() => open(c)}>
                 Xem chi tiết
               </Button>

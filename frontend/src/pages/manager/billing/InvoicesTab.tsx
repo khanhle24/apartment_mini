@@ -1,11 +1,11 @@
 import { useDeferredValue, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Badge, Button, Card, Col, Flex, Input, Row, Select, Space, Statistic, Tag, Typography } from 'antd'
-import { SearchOutlined } from '@ant-design/icons'
+import { Badge, Button, Col, Flex, Input, Row, Select, Space, Typography } from 'antd'
+import { ClockCircleOutlined, SearchOutlined } from '@ant-design/icons'
 import { api } from '../../../api/client'
 import { useCurrentBuilding } from '../../../building/CurrentBuilding'
-import { ResponsiveTable } from '../../../components/ui'
+import { ResponsiveTable, StatCard, StatusBadge, ToneBadge } from '../../../components/ui'
 import { INVOICE_STATUS, type InvoiceList, type InvoiceRow, type InvoiceStatus } from '../../../types'
 import { formatDate, formatMoney } from '../../../utils/format'
 
@@ -34,9 +34,7 @@ export default function InvoicesTab({ period }: { period: string }) {
 
   const issuedTotal = data?.summary.issuedTotal ?? 0
   const collected = data?.summary.collected ?? 0
-  const statusTag = (i: InvoiceRow) => (
-    <Tag color={INVOICE_STATUS[i.status].color}>{INVOICE_STATUS[i.status].label}</Tag>
-  )
+  const statusTag = (i: InvoiceRow) => <StatusBadge kind="invoice" status={i.status} />
   const open = (i: InvoiceRow) => navigate(`/invoices/${i.id}`)
 
   return (
@@ -50,9 +48,11 @@ export default function InvoicesTab({ period }: { period: string }) {
           ] as const
         ).map(([label, value]) => (
           <Col key={label} xs={24} sm={8}>
-            <Card size="small">
-              <Statistic title={label} value={formatMoney(value)} loading={isLoading} />
-            </Card>
+            <StatCard
+              label={label}
+              value={isLoading ? '…' : formatMoney(value)}
+              tone={label === 'Đã thu' ? 'success' : label === 'Còn thiếu' && value > 0 ? 'danger' : undefined}
+            />
           </Col>
         ))}
       </Row>
@@ -130,7 +130,11 @@ export default function InvoicesTab({ period }: { period: string }) {
               <Typography.Text strong>{formatMoney(i.total)}</Typography.Text>
               <Typography.Text type="secondary">Đã thu {formatMoney(i.paidAmount)}</Typography.Text>
             </Flex>
-            {i.pendingPayments > 0 && <Tag color="orange">{i.pendingPayments} khoản chờ xác nhận</Tag>}
+            {i.pendingPayments > 0 && (
+              <ToneBadge tone="warning" icon={<ClockCircleOutlined />}>
+                {i.pendingPayments} khoản chờ xác nhận
+              </ToneBadge>
+            )}
             <Button block onClick={() => open(i)}>
               Xem chi tiết
             </Button>

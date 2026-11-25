@@ -1,19 +1,21 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, App, Button, Card, Col, Row, Space, Statistic, Tag, Typography } from 'antd'
+import { Alert, App, Button, Col, Row, Space, Typography } from 'antd'
 import { FileDoneOutlined, FileAddOutlined } from '@ant-design/icons'
 import { api, errorMessage } from '../../../api/client'
 import { useCurrentBuilding } from '../../../building/CurrentBuilding'
-import { ResponsiveTable } from '../../../components/ui'
-import { INVOICE_STATUS, type Board, type BoardRow } from '../../../types'
+import { ResponsiveTable, StatCard, StatusBadge, ToneBadge } from '../../../components/ui'
+import type { BadgeVariant, Tone } from '../../../theme'
+import { type Board, type BoardRow } from '../../../types'
 import { formatMoney } from '../../../utils/format'
 import ReadingModal from './ReadingModal'
 
-const STATE_TAG: Record<'NO_READING' | 'READY' | 'DRAFT', { label: string; color: string }> = {
-  NO_READING: { label: 'Chưa chốt số', color: 'orange' },
-  READY: { label: 'Đã chốt số', color: 'blue' },
-  DRAFT: { label: 'Hóa đơn nháp', color: 'default' },
+/** Trạng thái chốt số của một phòng (chưa có hóa đơn phát hành) */
+const STATE_TAG: Record<'NO_READING' | 'READY' | 'DRAFT', { label: string; tone: Tone; variant: BadgeVariant }> = {
+  NO_READING: { label: 'Chưa chốt số', tone: 'warning', variant: 'soft' },
+  READY: { label: 'Đã chốt số', tone: 'primary', variant: 'soft' },
+  DRAFT: { label: 'Hóa đơn nháp', tone: 'neutral', variant: 'dashed' },
 }
 
 const meterText = (r: BoardRow, kind: 'electric' | 'water') => {
@@ -99,11 +101,14 @@ export default function BoardTab({ period }: { period: string }) {
 
   const stateTag = (r: BoardRow) =>
     r.state === 'ISSUED' && r.invoice ? (
-      <Tag color={INVOICE_STATUS[r.invoice.status].color}>{INVOICE_STATUS[r.invoice.status].label}</Tag>
+      <StatusBadge kind="invoice" status={r.invoice.status} />
     ) : (
-      <Tag color={STATE_TAG[r.state as keyof typeof STATE_TAG].color}>
+      <ToneBadge
+        tone={STATE_TAG[r.state as keyof typeof STATE_TAG].tone}
+        variant={STATE_TAG[r.state as keyof typeof STATE_TAG].variant}
+      >
         {STATE_TAG[r.state as keyof typeof STATE_TAG].label}
-      </Tag>
+      </ToneBadge>
     )
 
   const actions = (r: BoardRow) => (
@@ -120,7 +125,11 @@ export default function BoardTab({ period }: { period: string }) {
   const roomCell = (r: BoardRow) => (
     <Space size={6} wrap>
       <Typography.Text strong>{r.room.code}</Typography.Text>
-      {r.contractStatus === 'ENDED' && <Tag>Đã kết thúc</Tag>}
+      {r.contractStatus === 'ENDED' && (
+        <ToneBadge tone="neutral" variant="outline">
+          Đã kết thúc
+        </ToneBadge>
+      )}
     </Space>
   )
 
@@ -151,9 +160,7 @@ export default function BoardTab({ period }: { period: string }) {
           ] as const
         ).map(([label, value]) => (
           <Col key={label} xs={12} md={8} lg={4} style={{ minWidth: 150 }}>
-            <Card size="small">
-              <Statistic title={label} value={value ?? 0} loading={isLoading} />
-            </Card>
+            <StatCard label={label} tooltip={label} value={isLoading ? '…' : (value ?? 0)} />
           </Col>
         ))}
       </Row>

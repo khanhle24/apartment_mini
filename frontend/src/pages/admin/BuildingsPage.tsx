@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { App, Button, Flex, Form, Modal, Space, Tag, Typography, theme } from 'antd'
+import { App, Button, Flex, Form, Modal, Space, Typography, theme } from 'antd'
 import { EditOutlined, PlusOutlined } from '@ant-design/icons'
 import { api, errorMessage } from '../../api/client'
 import BuildingForm from '../../components/BuildingForm'
 import { toFormValues, toPayload, type BuildingFormValues } from '../../components/buildingFormValues'
-import { PageHeader } from '../../components/ui'
+import { PageHeader, ToneBadge } from '../../components/ui'
 import { ResponsiveTable } from '../../components/ui'
 import type { Building } from '../../types'
 
@@ -91,7 +91,9 @@ export default function BuildingsPage() {
               <Typography.Text strong style={{ fontSize: 16 }}>
                 {b.name}
               </Typography.Text>
-              <Tag>{b._count?.rooms ?? 0} phòng</Tag>
+              <ToneBadge tone="neutral" variant="outline">
+                {b._count?.rooms ?? 0} phòng
+              </ToneBadge>
             </Flex>
             <Typography.Text type="secondary">{b.address || 'Chưa có địa chỉ'}</Typography.Text>
             <Typography.Text>Hạn thanh toán: ngày {b.invoiceDueDay}</Typography.Text>

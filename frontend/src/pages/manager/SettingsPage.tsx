@@ -37,7 +37,7 @@ export default function SettingsPage() {
   })
 
   return (
-    <div className="page" style={{ maxWidth: 860 }}>
+    <div className="page page--narrow">
       <PageHeader
         title="Cài đặt tòa"
         description="Thông tin tòa, hạn thanh toán, giờ lấy xe và tài khoản nhận tiền. Đơn giá dịch vụ chỉnh ở mục Bảng giá."

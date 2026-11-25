@@ -10,7 +10,6 @@ import {
   DatePicker,
   Descriptions,
   Dropdown,
-  Empty,
   Flex,
   Form,
   Input,
@@ -22,11 +21,9 @@ import {
   Select,
   Skeleton,
   Space,
-  Tag,
   Typography,
 } from 'antd'
 import {
-  ArrowLeftOutlined,
   CalendarOutlined,
   CarOutlined,
   CrownOutlined,
@@ -36,21 +33,15 @@ import {
   KeyOutlined,
   MoreOutlined,
   PlusOutlined,
+  SafetyCertificateOutlined,
   UndoOutlined,
   UserAddOutlined,
 } from '@ant-design/icons'
 import dayjs, { type Dayjs } from 'dayjs'
 import { api, errorMessage } from '../../api/client'
-import { PageHeader } from '../../components/ui'
+import { EmptyState, MoneyInput, PageHeader, StatusBadge, ToneBadge } from '../../components/ui'
 import TempPasswordModal, { type Credential } from '../../components/TempPasswordModal'
-import {
-  DEPOSIT_STATUS,
-  RESIDENCY_COLOR,
-  RESIDENCY_LABEL,
-  type Contract,
-  type ContractMember,
-  type InvoiceList,
-} from '../../types'
+import { type Contract, type ContractMember, type InvoiceList } from '../../types'
 import { formatDate, formatMoney, formatPhone, moneyInputProps, toApiDate } from '../../utils/format'
 
 type Dialog =
@@ -317,8 +308,8 @@ export default function ContractDetailPage() {
   const memberTitle = (m: ContractMember) => (
     <Space size={6} wrap>
       <Typography.Text strong>{m.user.fullName}</Typography.Text>
-      {isRep(m) && m.status !== 'LEFT' && <Tag color="cyan">Đại diện</Tag>}
-      <Tag color={RESIDENCY_COLOR[m.status]}>{RESIDENCY_LABEL[m.status]}</Tag>
+      {isRep(m) && m.status !== 'LEFT' && <ToneBadge tone="primary">Đại diện</ToneBadge>}
+      <StatusBadge kind="residency" status={m.status} />
     </Space>
   )
   const memberDetail = (m: ContractMember) =>
@@ -346,21 +337,14 @@ export default function ContractDetailPage() {
   }
 
   return (
-    <div className="page" style={{ maxWidth: 960 }}>
-      <Button
-        type="link"
-        icon={<ArrowLeftOutlined />}
-        onClick={() => navigate('/tenants')}
-        style={{ paddingInline: 0 }}
-      >
-        Danh sách hợp đồng
-      </Button>
+    <div className="page page--narrow">
       <PageHeader
+        back={{ to: '/tenants', label: 'Người thuê' }}
         title={`Phòng ${contract.room.code}`}
         description={
-          <Tag color={active ? 'blue' : 'default'}>
+          <ToneBadge tone={active ? 'success' : 'neutral'} variant={active ? 'soft' : 'outline'} size="md">
             {active ? 'Đang hiệu lực' : `Đã kết thúc ${formatDate(contract.endedAt)}`}
-          </Tag>
+          </ToneBadge>
         }
         extra={
           active && (
@@ -441,22 +425,20 @@ export default function ContractDetailPage() {
               </Descriptions>
             </Card>
 
-            <Card
-              title="Tiền cọc"
-              extra={
-                deposit && (
-                  <Tag color={DEPOSIT_STATUS[deposit.status].color}>{DEPOSIT_STATUS[deposit.status].label}</Tag>
-                )
-              }
-            >
+            <Card title="Tiền cọc" extra={deposit && <StatusBadge kind="deposit" status={deposit.status} />}>
               {!deposit ? (
-                <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Chưa ghi nhận tiền cọc">
-                  {active && (
-                    <Button icon={<PlusOutlined />} onClick={() => openDialog({ kind: 'deposit' })}>
-                      Ghi nhận tiền cọc
-                    </Button>
-                  )}
-                </Empty>
+                <EmptyState
+                  compact
+                  icon={<SafetyCertificateOutlined />}
+                  title="Chưa ghi nhận tiền cọc"
+                  action={
+                    active && (
+                      <Button icon={<PlusOutlined />} onClick={() => openDialog({ kind: 'deposit' })}>
+                        Ghi nhận tiền cọc
+                      </Button>
+                    )
+                  }
+                />
               ) : (
                 <Space direction="vertical" style={{ width: '100%' }}>
                   <Descriptions column={1} size="small">
@@ -516,7 +498,7 @@ export default function ContractDetailPage() {
                 extra="Áp dụng cho các hóa đơn tạo sau khi đổi"
                 rules={[{ required: true }]}
               >
-                <InputNumber min={0} step={100000} style={{ width: '100%' }} inputMode="numeric" {...moneyInputProps} />
+                <MoneyInput min={0} step={100000} />
               </Form.Item>
               <Form.Item label="Ngày kết thúc dự kiến" name="endDate">
                 <DatePicker format="DD/MM/YYYY" style={{ width: '100%' }} inputReadOnly />
@@ -631,7 +613,7 @@ export default function ContractDetailPage() {
           {dialog?.kind === 'deposit' && (
             <>
               <Form.Item label="Số tiền cọc" name="amount" rules={[{ required: true, message: 'Nhập số tiền' }]}>
-                <InputNumber min={0} step={100000} style={{ width: '100%' }} inputMode="numeric" {...moneyInputProps} />
+                <MoneyInput min={0} step={100000} />
               </Form.Item>
               <Form.Item label="Ngày nhận" name="receivedOn" rules={[{ required: true }]}>
                 <DatePicker format="DD/MM/YYYY" style={{ width: '100%' }} inputReadOnly />

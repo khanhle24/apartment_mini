@@ -6,7 +6,6 @@ import {
   Card,
   Col,
   Dropdown,
-  Empty,
   Flex,
   Form,
   Input,
@@ -16,17 +15,22 @@ import {
   Segmented,
   Select,
   Space,
-  Statistic,
-  Tag,
   Typography,
 } from 'antd'
-import { DeleteOutlined, EditOutlined, MoreOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons'
+import {
+  ApartmentOutlined,
+  DeleteOutlined,
+  EditOutlined,
+  MoreOutlined,
+  PlusOutlined,
+  SearchOutlined,
+} from '@ant-design/icons'
 import { api, errorMessage } from '../../api/client'
 import { useCurrentBuilding } from '../../building/CurrentBuilding'
-import { PageHeader } from '../../components/ui'
+import { EmptyState, MoneyInput, PageHeader, StatCard, StatusBadge } from '../../components/ui'
 import { ResponsiveTable } from '../../components/ui'
 import { ROOM_STATUS, type Room, type RoomList, type RoomStatus } from '../../types'
-import { formatMoney, moneyInputProps } from '../../utils/format'
+import { formatMoney } from '../../utils/format'
 
 interface RoomForm {
   code: string
@@ -138,7 +142,7 @@ export default function RoomsPage() {
     onClick: ({ key }: { key: string }) => (key === 'edit' ? open(room) : confirmDelete(room)),
   })
 
-  const statusTag = (s: RoomStatus) => <Tag color={ROOM_STATUS[s].color}>{ROOM_STATUS[s].label}</Tag>
+  const statusTag = (s: RoomStatus) => <StatusBadge kind="room" status={s} />
   const tenantText = (r: Room) =>
     r.activeContract ? `${r.activeContract.representative.fullName} · ${r.activeContract.people} người` : '—'
   const isOccupied = editing !== 'new' && editing?.status === 'OCCUPIED'
@@ -166,9 +170,7 @@ export default function RoomsPage() {
           ] as const
         ).map(([label, value]) => (
           <Col key={label} xs={12} md={6}>
-            <Card size="small">
-              <Statistic title={label} value={value ?? 0} loading={isLoading} />
-            </Card>
+            <StatCard label={label} value={isLoading ? '…' : (value ?? 0)} />
           </Col>
         ))}
       </Row>
@@ -204,11 +206,16 @@ export default function RoomsPage() {
 
       {data && data.summary.total === 0 ? (
         <Card>
-          <Empty description="Tòa chưa có phòng nào">
-            <Button type="primary" icon={<PlusOutlined />} onClick={() => open('new')}>
-              Thêm phòng đầu tiên
-            </Button>
-          </Empty>
+          <EmptyState
+            icon={<ApartmentOutlined />}
+            title="Chưa có phòng nào"
+            description="Thêm phòng để bắt đầu tạo hợp đồng và hóa đơn."
+            action={
+              <Button type="primary" icon={<PlusOutlined />} onClick={() => open('new')}>
+                Thêm phòng
+              </Button>
+            }
+          />
         </Card>
       ) : (
         <ResponsiveTable<Room>
@@ -307,7 +314,7 @@ export default function RoomsPage() {
             </Col>
           </Row>
           <Form.Item label="Giá phòng niêm yết (đ/tháng)" name="defaultRent" extra="Gợi ý khi tạo hợp đồng mới">
-            <InputNumber min={0} step={100000} style={{ width: '100%' }} inputMode="numeric" {...moneyInputProps} />
+            <MoneyInput min={0} step={100000} />
           </Form.Item>
           {editing !== 'new' && (
             <Form.Item

@@ -85,7 +85,7 @@ export default function PricesPage() {
   })
 
   return (
-    <div className="page" style={{ maxWidth: 860 }}>
+    <div className="page page--narrow">
       <PageHeader
         title="Bảng giá"
         description="Đơn giá các khoản tính vào hóa đơn hằng tháng. Đổi giá không làm thay đổi hóa đơn đã phát hành."

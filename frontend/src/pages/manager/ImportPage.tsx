@@ -1,26 +1,11 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import {
-  Alert,
-  App,
-  Button,
-  Card,
-  Col,
-  Modal,
-  Row,
-  Space,
-  Statistic,
-  Steps,
-  Table,
-  Tag,
-  Typography,
-  Upload,
-} from 'antd'
+import { Alert, App, Button, Card, Col, Modal, Row, Space, Steps, Table, Typography, Upload } from 'antd'
 import { DownloadOutlined, FileExcelOutlined, InboxOutlined } from '@ant-design/icons'
 import { api, errorMessage } from '../../api/client'
 import { useCurrentBuilding } from '../../building/CurrentBuilding'
-import { PageHeader } from '../../components/ui'
+import { PageHeader, StatCard, ToneBadge } from '../../components/ui'
 import type { Credential } from '../../components/TempPasswordModal'
 import { formatPhone } from '../../utils/format'
 
@@ -120,7 +105,7 @@ export default function ImportPage() {
   const step = credentials ? 3 : ok ? 2 : file ? 1 : 0
 
   return (
-    <div className="page" style={{ maxWidth: 960 }}>
+    <div className="page page--narrow">
       <PageHeader
         title="Nhập từ Excel"
         description="Dùng khi bắt đầu dùng hệ thống: nhập một lần toàn bộ phòng và người đang ở."
@@ -188,11 +173,7 @@ export default function ImportPage() {
                 ] as const
               ).map(([label, value]) => (
                 <Col key={label} xs={12} sm={8} md={4}>
-                  <Statistic
-                    title={label}
-                    value={value}
-                    valueStyle={label === 'Lỗi' && value > 0 ? { color: '#dc2626' } : undefined}
-                  />
+                  <StatCard label={label} value={value} tone={label === 'Lỗi' && value > 0 ? 'danger' : undefined} />
                 </Col>
               ))}
             </Row>
@@ -223,9 +204,9 @@ export default function ImportPage() {
                 <Alert type="success" showIcon style={{ marginBottom: 12 }} message="File hợp lệ, sẵn sàng nhập." />
                 <Space size={[6, 6]} wrap style={{ marginBottom: 16 }}>
                   {result.contracts.map((c) => (
-                    <Tag key={c.roomCode} color="blue">
+                    <ToneBadge key={c.roomCode} tone="primary">
                       {c.roomCode}: {c.members.length} người
-                    </Tag>
+                    </ToneBadge>
                   ))}
                 </Space>
                 <div>

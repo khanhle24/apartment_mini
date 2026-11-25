@@ -193,7 +193,12 @@ export default function ReadingModal({
         <Meter name="electric" title="Điện" unit="số" old={row?.previous?.electric} locked={locked} />
         <Meter name="water" title="Nước" unit="khối" old={row?.previous?.water} locked={locked} />
         <Typography.Paragraph
-          style={{ background: '#f0f9ff', borderRadius: 10, padding: '10px 14px', marginBottom: 16 }}
+          style={{
+            background: 'var(--color-primary-soft)',
+            borderRadius: 10,
+            padding: '10px 14px',
+            marginBottom: 16,
+          }}
           type={bad(eUsed) || bad(wUsed) ? 'danger' : undefined}
         >
           Điện dùng: <strong>{eUsed ?? '—'}</strong> số · Nước dùng: <strong>{wUsed ?? '—'}</strong> khối

@@ -9,7 +9,6 @@ import {
   Col,
   DatePicker,
   Divider,
-  Empty,
   Flex,
   Form,
   Input,
@@ -21,11 +20,11 @@ import {
   Switch,
   Typography,
 } from 'antd'
-import { DeleteOutlined, UserAddOutlined } from '@ant-design/icons'
+import { ApartmentOutlined, DeleteOutlined, UserAddOutlined } from '@ant-design/icons'
 import dayjs, { type Dayjs } from 'dayjs'
 import { api, errorMessage } from '../../api/client'
 import { useCurrentBuilding } from '../../building/CurrentBuilding'
-import { PageHeader } from '../../components/ui'
+import { EmptyState, MoneyInput, PageHeader } from '../../components/ui'
 import TempPasswordModal, { type Credential } from '../../components/TempPasswordModal'
 import type { Contract, RoomList } from '../../types'
 import { moneyInputProps, toApiDate } from '../../utils/format'
@@ -107,19 +106,22 @@ export default function ContractCreatePage() {
 
   if (rooms.data && vacant.length === 0) {
     return (
-      <div className="page" style={{ maxWidth: 820 }}>
+      <div className="page page--narrow">
         <PageHeader title="Tạo hợp đồng" />
         <Card>
-          <Empty description="Không còn phòng trống. Hãy thêm phòng hoặc bàn giao phòng cũ trước.">
-            <Button onClick={() => navigate('/rooms')}>Đến trang Phòng</Button>
-          </Empty>
+          <EmptyState
+            icon={<ApartmentOutlined />}
+            title="Không còn phòng trống"
+            description="Thêm phòng hoặc bàn giao phòng cũ trước khi tạo hợp đồng."
+            action={<Button onClick={() => navigate('/rooms')}>Đến trang Phòng</Button>}
+          />
         </Card>
       </div>
     )
   }
 
   return (
-    <div className="page" style={{ maxWidth: 820 }}>
+    <div className="page page--narrow">
       <PageHeader
         title="Tạo hợp đồng"
         description="Mỗi người ở sẽ có một tài khoản đăng nhập bằng số điện thoại. Người đại diện nhận hóa đơn hằng tháng."
@@ -165,7 +167,7 @@ export default function ContractCreatePage() {
                 name="rent"
                 rules={[{ required: true, message: 'Nhập giá phòng' }]}
               >
-                <InputNumber min={0} step={100000} style={{ width: '100%' }} inputMode="numeric" {...moneyInputProps} />
+                <MoneyInput min={0} step={100000} />
               </Form.Item>
             </Col>
             <Col xs={24} sm={8}>

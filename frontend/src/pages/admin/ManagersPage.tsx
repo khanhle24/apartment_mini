@@ -1,9 +1,17 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { App, Button, Dropdown, Flex, Form, Input, Modal, Select, Space, Tag, Typography, theme } from 'antd'
-import { KeyOutlined, LockOutlined, MoreOutlined, PlusOutlined, UnlockOutlined, EditOutlined } from '@ant-design/icons'
+import { App, Button, Dropdown, Flex, Form, Input, Modal, Select, Space, Typography, theme } from 'antd'
+import {
+  CheckCircleOutlined,
+  EditOutlined,
+  KeyOutlined,
+  LockOutlined,
+  MoreOutlined,
+  PlusOutlined,
+  UnlockOutlined,
+} from '@ant-design/icons'
 import { api, errorMessage } from '../../api/client'
-import { PageHeader } from '../../components/ui'
+import { PageHeader, ToneBadge } from '../../components/ui'
 import { ResponsiveTable } from '../../components/ui'
 import TempPasswordModal, { type Credential } from '../../components/TempPasswordModal'
 import type { Building, Manager, Paged } from '../../types'
@@ -120,13 +128,21 @@ export default function ManagersPage() {
   })
 
   const status = (m: Manager) =>
-    m.isActive ? <Tag color="green">Đang hoạt động</Tag> : <Tag color="default">Đã khóa</Tag>
+    m.isActive ? (
+      <ToneBadge tone="success" icon={<CheckCircleOutlined />}>
+        Đang hoạt động
+      </ToneBadge>
+    ) : (
+      <ToneBadge tone="neutral" variant="outline" icon={<LockOutlined />}>
+        Đã khóa
+      </ToneBadge>
+    )
   const buildingTags = (m: Manager) => (
     <Space size={[4, 4]} wrap>
       {m.buildings.map((b) => (
-        <Tag key={b.id} color="blue">
+        <ToneBadge key={b.id} tone="primary">
           {b.name}
-        </Tag>
+        </ToneBadge>
       ))}
     </Space>
   )
