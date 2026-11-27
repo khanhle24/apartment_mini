@@ -139,7 +139,7 @@ Tài liệu này không phải tư vấn pháp lý. Quy định về dữ liệu
 - ✅ HTTPS bắt buộc: Caddy tự cấp chứng chỉ, chuyển http → https, HSTS. `TRUST_PROXY=1` (đặt 2 nếu thêm Cloudflare). Đã thử bằng Docker trên máy với `DOMAIN=localhost`.
 - ✅ Header cho giao diện: CSP chặt (script chỉ từ chính trang; ngoại lệ font Google và ảnh `img.vietqr.io`; `style 'unsafe-inline'` vì Ant Design), `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`. API giữ CSP `default-src 'none'` của riêng nó. Đã chạy thử luồng đăng nhập trên bản production: không có vi phạm CSP, WebSocket `wss://` chạy, cookie phiên `Secure; HttpOnly; SameSite=Strict`.
 - ✅ PostgreSQL và API không mở cổng ra ngoài (chỉ trong mạng Docker nội bộ); container API chạy bằng user `node`, không phải root.
-- ⬜ (Trên VPS) Tự động cập nhật bảo mật hệ điều hành, SSH chỉ dùng khóa, `ufw` chỉ mở 22/80/443 — có lệnh trong docs/DEPLOY.md, làm khi cài VPS.
+- ✅ (Trên VPS) Tự động cập nhật bảo mật hệ điều hành, SSH chỉ dùng khóa (tắt root và mật khẩu), `ufw` chỉ mở 22/80/443, swap, giới hạn log Docker — gộp trong `deploy/setup-vps.sh` (kiểm tra cấu hình SSH trước khi áp dụng). Đã chạy trên VPS demo.
 - ✅ CI chạy `scripts/audit-runtime.mjs` mỗi lần push: chặn lỗ hổng high/critical trong gói chạy thật. Ngoại lệ có ghi rõ: các gói chỉ thuộc Prisma CLI (`prisma`, `@prisma/config`, `deepmerge-ts`, `effect`). Đã nâng `nodemailer` 7 → 10 để sửa lỗ hổng SMTP command injection.
 
 ## 8. Sao lưu
