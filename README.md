@@ -8,6 +8,22 @@ A full-stack web app for running a Vietnamese "chung cư mini" (a small rental a
 
 It replaces the usual mix of Zalo groups, paper meter readings and spreadsheets with a single app. Monthly invoices are calculated from meter readings and price lists. Tenants pay, report problems, book morning bike pickups, chat with neighbours and sell second-hand items.
 
+## Screenshots
+
+Manager on desktop (top) and tenant on a phone (bottom), taken from the demo mode with fake data.
+
+<p>
+  <img src="docs/screenshots/manager-dashboard.png" alt="Manager dashboard: revenue, outstanding debt and a to-do list" width="49%">
+  <img src="docs/screenshots/manager-billing.png" alt="Monthly meter readings and invoices per room" width="49%">
+</p>
+<p>
+  <img src="docs/screenshots/login-mobile.png" alt="Login page with one-click demo roles" width="19%">
+  <img src="docs/screenshots/tenant-home.png" alt="Tenant home: invoice due and tomorrow's bike pickup" width="19%">
+  <img src="docs/screenshots/tenant-invoice.png" alt="Invoice detail" width="19%">
+  <img src="docs/screenshots/tenant-pickups.png" alt="Booking a morning bike pickup time" width="19%">
+  <img src="docs/screenshots/tenant-chat.png" alt="Building group chat" width="19%">
+</p>
+
 ## Features
 
 | Role | What they can do |
@@ -67,6 +83,7 @@ Sample accounts are `0900000001`–`0900000004`. The password is `SEED_PASSWORD`
 | `npm run check` | lint, format check, backend tests, frontend build: must pass before every commit |
 | `npm run e2e` | Playwright UI tests (starts its own API and web on separate ports and a test DB) |
 | `npm run db:backup` / `db:restore` | Back up / restore into a new database |
+| `node e2e/screenshots.mjs` | Retake the README screenshots from a running demo (API with `DEMO_MODE=true` + web on port 5175) |
 
 ## Documentation (Vietnamese)
 
@@ -75,3 +92,7 @@ Sample accounts are `0900000001`–`0900000004`. The password is `SEED_PASSWORD`
 - [docs/DEPLOY.md](docs/DEPLOY.md): step-by-step VPS deployment, backups, demo mode
 - [docs/ROADMAP.md](docs/ROADMAP.md): phases and the definition of done
 - [docs/design-system.md](docs/design-system.md): design tokens and component rules
+
+## License
+
+[MIT](LICENSE)

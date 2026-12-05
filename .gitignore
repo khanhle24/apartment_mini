@@ -20,3 +20,6 @@ e2e/playwright-report/
 
 # Tệp tải lên (ảnh/video phiếu hỗ trợ...): dữ liệu thật, không commit
 storage/
+
+# Skill của Claude Code (tài liệu bên thứ ba, chỉ dùng trên máy)
+.claude/skills/

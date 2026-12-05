@@ -5,6 +5,20 @@
 Hệ thống quản lý chung cư mini: hóa đơn hằng tháng, lịch lấy xe, phòng / người thuê / hợp đồng / cọc, chợ đồ cũ, chat, thông báo và phiếu hỗ trợ.
 Đặc tả nghiệp vụ: [docs/SPEC.md](docs/SPEC.md) · Lộ trình: [docs/ROADMAP.md](docs/ROADMAP.md) · Bảo mật: [docs/SECURITY.md](docs/SECURITY.md).
 
+Ảnh chụp từ chế độ demo (dữ liệu giả): quản lý trên máy tính (trên), người thuê trên điện thoại (dưới).
+
+<p>
+  <img src="docs/screenshots/manager-dashboard.png" alt="Tổng quan của quản lý: doanh thu, công nợ, việc cần xử lý" width="49%">
+  <img src="docs/screenshots/manager-billing.png" alt="Chốt số điện nước và hóa đơn theo phòng" width="49%">
+</p>
+<p>
+  <img src="docs/screenshots/login-mobile.png" alt="Trang đăng nhập với nút dùng thử theo vai trò" width="19%">
+  <img src="docs/screenshots/tenant-home.png" alt="Trang chủ người thuê: hóa đơn cần trả và lịch lấy xe" width="19%">
+  <img src="docs/screenshots/tenant-invoice.png" alt="Chi tiết hóa đơn" width="19%">
+  <img src="docs/screenshots/tenant-pickups.png" alt="Chọn giờ lấy xe buổi sáng" width="19%">
+  <img src="docs/screenshots/tenant-chat.png" alt="Nhóm chat chung của tòa" width="19%">
+</p>
+
 | Phần | Công nghệ |
 |---|---|
 | `backend/` | Node.js 20, Express 5, Prisma 6, PostgreSQL, JWT, zod |
@@ -92,3 +106,7 @@ frontend/src/
 - Kiểm tra dữ liệu vào bằng `validate({ body: zodSchema })`; ném lỗi bằng `badRequest`, `forbidden`, `notFound`… trong `src/lib/errors.js`.
 - Tiền lưu kiểu số nguyên (VND). Ngày thuần (không giờ) dùng `@db.Date`.
 - Thay đổi database: sửa `schema.prisma` rồi chạy `npm run db:migrate`.
+
+## Giấy phép
+
+[MIT](LICENSE)
