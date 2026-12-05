@@ -38,6 +38,12 @@ export function createRateLimiters() {
       skipSuccessfulRequests: true,
       message: 'Có quá nhiều lần đăng nhập sai từ mạng của bạn. Vui lòng thử lại sau 15 phút.',
     }),
+    // Nút "Dùng thử" của bản demo: mỗi lần bấm tạo một phiên mới, nên đếm cả lần thành công
+    demoLogin: limiter({
+      windowMinutes: 15,
+      limit: 20,
+      message: 'Bạn đã mở bản dùng thử quá nhiều lần. Vui lòng thử lại sau 15 phút.',
+    }),
     // Quên mật khẩu: tối đa 5 yêu cầu / giờ cho mỗi cặp IP + email (chống spam hộp thư người khác)
     forgotPassword: limiter({
       windowMinutes: 60,

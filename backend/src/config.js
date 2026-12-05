@@ -30,6 +30,9 @@ const schema = z
     VAPID_PUBLIC_KEY: z.string().optional(),
     VAPID_PRIVATE_KEY: z.string().optional(),
     VAPID_SUBJECT: z.string().optional(),
+    // Bản demo công khai (giới thiệu dự án): nút "Dùng thử" theo vai trò, dữ liệu giả làm mới mỗi đêm.
+    // KHÔNG bật trên hệ thống có người dùng thật.
+    DEMO_MODE: z.enum(['true', 'false']).default('false'),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV !== 'production') return
@@ -94,6 +97,7 @@ export function loadConfig(env = process.env) {
         ? { publicKey: e.VAPID_PUBLIC_KEY, privateKey: e.VAPID_PRIVATE_KEY, subject: e.VAPID_SUBJECT }
         : null,
     uploadDir: path.resolve(e.UPLOAD_DIR),
+    demo: { enabled: e.DEMO_MODE === 'true' },
     passwordResetMinutes: 30,
     timezone: 'Asia/Ho_Chi_Minh',
   }

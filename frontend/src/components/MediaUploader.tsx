@@ -3,6 +3,7 @@ import { App, Upload, type UploadFile } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import { api, errorMessage } from '../api/client'
 import type { MediaItem } from '../types'
+import { compressImage } from '../utils/compressImage'
 
 const IMAGE_MAX = 10 * 1024 * 1024
 const VIDEO_MAX = 50 * 1024 * 1024
@@ -45,17 +46,19 @@ export default function MediaUploader({ max, imagesOnly, buildingId, onChange, o
       maxCount={max}
       multiple
       onChange={({ fileList }) => sync(fileList)}
-      beforeUpload={(file) => {
+      beforeUpload={async (file) => {
         const isVideo = file.type.startsWith('video/')
         if (imagesOnly && isVideo) {
           message.error('Chỉ đính kèm được ảnh')
           return Upload.LIST_IGNORE
         }
-        if (file.size > (isVideo ? VIDEO_MAX : IMAGE_MAX)) {
+        // Ảnh được thu nhỏ trên máy trước: ảnh gốc hơn 10MB nén xong vẫn có thể gửi được
+        const upload = isVideo ? file : await compressImage(file)
+        if (upload.size > (isVideo ? VIDEO_MAX : IMAGE_MAX)) {
           message.error(isVideo ? 'Video quá lớn (tối đa 50MB)' : 'Ảnh quá lớn (tối đa 10MB)')
           return Upload.LIST_IGNORE
         }
-        return true
+        return upload
       }}
       customRequest={async ({ file, onProgress, onSuccess, onError }) => {
         const form = new FormData()

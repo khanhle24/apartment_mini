@@ -24,6 +24,16 @@ if ('serviceWorker' in navigator) {
   })
 }
 
+// Sau lần triển khai mới, tệp JS cũ của trang con không còn trên máy chủ: tải lại trang một lần để lấy bản mới
+window.addEventListener('vite:preloadError', (event) => {
+  const key = 'chunk-reload-at'
+  const last = Number(sessionStorage.getItem(key) ?? 0)
+  if (Date.now() - last < 10_000) return // vừa tải lại mà vẫn lỗi: để lỗi hiện ra, tránh lặp vô hạn
+  sessionStorage.setItem(key, String(Date.now()))
+  event.preventDefault()
+  window.location.reload()
+})
+
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false, staleTime: 30_000 } },
 })

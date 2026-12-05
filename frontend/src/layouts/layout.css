@@ -163,3 +163,10 @@
     padding-bottom: 0;
   }
 }
+
+/* Chờ tải tệp của trang con */
+.app-page-loading {
+  display: grid;
+  place-items: center;
+  padding: var(--space-xl) 0;
+}

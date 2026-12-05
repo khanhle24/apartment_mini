@@ -9,6 +9,7 @@ import { createRefreshToken, hashToken, signAccessToken } from '../../lib/tokens
 import { loadAccess } from '../../middleware/auth.js'
 import { hashPassword } from '../../lib/password.js'
 import { sendMail } from '../../lib/mailer.js'
+import { DEMO_ACCOUNTS, hasDemoData } from '../demo/demo.accounts.js'
 
 const PUBLIC_USER = {
   id: true,
@@ -105,6 +106,23 @@ export async function login(phoneInput, password, req) {
     data: { failedLoginCount: 0, lockedUntil: null, lastLoginAt: now },
   })
   await audit(req, 'AUTH_LOGIN', { actorId: user.id })
+  return issueTokens(user, { req })
+}
+
+/**
+ * Bản demo: vào thẳng tài khoản demo của vai trò đã chọn, không cần mật khẩu.
+ * Route chỉ mở khi DEMO_MODE bật; ở đây kiểm tra thêm DB có dấu của bản demo, để dù lỡ bật DEMO_MODE
+ * trên hệ thống thật cũng không vào được tài khoản thật nào (kể cả tài khoản trùng SĐT demo).
+ */
+export async function demoLogin(role, req) {
+  const account = DEMO_ACCOUNTS[role]
+  const user =
+    account && (await hasDemoData()) ? await prisma.user.findUnique({ where: { phone: account.phone } }) : null
+  if (!user || user.role !== role || !user.isActive) {
+    throw new HttpError(503, 'Dữ liệu demo đang được tạo lại. Vui lòng thử lại sau ít phút.')
+  }
+  await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } })
+  await audit(req, 'AUTH_DEMO_LOGIN', { actorId: user.id, meta: { role } })
   return issueTokens(user, { req })
 }
 

@@ -4,6 +4,7 @@ dist/
 *.log
 .env
 **/.env
+**/.env.demo
 !**/.env.example
 .pgdata/
 .pgdata.log

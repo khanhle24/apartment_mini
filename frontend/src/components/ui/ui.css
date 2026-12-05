@@ -338,6 +338,16 @@
 }
 
 /* ---------- Thanh mất kết nối ---------- */
+/* Dải báo bản demo: mảnh, không dính để không che nội dung khi cuộn */
+.ui-demo-bar {
+  padding: var(--space-xxs) var(--space-md);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-soft-text);
+  font-size: 13px;
+  line-height: 20px;
+  text-align: center;
+}
+
 .ui-offline {
   position: sticky;
   top: 0;

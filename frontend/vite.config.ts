@@ -6,6 +6,20 @@ const apiTarget = process.env.VITE_API_TARGET ?? 'http://localhost:3001'
 
 export default defineConfig({
   plugins: [react()],
+  build: {
+    rollupOptions: {
+      output: {
+        // Tách React ra tệp riêng: ít đổi giữa các lần triển khai nên trình duyệt giữ cache lâu.
+        // Không gom antd vào một tệp: để mỗi trang chỉ kéo phần antd nó dùng (tải ban đầu nhẹ hơn ~150KB)
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined
+          // Đường dẫn có thể dùng / hoặc \ (Windows)
+          if (/node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/.test(id)) return 'react'
+          return undefined
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
     // Gọi /api qua proxy để frontend và API cùng origin (cookie refresh hoạt động)

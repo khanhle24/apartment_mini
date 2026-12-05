@@ -11,6 +11,8 @@ import { cleanupOrphans } from './modules/media/media.service.js'
 import { runMarketMaintenance } from './modules/market/market.jobs.js'
 import { announceLockedLists } from './modules/pickups/pickups.service.js'
 import { ensureStorage } from './lib/storage.js'
+import { hasDemoData } from './modules/demo/demo.accounts.js'
+import { resetDemo } from './modules/demo/demo.service.js'
 
 const app = createApp()
 const server = app.listen(config.port, () => {
@@ -58,6 +60,17 @@ const runMarket = () =>
     .catch((error) => logger.error({ err: error }, 'Bảo trì chợ chung cư thất bại'))
 cron.schedule('*/10 * * * *', runMarket, { timezone: 'Asia/Ho_Chi_Minh' })
 runMarket()
+// Bản demo: tạo dữ liệu giả lần đầu, rồi xóa và tạo lại mỗi đêm 03:00 (xóa những gì người xem đã thử trong ngày)
+if (config.demo.enabled) {
+  const runDemoReset = () =>
+    resetDemo()
+      .then((r) => logger.info(r, 'Đã làm mới dữ liệu demo'))
+      .catch((error) => logger.error({ err: error }, 'Làm mới dữ liệu demo thất bại'))
+  cron.schedule('0 3 * * *', runDemoReset, { timezone: 'Asia/Ho_Chi_Minh' })
+  hasDemoData()
+    .then((ready) => ready || runDemoReset())
+    .catch((error) => logger.error({ err: error }, 'Không kiểm tra được dữ liệu demo lúc khởi động'))
+}
 ensureStorage().catch((error) => logger.error({ err: error }, 'Không tạo được thư mục lưu tệp'))
 
 // Realtime + bộ gửi thông báo (app và Web Push)

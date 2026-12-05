@@ -84,6 +84,7 @@ Làm đúng "Tiêu chuẩn xong" trong [docs/ROADMAP.md](docs/ROADMAP.md):
 | 5 | Chat | ✅ Xong |
 | 6 | Chợ chung cư | ✅ Xong |
 | 7 | Dashboard, webhook ngân hàng (SePay) | ✅ Xong |
+| 8 | Hoàn thiện giới thiệu: tải trang theo nhu cầu, nén ảnh trước khi tải lên, chế độ demo, README tiếng Anh | ✅ Xong |
 
 ## Không được làm
 - Không sửa migration đã áp dụng. Muốn đổi thì tạo migration mới.
@@ -98,8 +99,7 @@ Làm đúng "Tiêu chuẩn xong" trong [docs/ROADMAP.md](docs/ROADMAP.md):
 <!-- Điền xong có thể xóa các dòng chú thích này. Để trống mục nào thì Claude sẽ hỏi khi cần. -->
 
 ### Thông tin tòa thật (dùng cho seed hoặc cài đặt, không dùng cho dữ liệu mẫu công khai)
-- Tên tòa:Chung cư mini số 12
-- Địa chỉ:(không ghi vào repo)
+- Tên tòa, địa chỉ: **không ghi vào repo** (repo công khai). Nhập trực tiếp trong màn Cài đặt tòa trên bản chạy thật.
 - Số tầng / số phòng / mã phòng (vd: P101–P502):
 - Số người tối đa mỗi phòng:không giới hạn (4-5 là nhiều người)
 - Ngân hàng nhận tiền (tên ngân hàng, chủ tài khoản): hiện chưa có <!-- KHÔNG ghi số tài khoản ở đây nếu repo sẽ public; nhập trong màn Cài đặt tòa -->

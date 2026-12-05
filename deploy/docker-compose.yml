@@ -39,6 +39,8 @@ services:
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?Thiếu JWT_REFRESH_SECRET}
       UPLOAD_DIR: /data/storage
       LOG_LEVEL: ${LOG_LEVEL:-info}
+      # Bản demo công khai (CV/giới thiệu): true = nút "Dùng thử", dữ liệu giả làm mới 03:00 mỗi đêm. Hệ thống thật: false
+      DEMO_MODE: ${DEMO_MODE:-false}
       VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
       VAPID_SUBJECT: ${VAPID_SUBJECT:-}

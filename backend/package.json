@@ -15,6 +15,7 @@
     "db:studio": "prisma studio",
     "db:generate": "prisma generate",
     "admin:create": "node --env-file=.env scripts/create-admin.js",
+    "demo:reset": "node --env-file=.env scripts/demo-reset.js",
     "secrets:gen": "node scripts/gen-secrets.js"
   },
   "prisma": {

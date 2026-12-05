@@ -1,86 +1,77 @@
-# Chung Cư Mini
+# Chung Cư Mini — mini-apartment management
 
-Hệ thống quản lý chung cư mini: hóa đơn hằng tháng, lịch lấy xe, phòng / người thuê / hợp đồng / cọc, chợ đồ cũ, chat, thông báo và phiếu hỗ trợ.
-Đặc tả nghiệp vụ: [docs/SPEC.md](docs/SPEC.md) · Lộ trình: [docs/ROADMAP.md](docs/ROADMAP.md) · Bảo mật: [docs/SECURITY.md](docs/SECURITY.md).
+[![CI](https://github.com/khanhle24/apartment_mini/actions/workflows/ci.yml/badge.svg)](https://github.com/khanhle24/apartment_mini/actions/workflows/ci.yml)
 
-| Phần | Công nghệ |
+**English** · [Tiếng Việt](README.vi.md)
+
+A full-stack web app for running a Vietnamese "chung cư mini" (a small rental apartment building, 10–50 rooms). Built for real tenants and a real building manager, so it puts security, correct money handling and a phone-first UI ahead of feature count. The interface is in Vietnamese.
+
+It replaces the usual mix of Zalo groups, paper meter readings and spreadsheets with a single app. Monthly invoices are calculated from meter readings and price lists. Tenants pay, report problems, book morning bike pickups, chat with neighbours and sell second-hand items.
+
+## Features
+
+| Role | What they can do |
 |---|---|
-| `backend/` | Node.js 20, Express 5, Prisma 6, PostgreSQL, JWT, zod |
-| `frontend/` | React 18, Vite, TypeScript, Ant Design 5 (xanh da trời + trắng), React Router, TanStack Query |
+| **Tenant** (mostly on a phone) | View and pay monthly invoices; report a bank transfer for the manager to confirm. Register motorbikes and book a morning pickup time (the list locks at 21:30 the night before). Open support tickets with photos and rate them. Building chat (group and 1-to-1), second-hand market, announcements, push notifications. Give notice of moving out. |
+| **Manager** | Rooms, tenants, contracts, deposits and move-out settlement. Excel import for onboarding a whole building. Meter readings → draft invoices → issue, with price lists that have effective dates (old invoices keep old prices). Record cash, partial or bank-transfer payments. Bank webhook (SePay) auto-matches transfers. Dashboard: revenue, debt, to-do list. Approve vehicles, handle tickets, moderate the market. |
+| **Admin** | Buildings, manager accounts, building assignment. The data model is multi-building from day one. |
 
-## Chạy lần đầu (Windows)
+## Highlights
 
-Yêu cầu: Node.js 20+, PostgreSQL 18 cài tại `C:\Program Files\PostgreSQL\18` (nếu khác, sửa `-PostgresBin` trong `scripts/db-local.ps1`).
+- **Money is never wrong.** Invoice maths is a pure, unit-tested module (`billing/calculate.js`). Amounts are integer VND. Issued invoices are immutable and every money action is audit-logged. Draft generation is idempotent and re-checks the total right before issuing. Bank webhooks are signature-verified and de-duplicated by transaction ID.
+- **Authorization on every query.** Identity only comes from the token, never from the request body. Every query is scoped to the buildings the user may access. Every route has a permission-matrix test: admin, manager of this building, manager of another building, tenant of this room, tenant of another room, former tenant.
+- **Authentication hardening.** bcrypt passwords and forced change of temporary passwords. Account lockout plus rate limits designed for a whole building sharing one Wi-Fi IP. Rotating refresh tokens with reuse detection, kept in `HttpOnly` / `SameSite=Strict` cookies. Responses don't reveal which accounts exist. Email password reset uses single-use hashed tokens.
+- **Privacy by design.** No ID-card numbers or photos are stored. Tenants accept a privacy notice on first login. Former tenants are anonymised automatically after 2 months.
+- **Uploads.** File type is checked by magic bytes, never by extension or client-sent MIME, and SVG/HTML are rejected. Files are delivered only through short-lived signed URLs. Images are resized and EXIF-stripped on the phone before upload, so a 7 MB photo becomes about 200 KB.
+- **Realtime and PWA.** Socket.IO for chat and live updates. Installable PWA with Web Push.
+- **Fast on 4G.** Every page is lazy-loaded, so the first load is about 370 KB gzipped (down from 580 KB) and the React vendor chunk is cached across deploys.
+- **Operations.** Docker Compose with Caddy for automatic HTTPS. A one-command VPS hardening script: SSH key-only login, firewall, unattended upgrades, swap. Nightly `pg_dump` and upload backups, with restore into a *new* database. Runs on a 1 vCPU / 2 GB VPS.
+- **Public demo mode.** With `DEMO_MODE=true` the login page offers one-click "try as Manager / Tenant / Admin". The app runs on realistic fake data that resets every night. Password changes, account administration and uploads are disabled, and the reset refuses to touch any database it did not create.
 
-```powershell
-npm install                              # cài thư viện cho cả backend và frontend
-copy backend\.env.example backend\.env   # bỏ qua nếu đã có backend\.env
-npm run db:start                         # tạo và bật PostgreSQL riêng của dự án (cổng 55433)
-npm run db:migrate                       # tạo bảng
-npm run db:seed                          # dữ liệu mẫu: 1 tòa, 6 phòng, admin, quản lý, 2 người thuê
-```
+## Tech stack
 
-Chạy hằng ngày, mỗi lệnh một cửa sổ terminal:
-
-```powershell
-npm run db:start   # sau mỗi lần khởi động lại máy
-npm run dev:api    # API: http://localhost:3001/api/health
-npm run dev:web    # Web: http://localhost:5173
-```
-
-Tài khoản mẫu (mật khẩu là `SEED_PASSWORD` trong `backend/.env`; lần đầu đăng nhập phải đồng ý quyền riêng tư rồi đổi mật khẩu):
-
-| Vai trò | Số điện thoại |
+| | |
 |---|---|
-| Admin hệ thống | 0900000001 |
-| Quản lý tòa | 0900000002 |
-| Người thuê A (đại diện phòng P301, có xe) | 0900000003 |
-| Người thuê B (phòng P301) | 0900000004 |
+| Backend | Node.js 20 (ESM), Express 5, Prisma 6, PostgreSQL, zod, JWT, Socket.IO, pino, node-cron, web-push |
+| Frontend | React 18, TypeScript, Vite, Ant Design 5 (light and dark theme), React Router 7, TanStack Query |
+| Quality | 380+ backend integration tests (`node:test` + supertest on a real Postgres), Playwright end-to-end tests, ESLint, Prettier, GitHub Actions CI (lint, tests, build, runtime dependency audit, Docker build) |
+| Deploy | Docker Compose, Caddy, a small VPS, DuckDNS/Cloudflare |
 
-## Lệnh khác
-
-| Lệnh | Việc |
-|---|---|
-| `npm run build` | Build frontend (kèm kiểm tra TypeScript) |
-| `npm test -w backend` | Test backend: tính tiền, đăng nhập, ma trận quyền (DB riêng `chungcu_test`) |
-| `npm run lint` / `npm run format` | Kiểm tra lỗi code / tự định dạng code |
-| `npm run check` | Chạy tất cả: lint, format, test, build — phải qua trước khi commit |
-| `npm run db:backup` | Sao lưu database vào `backups/` (giữ 14 bản) |
-| `npm run db:restore -- -File backups/<tệp>.dump` | Khôi phục vào một database MỚI (không ghi đè) |
-| `npm run db:studio` | Mở Prisma Studio xem và sửa dữ liệu |
-| `npm run db:stop` | Tắt PostgreSQL |
-
-## Cấu trúc
+## Architecture
 
 ```text
-docs/SPEC.md                    Đặc tả nghiệp vụ (đã chốt)
-docs/ROADMAP.md                 Lộ trình, tiêu chuẩn hoàn thành, kế hoạch triển khai và chi phí
-docs/SECURITY.md                Checklist bảo mật và quyền riêng tư
-scripts/db-local.ps1            Bật/tắt PostgreSQL cục bộ
-scripts/db-backup.ps1           Sao lưu / khôi phục database
-backend/
-  prisma/schema.prisma          Toàn bộ bảng dữ liệu
-  prisma/migrations/            Lịch sử thay đổi database
-  prisma/seed.js                Dữ liệu mẫu
-  src/app.js                    Khai báo middleware và route
-  src/middleware/auth.js        Xác thực, phân quyền, giới hạn theo tòa
-  src/modules/<chức năng>/      Mỗi chức năng một thư mục: *.routes.js + *.service.js
-  src/modules/billing/calculate.js  Công thức tính hóa đơn
-  tests/                        Test (node:test); tests/helpers/ tạo dữ liệu test
-frontend/src/
-  theme.ts                      Màu sắc, font, bo góc cho toàn app
-  navigation.tsx                Menu theo vai trò
-  api/client.ts                 Gọi API, tự làm mới token
-  auth/AuthContext.tsx          Trạng thái đăng nhập
-  layouts/AppLayout.tsx         Khung trang: menu trái (máy tính) / ngăn kéo (điện thoại)
-  pages/                        Các trang
-.claude/skills/                 Skill thiết kế cho Claude Code (ui-ux-pro-max, design-system)
+Browser (React SPA, PWA) ──HTTPS──> Caddy ──> /api, /socket.io ──> Express API ──> PostgreSQL
+                                        └──> static files (Vite build)        └──> uploads volume
 ```
 
-## Quy ước khi viết chức năng mới
+The backend is organised by feature in `backend/src/modules/<feature>/`. Each feature has a `*.routes.js` file (zod schemas and permission checks) and a `*.service.js` file (business logic and Prisma queries). Shared middleware handles auth, onboarding, building scope and rate limits. Business time (due dates, the 21:30 pickup cut-off) always uses `Asia/Ho_Chi_Minh`.
 
-- Mỗi route sau `/api` đã qua `requireAuth`; dùng `req.access` để biết người dùng, vai trò, tòa được phép (`buildingScope`, `assertBuildingAccess`).
-- Không bao giờ lấy `userId` / `buildingId` của người đang thao tác từ dữ liệu client gửi lên.
-- Kiểm tra dữ liệu vào bằng `validate({ body: zodSchema })`; ném lỗi bằng `badRequest`, `forbidden`, `notFound`… trong `src/lib/errors.js`.
-- Tiền lưu kiểu số nguyên (VND). Ngày thuần (không giờ) dùng `@db.Date`.
-- Thay đổi database: sửa `schema.prisma` rồi chạy `npm run db:migrate`.
+## Run locally (Windows)
+
+Requirements: Node.js 20+ and PostgreSQL 18 binaries. The project runs its own local cluster on port 55433.
+
+```powershell
+npm install
+copy backend\.env.example backend\.env
+npm run db:start      # start the project's PostgreSQL
+npm run db:migrate    # create tables
+npm run db:seed       # sample data: 1 building, admin, manager, 2 tenants
+npm run dev:api       # http://localhost:3001/api/health
+npm run dev:web       # http://localhost:5173
+```
+
+Sample accounts are `0900000001`–`0900000004`. The password is `SEED_PASSWORD` from `backend/.env`. To try demo mode instead, see [docs/DEPLOY.md](docs/DEPLOY.md) section 10.
+
+| Command | |
+|---|---|
+| `npm run check` | lint, format check, backend tests, frontend build: must pass before every commit |
+| `npm run e2e` | Playwright UI tests (starts its own API and web on separate ports and a test DB) |
+| `npm run db:backup` / `db:restore` | Back up / restore into a new database |
+
+## Documentation (Vietnamese)
+
+- [docs/SPEC.md](docs/SPEC.md): business rules (invoices, deposits, move-out, pickups, market…)
+- [docs/SECURITY.md](docs/SECURITY.md): security and privacy checklist, with the status of each item
+- [docs/DEPLOY.md](docs/DEPLOY.md): step-by-step VPS deployment, backups, demo mode
+- [docs/ROADMAP.md](docs/ROADMAP.md): phases and the definition of done
+- [docs/design-system.md](docs/design-system.md): design tokens and component rules

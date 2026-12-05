@@ -196,6 +196,19 @@ Cần Docker Desktop. Trong `deploy/`: `cp .env.example .env`, điền khóa t�
 | `deploy.sh`: `API không lên sau 2 phút` | API hoặc Caddy lỗi | `docker compose ps` và `docker compose logs --tail=50 api web` |
 | Build bị `Killed` / `exit code 137` | Hết RAM | Kiểm tra swap: `free -h` |
 
+## 10. Bản demo công khai (giới thiệu dự án, CV)
+
+Dùng khi muốn nhà tuyển dụng bấm link là vào xem được ngay, **không** dùng cho tòa thật.
+
+- VPS và DB **riêng** cho demo, không chung với hệ thống thật. Làm như mục 1–3, chỉ khác trong `deploy/.env`: `DEMO_MODE=true`. **Không** chạy `admin:create`.
+- Lần đầu API khởi động sẽ tự tạo dữ liệu giả: 1 tòa, 12 phòng, 13 người thuê, hóa đơn 2 tháng, phiếu hỗ trợ, chat, chợ. Sau đó tự xóa và tạo lại lúc **03:00** mỗi đêm.
+- Trang đăng nhập có 3 nút **Vào vai Quản lý / Người thuê / Admin**, không cần mật khẩu. Trong app có dải "Bản demo" ở trên cùng.
+- Bị tắt trên bản demo: đổi/đặt lại mật khẩu, sửa hồ sơ, tạo/khóa tài khoản quản lý, tải ảnh/video (tránh người lạ khóa tài khoản demo hoặc dùng máy chủ chứa tệp).
+- Người xem vẫn làm được mọi thao tác nghiệp vụ trên dữ liệu chung (vd kết thúc hợp đồng P201, khóa tòa demo): người xem sau thấy thay đổi đó cho tới lần làm mới kế tiếp.
+- Làm mới ngay (không chờ 03:00): `docker compose exec api node scripts/demo-reset.js`.
+- An toàn: lệnh làm mới **từ chối chạy** nếu DB có dữ liệu không do bản demo tạo, và nút "Dùng thử" chỉ hoạt động trên DB demo. Dù vậy, đừng bao giờ bật `DEMO_MODE` trên hệ thống có người dùng thật.
+- Thử trên máy: tạo DB `chungcu_demo`, chạy API với `DEMO_MODE=true` và `DATABASE_URL` trỏ vào DB đó (`npm run demo:reset -w backend` để tạo dữ liệu).
+
 ## Bảo mật khi vận hành
 
 - SSH chỉ đăng nhập bằng khóa, root bị tắt (`setup-vps.sh` đã cấu hình trong `/etc/ssh/sshd_config.d/00-chungcu.conf`). Log `/var/log/auth.log` sẽ đầy các lần dò mật khẩu từ internet: bình thường, chúng không vào được.

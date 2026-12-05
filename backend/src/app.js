@@ -10,6 +10,7 @@ import { requireAuth } from './middleware/auth.js'
 import { errorHandler, notFoundHandler } from './middleware/error.js'
 import { createRateLimiters } from './middleware/rateLimit.js'
 import { createAuthRouter } from './modules/auth/auth.routes.js'
+import { demoGuard } from './modules/demo/demo.guard.js'
 import buildingRoutes from './modules/buildings/buildings.routes.js'
 import managerRoutes from './modules/managers/managers.routes.js'
 import userRoutes from './modules/users/users.routes.js'
@@ -57,6 +58,8 @@ export function createApp() {
   )
   app.use(express.json({ limit: '1mb' }))
   app.use(cookieParser())
+  // Bản demo công khai (DEMO_MODE): chặn đổi mật khẩu, sửa tài khoản, tải tệp. Tắt thì không làm gì.
+  app.use(demoGuard)
 
   app.get('/api/health', async (_req, res) => {
     await prisma.$queryRaw`SELECT 1`

@@ -2,13 +2,15 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { useQueryClient } from '@tanstack/react-query'
 import { api, refreshAccessToken, setAccessToken, setSessionExpiredHandler } from '../api/client'
 import { disablePush } from '../push/push'
-import type { Profile } from '../types'
+import type { Profile, Role } from '../types'
 
 interface AuthState {
   profile: Profile | null
   /** Đang kiểm tra phiên đăng nhập lúc mở app */
   loading: boolean
   login: (phone: string, password: string) => Promise<void>
+  /** Bản demo: vào tài khoản demo của một vai trò, không cần mật khẩu */
+  demoLogin: (role: Role) => Promise<void>
   logout: () => Promise<void>
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>
   acceptPrivacy: () => Promise<void>
@@ -51,6 +53,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [reloadProfile],
   )
 
+  const demoLogin = useCallback(
+    async (role: Role) => {
+      const res = await api.post<{ accessToken: string }>('/auth/demo-login', { role })
+      setAccessToken(res.data.accessToken)
+      await reloadProfile()
+    },
+    [reloadProfile],
+  )
+
   const logout = useCallback(async () => {
     // Thiết bị này thôi nhận thông báo đẩy của tài khoản vừa đăng xuất (cần token nên làm trước khi đăng xuất)
     await disablePush().catch(() => undefined)
@@ -73,8 +84,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [reloadProfile])
 
   const value = useMemo(
-    () => ({ profile, loading, login, logout, changePassword, acceptPrivacy, reloadProfile }),
-    [profile, loading, login, logout, changePassword, acceptPrivacy, reloadProfile],
+    () => ({ profile, loading, login, demoLogin, logout, changePassword, acceptPrivacy, reloadProfile }),
+    [profile, loading, login, demoLogin, logout, changePassword, acceptPrivacy, reloadProfile],
   )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

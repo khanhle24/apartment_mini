@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Avatar, Badge, Button, Drawer, Dropdown, Flex, Grid, Layout, Menu, Select } from 'antd'
+import { Avatar, Badge, Button, Drawer, Dropdown, Flex, Grid, Layout, Menu, Select, Spin } from 'antd'
 import type { ItemType } from 'antd/es/menu/interface'
 import {
   BgColorsOutlined,
@@ -16,6 +16,7 @@ import {
 import { api } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
 import NotificationBell from '../components/NotificationBell'
+import DemoBar from '../components/DemoBar'
 import { OfflineBar } from '../components/ui'
 import RealtimeListener from '../realtime/RealtimeListener'
 import { useCurrentBuilding } from '../building/CurrentBuilding'
@@ -239,6 +240,7 @@ export default function AppLayout() {
             </Dropdown>
           </div>
         </Header>
+        <DemoBar />
         <OfflineBar />
 
         <Content
@@ -247,7 +249,16 @@ export default function AppLayout() {
           role="main"
           className={showBottomNav ? 'app-main app-main--bottom-nav' : 'app-main'}
         >
-          <Outlet />
+          {/* Trang con tải riêng khi mở: giữ khung (menu, thanh trên) trong lúc chờ */}
+          <Suspense
+            fallback={
+              <div className="app-page-loading">
+                <Spin />
+              </div>
+            }
+          >
+            <Outlet />
+          </Suspense>
         </Content>
         <RealtimeListener />
       </Layout>

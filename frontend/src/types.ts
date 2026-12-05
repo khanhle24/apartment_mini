@@ -30,6 +30,13 @@ export interface Profile {
   readOnly: boolean
   /** Người thuê có ít nhất một xe đã duyệt (mới thấy Lịch lấy xe) */
   hasApprovedVehicle?: boolean
+  /** Đang chạy bản demo công khai (dữ liệu giả) */
+  demo?: boolean
+}
+
+export interface DemoInfo {
+  enabled: boolean
+  accounts?: { role: Role; fullName: string; description: string }[]
 }
 
 export const ROLE_LABEL: Record<Role, string> = {

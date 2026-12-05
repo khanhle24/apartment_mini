@@ -1,9 +1,11 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import { config } from '../../config.js'
+import { notFound } from '../../lib/errors.js'
 import { validate } from '../../lib/validate.js'
 import { requireAuth } from '../../middleware/auth.js'
 import * as auth from './auth.service.js'
+import { DEMO_ACCOUNTS, DEMO_ROLES } from '../demo/demo.accounts.js'
 
 const COOKIE = 'cc_refresh'
 const COOKIE_PATH = '/api/auth'
@@ -35,6 +37,8 @@ const passwordSchema = z.object({
   newPassword: newPasswordRule,
 })
 
+const pick = (obj, ...keys) => Object.fromEntries(keys.map((k) => [k, obj[k]]))
+
 /** @param {ReturnType<import('../../middleware/rateLimit.js').createRateLimiters>} limiters */
 export function createAuthRouter(limiters) {
   const router = Router()
@@ -46,6 +50,27 @@ export function createAuthRouter(limiters) {
     validate({ body: loginSchema }),
     async (req, res) => {
       const tokens = await auth.login(req.valid.body.phone, req.valid.body.password, req)
+      setRefreshCookie(res, tokens)
+      res.json({ accessToken: tokens.accessToken })
+    },
+  )
+
+  // Bản demo: trang đăng nhập hỏi có bật không để hiện các nút "Dùng thử"
+  router.get('/demo', (_req, res) => {
+    if (!config.demo.enabled) return res.json({ enabled: false })
+    res.json({
+      enabled: true,
+      accounts: DEMO_ROLES.map((role) => ({ role, ...pick(DEMO_ACCOUNTS[role], 'fullName', 'description') })),
+    })
+  })
+
+  router.post(
+    '/demo-login',
+    limiters.demoLogin,
+    validate({ body: z.object({ role: z.enum(DEMO_ROLES) }) }),
+    async (req, res) => {
+      if (!config.demo.enabled) throw notFound()
+      const tokens = await auth.demoLogin(req.valid.body.role, req)
       setRefreshCookie(res, tokens)
       res.json({ accessToken: tokens.accessToken })
     },
@@ -84,7 +109,7 @@ export function createAuthRouter(limiters) {
   )
 
   router.get('/me', requireAuth, async (req, res) => {
-    res.json(await auth.getProfile(req.access.userId))
+    res.json({ ...(await auth.getProfile(req.access.userId)), demo: config.demo.enabled })
   })
 
   router.post('/accept-privacy', requireAuth, async (req, res) => {

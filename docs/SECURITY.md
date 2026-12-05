@@ -142,6 +142,9 @@ Tài liệu này không phải tư vấn pháp lý. Quy định về dữ liệu
 - ✅ (Trên VPS) Tự động cập nhật bảo mật hệ điều hành, SSH chỉ dùng khóa (tắt root và mật khẩu), `ufw` chỉ mở 22/80/443, swap, giới hạn log Docker — gộp trong `deploy/setup-vps.sh` (kiểm tra cấu hình SSH trước khi áp dụng). Đã chạy trên VPS demo.
 - ✅ CI chạy `scripts/audit-runtime.mjs` mỗi lần push: chặn lỗ hổng high/critical trong gói chạy thật. Ngoại lệ có ghi rõ: các gói chỉ thuộc Prisma CLI (`prisma`, `@prisma/config`, `deepmerge-ts`, `effect`). Đã nâng `nodemailer` 7 → 10 để sửa lỗ hổng SMTP command injection.
 
+- ✅ Bản demo công khai (`DEMO_MODE=true`, mặc định tắt): nút "Dùng thử" vào thẳng tài khoản demo theo vai trò, mật khẩu tài khoản demo ngẫu nhiên không ai biết. Hai lớp chặn để không chạm dữ liệu thật: đăng nhập demo và lệnh xóa-tạo lại chỉ chạy khi DB có dấu `DEMO_SEEDED` (hoặc DB trống). Trên bản demo chặn đổi/đặt lại mật khẩu, sửa hồ sơ, tạo/khóa quản lý, tải tệp (`demo.guard.js`, có test cả đường dẫn viết hoa). Security-review 05/12/2026: không phát hiện lỗ hổng.
+- ✅ Ảnh được thu nhỏ và vẽ lại trên máy người dùng trước khi tải lên (bỏ EXIF/GPS); máy chủ vẫn kiểm tra chữ ký tệp và dung lượng như cũ.
+
 ## 8. Sao lưu
 
 - ✅ Local: `npm run db:backup` / `npm run db:restore` (khôi phục vào DB mới, không ghi đè).
