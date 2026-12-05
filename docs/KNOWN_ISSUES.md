@@ -17,11 +17,11 @@ Không còn lỗi nào.
 | 4 | Nhỏ | Khoản tự báo bị đóng làm mất ghi chú cũ | `bank.service.js` | chưa commit (giữ ghi chú, nối lý do) |
 | 5 | Nhỏ | Gán tay được giao dịch vào sai tài khoản nhận | `bank.service.js`, `BankTab.tsx`, migration `20261129100000_bank_wrong_account` | chưa commit (cờ `wrongAccount`, chặn gán, vẫn cho bỏ qua) |
 | 6 | Nhỏ (quy ước) | Ghi cứng mã màu trong component | 6 tệp frontend | chưa commit (dùng `theme.useToken()`) |
-| 7 | Quan trọng | Khoản người thuê báo vẫn treo "Chờ xác nhận" sau khi ngân hàng đã ghi đủ tiền, xác nhận thì báo vượt số nợ | `backend/src/modules/bank/bank.service.js` | `6cd178a` |
-| 8 | Quan trọng | Hộp thoại "Gán hóa đơn" lọc hóa đơn còn nợ sau khi chỉ lấy 30 dòng, tòa nhiều hóa đơn có thể không thấy hóa đơn cần gán | `frontend/src/pages/manager/billing/BankTab.tsx` | `6cd178a` |
-| 9 | Nhỏ | Giới hạn tần suất webhook dùng mã tòa chưa chuẩn hóa (`1`, `01`, `001` có bộ đếm riêng) | `backend/src/middleware/rateLimit.js` | `6cd178a` |
-| 10 | Nhỏ | So số tài khoản nhận nguyên văn, có khoảng trắng là không tự khớp | `backend/src/modules/bank/bank.service.js` | `6cd178a` |
-| 11 | Có từ trước | Test "Báo quản lý khi chốt danh sách" fail khi chạy sau 21:30 giờ VN | `backend/tests/pickups.test.js` | `bff5582` |
+| 7 | Quan trọng | Khoản người thuê báo vẫn treo "Chờ xác nhận" sau khi ngân hàng đã ghi đủ tiền, xác nhận thì báo vượt số nợ | `backend/src/modules/bank/bank.service.js` | `43df95a` |
+| 8 | Quan trọng | Hộp thoại "Gán hóa đơn" lọc hóa đơn còn nợ sau khi chỉ lấy 30 dòng, tòa nhiều hóa đơn có thể không thấy hóa đơn cần gán | `frontend/src/pages/manager/billing/BankTab.tsx` | `43df95a` |
+| 9 | Nhỏ | Giới hạn tần suất webhook dùng mã tòa chưa chuẩn hóa (`1`, `01`, `001` có bộ đếm riêng) | `backend/src/middleware/rateLimit.js` | `43df95a` |
+| 10 | Nhỏ | So số tài khoản nhận nguyên văn, có khoảng trắng là không tự khớp | `backend/src/modules/bank/bank.service.js` | `43df95a` |
+| 11 | Có từ trước | Test "Báo quản lý khi chốt danh sách" fail khi chạy sau 21:30 giờ VN | `backend/tests/pickups.test.js` | `52db112` |
 
 ## Giới hạn đã biết (không phải lỗi, chưa làm)
 
