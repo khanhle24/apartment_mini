@@ -20,7 +20,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "npm run lint && npm run format:check && npm test -w backend && npm run build",
+    "check": "npm run lint && npm run format:check && npm test -w backend && npm run build && npm run audit:runtime",
     "e2e": "npm run test -w e2e",
     "db:backup": "powershell -ExecutionPolicy Bypass -File scripts/db-backup.ps1 -Action backup",
     "db:restore": "powershell -ExecutionPolicy Bypass -File scripts/db-backup.ps1 -Action restore",
@@ -35,6 +35,9 @@
     "globals": "^17.14.0",
     "prettier": "^3.10.1",
     "typescript-eslint": "^8.73.0"
+  },
+  "overrides": {
+    "ws": "^8.23.1"
   },
   "type": "module"
 }

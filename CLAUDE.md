@@ -23,7 +23,7 @@ Mục tiêu trước mắt :dùng local ổn đã rùi mới đẩy lên mạng 
 | `npm test -w backend` | Test backend (`node:test`, file `*.test.js` trong `backend/tests/`, DB riêng `chungcu_test`) |
 | `npm run build` | Build frontend, kèm kiểm tra TypeScript |
 | `npm run lint` / `npm run format` | ESLint / Prettier cho cả dự án |
-| `npm run check` | lint + kiểm tra format + test + build (chạy trước khi commit) |
+| `npm run check` | lint + kiểm tra format + test + build + lỗ hổng gói chạy thật (chạy trước khi commit, giống CI) |
 | `npm run e2e` | Kiểm thử giao diện Playwright (tự bật API cổng 3101 + web 5174, DB `chungcu_test`) |
 | `npm run audit:runtime` | Lỗ hổng high/critical trong gói chạy thật (CI chặn) |
 | `npm run secrets:gen -w backend` / `admin:create -w backend` | Sinh khóa production / tạo admin đầu tiên |

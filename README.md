@@ -80,7 +80,7 @@ Sample accounts are `0900000001`–`0900000004`. The password is `SEED_PASSWORD`
 
 | Command | |
 |---|---|
-| `npm run check` | lint, format check, backend tests, frontend build: must pass before every commit |
+| `npm run check` | lint, format check, backend tests, frontend build, runtime dependency audit: must pass before every commit |
 | `npm run e2e` | Playwright UI tests (starts its own API and web on separate ports and a test DB) |
 | `npm run db:backup` / `db:restore` | Back up / restore into a new database |
 | `node e2e/screenshots.mjs` | Retake the README screenshots from a running demo (API with `DEMO_MODE=true` + web on port 5175) |

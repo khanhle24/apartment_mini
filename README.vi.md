@@ -64,7 +64,7 @@ Bản demo có nút **Vào vai Quản lý / Người thuê / Admin** ở trang �
 | `npm run build` | Build frontend (kèm kiểm tra TypeScript) |
 | `npm test -w backend` | Test backend: tính tiền, đăng nhập, ma trận quyền (DB riêng `chungcu_test`) |
 | `npm run lint` / `npm run format` | Kiểm tra lỗi code / tự định dạng code |
-| `npm run check` | Chạy tất cả: lint, format, test, build — phải qua trước khi commit |
+| `npm run check` | Chạy tất cả: lint, format, test, build, lỗ hổng gói chạy thật — phải qua trước khi commit |
 | `npm run db:backup` | Sao lưu database vào `backups/` (giữ 14 bản) |
 | `npm run db:restore -- -File backups/<tệp>.dump` | Khôi phục vào một database MỚI (không ghi đè) |
 | `npm run db:studio` | Mở Prisma Studio xem và sửa dữ liệu |
