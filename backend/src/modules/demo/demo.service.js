@@ -64,16 +64,18 @@ const TENANTS = [
  * số tháng đã ở (1 = mới vào tháng này, chưa có hóa đơn)]
  */
 const LEASES = [
-  ['P101', 3_200_000, [0, 1], 3],
-  ['P102', 3_200_000, [2], 3],
-  ['P103', 3_500_000, [3, 4], 3],
-  ['P201', 3_800_000, ['me', 5], 3],
-  ['P202', 3_500_000, [6], 3],
-  ['P301', 3_800_000, [7, 8], 3],
-  ['P303', 4_200_000, [9], 3],
+  ['P101', 3_200_000, [0, 1], 11],
+  ['P102', 3_200_000, [2], 8],
+  ['P103', 3_500_000, [3, 4], 10],
+  ['P201', 3_800_000, ['me', 5], 9],
+  ['P202', 3_500_000, [6], 6],
+  ['P301', 3_800_000, [7, 8], 5],
+  ['P303', 4_200_000, [9], 7],
   ['P401', 4_500_000, [10], 3],
   ['P402', 4_500_000, [11], 1],
 ]
+// Số tháng có hóa đơn (bảng tổng quan vẽ doanh thu 6 tháng gần nhất)
+const INVOICE_MONTHS = 6
 
 export async function seedDemo() {
   const passwordHash = await hashPassword(crypto.randomBytes(24).toString('base64url')) // Không ai biết: chỉ vào bằng nút
@@ -100,7 +102,7 @@ export async function seedDemo() {
   await prisma.buildingManager.create({ data: { buildingId: building.id, userId: manager.id } })
 
   const current = periodOf()
-  const firstPeriod = addMonths(current, -3)
+  const firstPeriod = addMonths(current, -12)
   await prisma.servicePrice.createMany({
     data: Object.entries(DEFAULT_PRICES).map(([code, unitPrice]) => ({
       buildingId: building.id,
@@ -178,18 +180,22 @@ export async function seedDemo() {
     )
   }
 
-  // Chốt số và hóa đơn tháng trước (đã thu đủ) và tháng này (đang thu) qua đúng service tính tiền.
+  // Chốt số và hóa đơn 6 tháng gần nhất qua đúng service tính tiền: các tháng trước đã thu đủ, tháng này đang thu.
   // Tháng này phát hành sớm để bảng tổng quan có số liệu ngay khi người xem mở.
   const staff = await actAs(manager)
   const meter = Object.fromEntries(contracts.map(({ code }, i) => [code, { e: 1200 + i * 431, w: 80 + i * 17 }]))
-  for (const offset of [-1, 0]) {
+  const read = new Set() // phòng đã có lần chốt số đầu tiên
+  const mod = (n, m) => ((n % m) + m) % m // offset âm: không để số dùng bị âm
+  for (let offset = 1 - INVOICE_MONTHS; offset <= 0; offset++) {
     const period = addMonths(current, offset)
     for (const [i, { code, contract, months }] of contracts.entries()) {
       if (addMonths(current, 1 - months) > period) continue
       const m = meter[code]
-      const first = offset === -1 || months < 3
-      const electricNew = m.e + 70 + ((i * 37 + offset * 11) % 110)
-      const waterNew = m.w + 3 + ((i + offset) % 5)
+      const first = !read.has(code)
+      read.add(code)
+      // Mùa nóng dùng điện nhiều hơn: số dùng đổi theo tháng
+      const electricNew = m.e + 70 + mod(i * 37 + offset * 23, 110)
+      const waterNew = m.w + 3 + mod(i + offset, 5)
       await saveReading(staff, {
         contractId: contract.id,
         period,

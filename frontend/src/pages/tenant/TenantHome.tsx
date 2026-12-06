@@ -82,6 +82,7 @@ function InvoiceSummaryCard() {
   if (owed <= 0)
     return (
       <Card
+        className="ui-card-title-wrap"
         title={`Hóa đơn tháng ${formatPeriod(latest.period)}`}
         extra={<StatusBadge kind="invoice" status={latest.status} />}
       >
@@ -94,6 +95,7 @@ function InvoiceSummaryCard() {
 
   return (
     <Card
+      className="ui-card-title-wrap"
       title={next && unpaid.length === 1 ? `Hóa đơn tháng ${formatPeriod(next.period)}` : 'Hóa đơn chưa thanh toán'}
       extra={next && <StatusBadge kind="invoice" status={next.status} />}
     >

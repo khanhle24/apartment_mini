@@ -74,7 +74,7 @@ describe('Bản demo bật', () => {
     const first = await prisma.invoice.count()
     await resetDemo()
     assert.equal(await prisma.invoice.count(), first)
-    assert.ok(first >= 16, 'có hóa đơn của 2 tháng')
+    assert.ok(first >= 40, 'có hóa đơn của 6 tháng')
 
     const invoices = await prisma.invoice.findMany({ include: { items: true } })
     for (const inv of invoices) {

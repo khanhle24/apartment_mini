@@ -600,3 +600,10 @@ button.ui-link-row--button:focus-visible {
   width: 100%;
   height: var(--touch-target);
 }
+
+/* ---------- Thẻ có tiêu đề dài + nhãn trạng thái ---------- */
+/* Tiêu đề xuống dòng thay vì bị cắt "…" trên điện thoại hẹp (vd "Hóa đơn tháng 12/2026" + "Chưa thanh toán") */
+.ui-card-title-wrap .ant-card-head-title {
+  white-space: normal;
+  padding-block: var(--space-xs);
+}
